@@ -1,14 +1,22 @@
 # Agent Doctor For Your Devices
 
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](go.mod)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Local first](https://img.shields.io/badge/local--first-no%20telemetry-2EA44F)](#a-quick-visual-tour)
+
 **Scan first. Understand everything. Decide yourself.**
 
 [Take the tour](#a-quick-visual-tour) · [Get started](#build-from-source) ·
 [See a report](#what-you-see-before-deciding) · [Use with an agent](#use-with-an-agent) ·
 [Delete / uninstall](#experimental-delete-and-uninstall-phase)
 
-A local Go CLI plus an agent skill for investigating device maintenance. It finds
-explainable junk candidates, samples performance, inventories applications and groups
-exact duplicates. Findings include evidence, uncertainty and manual inspection steps.
+A local-first Go CLI and agent skill for explainable device maintenance. It finds
+junk candidates, samples performance, inventories applications and groups exact
+duplicates without uploading device data. Findings include evidence, uncertainty
+and manual inspection steps.
+
+**Best for:** people who want to understand storage and performance findings before
+deciding whether anything should be moved to Trash.
 
 ![Illustrated Agent Doctor workflow: a friendly chat leads to a scoped scan, evidence review and an explicit user decision. All report values shown are synthetic.](docs/assets/review-tour.svg)
 
