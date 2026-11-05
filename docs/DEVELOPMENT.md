@@ -13,6 +13,9 @@ go build -trimpath -buildvcs=false -o bin/agent-doctor ./cmd/agent-doctor
 The same Go commands work in PowerShell; use `bin/agent-doctor.exe` as its output.
 `make check` is a Unix convenience, not a Windows prerequisite. Tests use temporary
 synthetic data. No test requires root, user data, package uninstall or network access.
+Keep `GOTMPDIR` outside this repository when running tests: recent Go versions place
+`t.TempDir()` there, and the action safety guard correctly refuses targets inside a
+working repository.
 
 The repository includes the owner's development skills under `.agents/skills/`.
 Follow [AGENTS.md](../AGENTS.md); choose only the applicable workflow. The product

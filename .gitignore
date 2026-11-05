@@ -24,3 +24,7 @@ coverage.out
 # Default go build executable
 /agent-doctor
 /agent-doctor.exe
+
+# Local toolchain and imported skill-pack backups
+/.tools/
+/.agents/backups/
