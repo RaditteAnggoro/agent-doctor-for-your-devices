@@ -1,6 +1,6 @@
 ---
 name: browser-diagnostics
-description: "Reproduce web UI bugs and inspect browser console, network, rendering, or performance evidence using available browser tools."
+description: "Reproduce web UI failures using browser console, network, DOM, rendering, or performance evidence. Use when behaviour must be observed in a browser, not for ordinary static UI edits."
 ---
 
 # Browser Diagnostics
@@ -28,6 +28,14 @@ For performance questions, record a trace or use existing measurements. State ca
 For diagnosis-only requests, report evidence and fix direction. For requested fixes, implement the responsible change, rerun the original interaction, and add a stable regression test through the existing framework when valuable. Include relevant empty/error states and keyboard interaction where affected.
 
 Do not change application records, replay payments, send messages, or use a personal browser profile as a side effect of testing without relevant authorization. A browser connection can expose real data and perform real actions.
+
+## Boundary with UI quality verification
+
+Use this skill when an interface or browser flow has an **unexplained failure** and you
+need to reproduce it, isolate the cause, and verify a fix. Use
+`ui-quality-verification` for a planned visual, responsive, keyboard, state, or
+accessibility audit of a working interface. Do not duplicate a full quality audit here;
+once the failure is understood, hand a requested broader audit to that skill.
 
 ## Handoff
 
