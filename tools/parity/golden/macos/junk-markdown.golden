@@ -290,7 +290,7 @@ Candidate logical bytes: 41. Physical reclaimable space: UNKNOWN.
 | scope / roots | <ROOT> |
 | selected features | junk |
 | timestamp | <TIME> |
-| version | 0.3.0 |
+| version | 1.0.0 |
 
 Changes: 0 files removed / 0 apps uninstalled / 0 processes stopped.
 --- stderr

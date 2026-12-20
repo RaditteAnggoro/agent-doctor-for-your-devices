@@ -1,8 +1,7 @@
 # Rust migration plan
 
-Status: **plan only** (2026-12-19). Nothing in this plan is authorized for
-implementation until the user starts a phase. The Go implementation remains the
-shipped product and the reference ("oracle") until Phase 6 completes.
+Status: **done** (2026-12-20). Phases 0–6 and the UI track U1–U4 are implemented; see the
+[handoff](handoff.md). The text below is the plan as it was written, with Go still present.
 
 ## Outcome
 
@@ -206,7 +205,7 @@ Exit: full parity suite green; Rust refuses `plan`/`apply` with a clear message.
 
 Exit: all action tests pass, manual macOS run on synthetic targets recorded.
 
-### Phase 6 — Retire Go
+### Phase 6 — Retire Go (done 2026-12-20, see ADR 0010)
 
 - Rust binary becomes `agent-doctor`; version bump (proposed `1.0.0`).
 - Remove Go sources, `go.mod`, Go CI and release steps; reproducible Rust release
@@ -311,7 +310,8 @@ filesystem `cap-std`, HTTP server `tiny_http` (replaced by `axum` in Phase 2), C
 parser `lexopt` (replaced by hand-written parsing in Phase 4), workspace at the repository root.
 
 1. Language of this plan and the ADR (currently English, matching the repository).
-2. Version number for the first Rust-only release (proposed `1.0.0`).
+2. ~~Version number for the first Rust-only release~~: `1.0.0`, as proposed (2026-12-20).
+   It is one line in `Cargo.toml`.
 3. ~~Accept ADR 0005 and the `AGENTS.md` wording change~~: accepted by the user on
    2026-12-20.
 4. ~~Order~~: settled. The user started U1 before the rest of Phase 4

@@ -1,0 +1,584 @@
+{
+  "schema_version": "1.0",
+  "product": "Agent Doctor For Your Devices",
+  "version": "0.3.0",
+  "scan_id": "scan-000000000000000000000000",
+  "timestamp": "2026-12-20T12:00:00Z",
+  "display_timezone": "UTC",
+  "environment": {
+    "os": "darwin",
+    "host_os": "darwin",
+    "architecture": "arm64",
+    "type": "native",
+    "remote": false,
+    "os_version": "",
+    "tools": null,
+    "limitations": null
+  },
+  "scope": {
+    "roots": [
+      "<BASE>/root"
+    ],
+    "exclusions": [],
+    "max_files": 7,
+    "max_depth": 12,
+    "max_bytes": 1073741824
+  },
+  "selected_features": [
+    "junk",
+    "duplicates"
+  ],
+  "method": "read-only-v1",
+  "elapsed_seconds": 0,
+  "permissions": "current user only; no escalation",
+  "accuracy_notes": [
+    "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.",
+    "Unknown measurements remain null; snapshot evidence can become stale."
+  ],
+  "results": [
+    {
+      "feature": "junk",
+      "support": "PARTIAL",
+      "coverage": {
+        "status": "PARTIAL",
+        "visited": 7,
+        "inaccessible": 0,
+        "skipped": 0,
+        "bytes_read": 0
+      },
+      "findings": [
+        {
+          "id": "J-000001",
+          "feature": "junk",
+          "title": "Manual review: log",
+          "paths": [
+            "<BASE>/root/d0/g.log"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: log",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 28"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category log; logical size 28 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established.",
+              "Collection coverage is PARTIAL; this is a scoped observation, not a complete device assessment."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Is this log needed for an active support, audit or troubleshooting case?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 28
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/d0/g.log",
+              "size": 28,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "g.log",
+            "kind": "file",
+            "category": "log",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        },
+        {
+          "id": "J-000002",
+          "feature": "junk",
+          "title": "Manual review: log",
+          "paths": [
+            "<BASE>/root/d1/g.log"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: log",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 28"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category log; logical size 28 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established.",
+              "Collection coverage is PARTIAL; this is a scoped observation, not a complete device assessment."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Is this log needed for an active support, audit or troubleshooting case?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 28
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/d1/g.log",
+              "size": 28,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "g.log",
+            "kind": "file",
+            "category": "log",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        },
+        {
+          "id": "J-000003",
+          "feature": "junk",
+          "title": "Manual review: log",
+          "paths": [
+            "<BASE>/root/f1.log"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: log",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 28"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category log; logical size 28 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established.",
+              "Collection coverage is PARTIAL; this is a scoped observation, not a complete device assessment."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Is this log needed for an active support, audit or troubleshooting case?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 28
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/f1.log",
+              "size": 28,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "f1.log",
+            "kind": "file",
+            "category": "log",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        },
+        {
+          "id": "J-000004",
+          "feature": "junk",
+          "title": "Manual review: log",
+          "paths": [
+            "<BASE>/root/f4.log"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: log",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 28"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category log; logical size 28 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established.",
+              "Collection coverage is PARTIAL; this is a scoped observation, not a complete device assessment."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Is this log needed for an active support, audit or troubleshooting case?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 28
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/f4.log",
+              "size": 28,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "f4.log",
+            "kind": "file",
+            "category": "log",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        },
+        {
+          "id": "J-000005",
+          "feature": "junk",
+          "title": "Manual review: log",
+          "paths": [
+            "<BASE>/root/f5.log"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: log",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 28"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category log; logical size 28 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established.",
+              "Collection coverage is PARTIAL; this is a scoped observation, not a complete device assessment."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Is this log needed for an active support, audit or troubleshooting case?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 28
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/f5.log",
+              "size": 28,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "f5.log",
+            "kind": "file",
+            "category": "log",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        }
+      ],
+      "warnings": [
+        "entry budget reached"
+      ],
+      "errors": null,
+      "observations": null,
+      "collection_method": "bounded metadata walk; category and modification age; no file content reads"
+    },
+    {
+      "feature": "duplicates",
+      "support": "PARTIAL",
+      "coverage": {
+        "status": "PARTIAL",
+        "visited": 7,
+        "inaccessible": 0,
+        "skipped": 0,
+        "bytes_read": 364
+      },
+      "findings": [
+        {
+          "id": "D-000001",
+          "feature": "duplicates",
+          "title": "Exact content group",
+          "paths": [
+            "<BASE>/root/d0/g.log",
+            "<BASE>/root/d1/g.log",
+            "<BASE>/root/f1.log",
+            "<BASE>/root/f4.log",
+            "<BASE>/root/f5.log"
+          ],
+          "risk": "MODERATE",
+          "confidence": "HIGH",
+          "recommendation": "INSPECT",
+          "why_flagged": "Full streaming SHA-256 and byte comparison matched distinct files at collection time.",
+          "evidence": [
+            "SHA-256: ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+            "5 distinct files"
+          ],
+          "limitations": [
+            "Physical savings unknown: sparse allocation, clones and snapshots may share storage.",
+            "Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.",
+            "Concurrent writers can change files after this observation."
+          ],
+          "possible_consequences": "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+          "manual_inspection": "Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "COMPARE_COPIES",
+            "action_type": "COMPARE_DUPLICATES",
+            "reasons": [
+              "5 members; EXACT_CONTENT / SHA-256 verification; logical redundant bytes 112."
+            ],
+            "missing_evidence": [
+              "The purpose, external references and backup role of each copy are unknown.",
+              "Physical storage recovery, clones and snapshot sharing are unknown.",
+              "Collection coverage is PARTIAL; this is a scoped observation, not a complete device assessment."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Which exact path should remain available, and which applications or projects reference each copy?",
+              "Are these intentional backups, exports or app-managed uploads?",
+              "Has each proposed removal target been revalidated since this scan?"
+            ],
+            "next_steps": [
+              "Compare every member path, modification date, size and link flags.",
+              "Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.",
+              "Keep all app-managed or referenced copies until their owners and recovery requirements are established."
+            ],
+            "potential_logical_bytes": 112
+          },
+          "duplicate": {
+            "match_type": "EXACT_CONTENT",
+            "hash_algorithm": "SHA-256",
+            "digest": "ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+            "members": [
+              {
+                "path": "<BASE>/root/d0/g.log",
+                "size": 28,
+                "modified": "2020-01-01T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/d1/g.log",
+                "size": 28,
+                "modified": "2020-01-01T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/f1.log",
+                "size": 28,
+                "modified": "2020-01-01T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/f4.log",
+                "size": 28,
+                "modified": "2020-01-01T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/f5.log",
+                "size": 28,
+                "modified": "2020-01-01T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              }
+            ],
+            "suggested_retain": "<BASE>/root/d0/g.log",
+            "retain_reason": "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.",
+            "logical_redundant_bytes": 112,
+            "physical_reclaimable_bytes": null,
+            "backup_warning": "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed."
+          }
+        }
+      ],
+      "warnings": [
+        "entry budget reached"
+      ],
+      "errors": null,
+      "observations": null,
+      "collection_method": "size grouping, sequential streaming SHA-256, full byte comparison; bounded 128KiB buffers"
+    }
+  ],
+  "actual_changes": {
+    "files_removed": 0,
+    "apps_uninstalled": 0,
+    "processes_stopped": 0
+  }
+}

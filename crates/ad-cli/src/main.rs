@@ -1,7 +1,7 @@
-//! `agent-doctor-rs`: the Rust command line during the migration.
+//! `agent-doctor`: the command line.
 //!
-//! Port of `internal/cli`: the same commands, flags, messages and exit codes as
-//! the Go CLI (`docs/REPORTING.md`). Scans only read. `plan` saves a private plan
+//! Commands, flags, messages and exit codes are those of the Go CLI v0.3.0 it
+//! replaced (`docs/REPORTING.md`, ADR 0006 and 0010). Scans only read. `plan` saves a private plan
 //! and changes no target; `apply` moves the one item of an approved plan to the
 //! native Trash; `action-status` reads its journal. Ctrl+C ends a scan with a
 //! partial report and an action before its move; a move that began is finished.
@@ -37,7 +37,6 @@ const PERMISSION_DENIED: u8 = 4;
 const INVALID: u8 = 64;
 const INTERRUPTED: u8 = 130;
 
-/// The Go CLI's help, with its two Indonesian lines in English; the binary takes the name `agent-doctor` in Phase 6.
 const HELP: &str = "\
 Agent Doctor For Your Devices — Scan first. Understand everything. Decide yourself.
 Scans are read-only. Experimental action plans require separate exact-target approval.
@@ -67,10 +66,7 @@ Remote/container/WSL/Crostini scans require --confirm-environment after doctor r
 Reveal provides containing-folder paths for manual navigation; it never launches files.
 Exit codes: 0 success, 1 internal/storage error, 2 partial, 3 unsupported,
 4 permission denied, 64 invalid arguments, 130 interrupted.
-";
-const HELP_NOTE: &str = "\
 Language: --lang en|id (default en) for Markdown reports, plans and scan --interactive; JSON, CSV and errors stay in English.
-Rust migration build: run it as agent-doctor-rs; it and the Go build refuse each other's plans.
 ";
 
 /// What ends a command early: the exit code and Go's error text (empty: none).
@@ -171,7 +167,7 @@ fn run_cli(args: &[String], io: &mut Io<'_>) -> u8 {
 }
 
 fn help(io: &mut Io<'_>) -> Outcome {
-    write!(io.out, "{HELP}{HELP_NOTE}").or_fail(FAILED)?;
+    write!(io.out, "{HELP}").or_fail(FAILED)?;
     Ok(SUCCESS)
 }
 
@@ -440,7 +436,7 @@ fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -
         recovery = lang.pick("Recovery", "Pemulihan")
     ))?;
     io.say(&format!(
-        "{review}\nagent-doctor-rs apply --enable-actions --plan {} --approve {}\n{same}",
+        "{review}\nagent-doctor apply --enable-actions --plan {} --approve {}\n{same}",
         plan.id,
         plan.approval_hash,
         review = lang.pick(

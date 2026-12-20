@@ -405,6 +405,23 @@ mod tests {
         docker.cgroup = "0::/docker/abc".into();
         assert_eq!(classify(&docker).kind, "container");
 
+        let mut crostini = facts("linux");
+        crostini.chrome = true;
+        crostini.container = true;
+        let crostini = classify(&crostini);
+        assert_eq!(
+            (crostini.kind.as_str(), crostini.host_os.as_str()),
+            ("crostini", "chromeos")
+        );
+
+        let mut container = facts("linux");
+        container.container = true;
+        let container = classify(&container);
+        assert_eq!(
+            (container.kind.as_str(), container.host_os.as_str()),
+            ("container", "unknown")
+        );
+
         let mut remote = facts("darwin");
         remote.remote = true;
         let remote = classify(&remote);
@@ -417,9 +434,29 @@ mod tests {
     }
 
     #[test]
+    fn output_and_small_files_are_bounded() {
+        let path = std::env::temp_dir().join(format!("ad-platform-small-{}", std::process::id()));
+        assert!(std::fs::write(&path, "123456").is_ok());
+        let name = path.to_string_lossy().into_owned();
+        let (fits, over) = (read_small(&name, 6), read_small(&name, 5));
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(fits.ok(), Some(b"123456".to_vec()));
+        assert!(over.is_err_and(|e| e.to_string().contains("exceeded limit")));
+        #[cfg(unix)]
+        {
+            let bytes = |n: u64| run("head", &["-c", &n.to_string(), "/dev/zero"]);
+            let full = bytes(MAX_PROBE_BYTES).map(|out| out.len() as u64);
+            assert_eq!(full.ok(), Some(MAX_PROBE_BYTES));
+            let over = bytes(MAX_PROBE_BYTES + 1);
+            assert!(over.is_err_and(|e| e.to_string().contains("exceeded limit")));
+        }
+    }
+
+    #[test]
     fn tools_never_come_from_relative_or_slashed_names() {
         assert!(tool("../sh").is_none());
-        assert!(tool("bin/sh").is_none());
+        assert!(tool("bin/sh").is_none() && tool("/bin/sh").is_none());
+        assert!(tool(r"..\powershell").is_none());
         assert!(tool("no-such-tool-xyz").is_none());
         assert!(run("no-such-tool-xyz", &[]).is_err());
     }

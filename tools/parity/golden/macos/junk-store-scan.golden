@@ -283,7 +283,7 @@ exit: 0
     "junk"
   ],
   "timestamp": "<TIME>",
-  "version": "0.3.0"
+  "version": "1.0.0"
 }
 --- stderr
 Scanning the selected execution environment in read-only mode; limits and exclusions apply.

@@ -29,6 +29,10 @@ fn case(name: &'static str, args: &[&str]) -> Case {
     }
 }
 
+fn record(name: &str) -> String {
+    format!("{name}.golden")
+}
+
 pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String> {
     let root = fx.root.display().to_string();
     let data = fx.data.display().to_string();
@@ -120,7 +124,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
 
     let mut results = Vec::new();
     for c in cases.drain(..) {
-        results.push((c.name.to_owned(), execute(bin, fx, &c)?));
+        results.push((record(c.name), execute(bin, fx, &c)?));
     }
 
     // Stored-session lifecycle: scan once, then every command that reads the session.
@@ -131,7 +135,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
         ..case("session-store-scan", &[])
     };
     let (stored, raw_stdout) = execute_raw(bin, fx, &store)?;
-    results.push((store.name.to_owned(), stored));
+    results.push((record(store.name), stored));
     let scan_id = extract_scan_id(&raw_stdout).ok_or("stored scan printed no scan_id")?;
 
     let common = ["--scan", scan_id.as_str(), "--data-dir", data.as_str()];
@@ -280,7 +284,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
         .chain(&duplicate_plans(fx, &common))
         .chain(after)
     {
-        results.push((c.name.to_owned(), execute(bin, fx, c)?));
+        results.push((record(c.name), execute(bin, fx, c)?));
     }
     let (target, keep) = (at(fx, &["dup", "b.txt"]), at(fx, &["dup", "a.txt"]));
     let chosen = [
@@ -295,7 +299,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
         &keep,
     ];
     let closed = plan("plan-after-cancel", &common, &chosen);
-    results.push((closed.name.to_owned(), execute(bin, fx, &closed)?));
+    results.push((record(closed.name), execute(bin, fx, &closed)?));
 
     let junk = Case {
         args: [
@@ -306,11 +310,11 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
         ..case("junk-store-scan", &[])
     };
     let (stored, raw_stdout) = execute_raw(bin, fx, &junk)?;
-    results.push((junk.name.to_owned(), stored));
+    results.push((record(junk.name), stored));
     let scan_id = extract_scan_id(&raw_stdout).ok_or("stored scan printed no scan_id")?;
     let common = ["--scan", scan_id.as_str(), "--data-dir", data.as_str()];
     for c in &junk_plans(fx, &common) {
-        results.push((c.name.to_owned(), execute(bin, fx, c)?));
+        results.push((record(c.name), execute(bin, fx, c)?));
     }
 
     // The journal of an action that never happened.
@@ -321,7 +325,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
         ("action-status-bad-id", "../x"),
     ] {
         let c = case(name, &["action-status", "--plan", id, "--data-dir", &data]);
-        results.push((c.name.to_owned(), execute(bin, fx, &c)?));
+        results.push((record(c.name), execute(bin, fx, &c)?));
     }
     // Only refusals: neither can name a plan.
     let none = "0".repeat(64);
@@ -331,7 +335,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
         ("apply-bad-plan-id", &bad_id[..]),
     ] {
         let args = [&["apply", "--enable-actions", "--data-dir", &data], rest].concat();
-        results.push((name.to_owned(), execute(bin, fx, &case(name, &args))?));
+        results.push((record(name), execute(bin, fx, &case(name, &args))?));
     }
     Ok(results)
 }
@@ -340,7 +344,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
 pub const JOURNALED: &str = "plan-00000000000000000000beef";
 const OUTCOME: &str = r#"{
   "plan_id": "plan-00000000000000000000beef",
-  "approval_hash": "synthetic",
+  "approval_hash": "0000000000000000000000000000000000000000000000000000000000000000",
   "status": "UNKNOWN",
   "action": "TRASH_FILE",
   "target": "/synthetic/a <b> & \u001b.tmp",
@@ -429,8 +433,7 @@ fn junk_plans(fx: &Fixture, common: &[&str]) -> Vec<Case> {
     ]
 }
 
-/// Arguments both CLIs refuse before any scan, with the same text. Malformed
-/// flags are not here: Go also prints its generated flag table for those.
+/// Arguments refused before any scan.
 fn refusals(root: &str) -> Vec<Case> {
     let scan = |name, extra: &[&str]| {
         let head = ["scan", "--confirm-environment", "--scope", root];
@@ -507,21 +510,6 @@ fn execute(bin: &Path, fx: &Fixture, c: &Case) -> Result<String, String> {
     execute_raw(bin, fx, c).map(|(text, _)| text)
 }
 
-/// Go talks Indonesian before an interactive scan and then reports in English. The
-/// Rust build uses one language for both, English unless told otherwise, so its
-/// conversation is taken from a run with `--lang id`.
-fn run(bin: &Path, fx: &Fixture, c: &Case) -> Result<Output, String> {
-    let mut output = output(bin, fx, c, &[])?;
-    if c.args.iter().any(|arg| arg == "--interactive") && is_rust(bin)? {
-        let talk = self::output(bin, fx, c, &["--lang", "id"])?;
-        if talk.status != output.status {
-            return Err(format!("{}: the languages end differently", c.name));
-        }
-        output.stderr = talk.stderr;
-    }
-    Ok(output)
-}
-
 fn output(bin: &Path, fx: &Fixture, c: &Case, extra: &[&str]) -> Result<Output, String> {
     let mut child = Command::new(bin)
         .args(&c.args)
@@ -545,19 +533,9 @@ fn output(bin: &Path, fx: &Fixture, c: &Case, extra: &[&str]) -> Result<Output, 
         .map_err(|e| format!("{}: {e}", c.name))
 }
 
-fn is_rust(bin: &Path) -> Result<bool, String> {
-    let version = Command::new(bin)
-        .arg("version")
-        .output()
-        .map_err(|e| format!("version: {e}"))?;
-    Ok(String::from_utf8_lossy(&version.stdout)
-        .trim()
-        .ends_with("-rust"))
-}
-
 /// Returns the normalized golden text and the raw stdout.
 fn execute_raw(bin: &Path, fx: &Fixture, c: &Case) -> Result<(String, String), String> {
-    let output = run(bin, fx, c)?;
+    let output = output(bin, fx, c, &[])?;
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr);
     let paths = fx.replacements();
@@ -571,6 +549,14 @@ fn execute_raw(bin: &Path, fx: &Fixture, c: &Case) -> Result<(String, String), S
     let _ = writeln!(text, "# case: {}\n# args: {args}\nexit: {code}", c.name);
     let _ = write!(text, "--- stdout\n{}", normalize(&stdout, &paths));
     let _ = write!(text, "--- stderr\n{}", normalize(&stderr, &paths));
+    if c.args.iter().any(|arg| arg == "--interactive") {
+        let talk = self::output(bin, fx, c, &["--lang", "id"])?;
+        if talk.status != output.status {
+            return Err(format!("{}: the languages end differently", c.name));
+        }
+        let stderr = String::from_utf8_lossy(&talk.stderr);
+        let _ = write!(text, "--- stderr --lang id\n{}", normalize(&stderr, &paths));
+    }
     for file in c.files {
         let body = fs::read_to_string(fx.out.join(file))
             .unwrap_or_else(|e| format!("<unreadable: {e}>\n"));

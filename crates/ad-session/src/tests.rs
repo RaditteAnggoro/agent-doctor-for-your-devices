@@ -1,6 +1,7 @@
 //! Read-path tests on synthetic private folders under the system temp directory.
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -48,6 +49,11 @@ impl Drop for Temp {
     }
 }
 
+/// Windows has no mode bits; privacy there follows the parent folder's ACL.
+#[cfg(not(unix))]
+fn chmod(_: &Path, _: u32) {}
+
+#[cfg(unix)]
 fn chmod(path: &Path, mode: u32) {
     fs::set_permissions(path, fs::Permissions::from_mode(mode))
         .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
@@ -110,6 +116,7 @@ fn lists_loads_and_reads_review_state() -> Result<(), SessionError> {
 
     assert_eq!(store.list()?, ["scan-a", "scan-b"]);
     assert_eq!(store.load("scan-a")?.scan_id, "scan-a");
+    assert!(store.load("folder").is_err(), "a folder is not a session");
     assert_eq!(
         store.state("scan-a")?.decisions["D-000001"].decision,
         "keep"
@@ -132,6 +139,7 @@ fn relative_and_dotted_paths_are_cleaned_like_go() -> Result<(), SessionError> {
     Ok(())
 }
 
+#[cfg(unix)]
 #[test]
 fn refuses_non_private_folders_and_files() {
     let t = Temp::new();
@@ -152,6 +160,7 @@ fn refuses_non_private_folders_and_files() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn refuses_links_in_the_folder_path_and_for_files() {
     let t = Temp::new();
@@ -176,13 +185,14 @@ fn refuses_links_in_the_folder_path_and_for_files() {
 
 #[test]
 fn refuses_volume_root_and_bad_ids() {
+    let root = if cfg!(windows) { r"C:\" } else { "/" };
     assert_eq!(
-        err(SessionStore::new("/").list()),
+        err(SessionStore::new(root).list()),
         "session directory cannot be a volume root"
     );
     let t = Temp::new();
     let store = SessionStore::new(t.sessions());
-    for id in ["../x", "", "a.b"] {
+    for id in ["../x", "", "a.b", "..", "/absolute", r"bad\name", "nul\0"] {
         assert_eq!(err(store.load(id)), "invalid scan or finding ID");
     }
 }
@@ -229,12 +239,17 @@ fn refuses_oversized_files_without_reading_them() -> Result<(), SessionError> {
     Ok(())
 }
 
-fn mode(path: &Path) -> u32 {
-    fs::symlink_metadata(path)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-        .permissions()
-        .mode()
-        & 0o777
+/// Checks the private mode of something the store created. Nothing to see on Windows.
+fn assert_mode(path: &Path, want: u32) {
+    let meta = fs::symlink_metadata(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    #[cfg(unix)]
+    assert_eq!(
+        meta.permissions().mode() & 0o777,
+        want,
+        "{}",
+        path.display()
+    );
+    let _ = (meta, want);
 }
 
 fn sample(id: &str) -> ad_model::Report {
@@ -247,10 +262,10 @@ fn save_creates_private_folders_and_round_trips() -> Result<(), SessionError> {
     let dir = temp.0.join("new").join("sessions");
     let store = SessionStore::new(&dir);
     store.save(&sample("scan-a"))?;
-    assert_eq!(mode(&temp.0.join("new")), 0o700);
-    assert_eq!(mode(&dir), 0o700);
+    assert_mode(&temp.0.join("new"), 0o700);
+    assert_mode(&dir, 0o700);
     let file = dir.join("scan-a.json");
-    assert_eq!(mode(&file), 0o600);
+    assert_mode(&file, 0o600);
     let text = fs::read_to_string(&file).unwrap_or_else(|e| panic!("{e}"));
     assert!(
         text.starts_with("{\n  \"schema_version\": \"1.0\""),
@@ -293,6 +308,7 @@ fn save_never_replaces_and_respects_locks() -> Result<(), SessionError> {
     Ok(())
 }
 
+#[cfg(unix)]
 #[test]
 fn save_refuses_links_and_non_private_folders() {
     let temp = Temp::new();
@@ -333,7 +349,7 @@ fn review_writes_a_private_go_shaped_state_and_keeps_others() -> Result<(), Sess
     let store = SessionStore::new(&dir);
     store.review("scan-r", "J-000001", "keep", "<b>mine</b>\nline 2")?;
     let file = dir.join("scan-r.review.json");
-    assert_eq!(mode(&file), 0o600);
+    assert_mode(&file, 0o600);
     let text = fs::read_to_string(&file).unwrap_or_default();
     assert!(
         text.starts_with(
@@ -404,11 +420,14 @@ fn review_refuses_like_go() -> Result<(), SessionError> {
     );
     fs::remove_file(dir.join(".lock-scan-r")).unwrap_or_else(|e| panic!("{e}"));
 
-    let target = temp.0.join("elsewhere");
-    fs::remove_file(dir.join("scan-r.review.json")).unwrap_or_else(|e| panic!("{e}"));
-    symlink(&target, dir.join("scan-r.review.json")).unwrap_or_else(|e| panic!("{e}"));
-    assert!(store.review("scan-r", "J-000001", "keep", "").is_err());
-    assert!(!target.exists());
+    #[cfg(unix)]
+    {
+        let target = temp.0.join("elsewhere");
+        fs::remove_file(dir.join("scan-r.review.json")).unwrap_or_else(|e| panic!("{e}"));
+        symlink(&target, dir.join("scan-r.review.json")).unwrap_or_else(|e| panic!("{e}"));
+        assert!(store.review("scan-r", "J-000001", "keep", "").is_err());
+        assert!(!target.exists());
+    }
     Ok(())
 }
 
@@ -489,8 +508,7 @@ fn action_plan_journal_and_locks() {
         );
     }
     for name in [format!(".attempt-{id}"), format!("{id}.outcome.json")] {
-        let mode = fs::metadata(dir.join(&name)).map(|m| m.permissions().mode() & 0o777);
-        assert_eq!(mode.ok(), Some(0o600), "{name}");
+        assert_mode(&dir.join(&name), 0o600);
     }
     assert!(matches!(
         store.claim_action("../escape", "h"),
@@ -502,4 +520,39 @@ fn action_plan_journal_and_locks() {
     ));
     assert_eq!(store.list().ok(), Some(vec![scan.to_owned()]));
     store.cancel(scan).unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// Runs `work` in several threads at once; how many succeeded.
+fn winners(work: impl Fn() -> bool + Sync) -> usize {
+    let start = std::sync::Barrier::new(8);
+    std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                scope.spawn(|| {
+                    start.wait();
+                    work()
+                })
+            })
+            .collect();
+        threads
+            .into_iter()
+            .filter_map(|t| t.join().ok())
+            .filter(|won| *won)
+            .count()
+    })
+}
+
+#[test]
+fn only_one_of_several_writers_wins() {
+    let temp = Temp::new();
+    let store = SessionStore::new(temp.sessions());
+    for round in 0..20 {
+        let report = sample(&format!("scan-{round}"));
+        assert_eq!(winners(|| store.save(&report).is_ok()), 1);
+        assert_eq!(store.load(&report.scan_id).ok(), Some(report));
+        let plan = format!("plan-{round:024x}");
+        let saved = store.save_plan(&plan, &serde_json::json!({"id": plan}));
+        assert!(saved.is_ok());
+        assert_eq!(winners(|| store.claim_action(&plan, "hash").is_ok()), 1);
+    }
 }

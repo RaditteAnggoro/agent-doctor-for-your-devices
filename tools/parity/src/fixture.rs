@@ -31,7 +31,7 @@ impl Fixture {
             std::process::id()
         ));
         private_dir(&base)?;
-        let base = crate::scan_diff::plain(fs::canonicalize(&base)?);
+        let base = crate::scans::plain(fs::canonicalize(&base)?);
         let fixture = Fixture {
             root: base.join("root"),
             data: base.join("data"),
@@ -43,16 +43,6 @@ impl Fixture {
         }
         fixture.populate()?;
         Ok(fixture)
-    }
-
-    /// Empties the session and export folders, so another binary can run the same
-    /// cases on the same scanned files.
-    pub fn reset(&self) -> io::Result<()> {
-        for dir in [&self.data, &self.out] {
-            fs::remove_dir_all(dir)?;
-            private_dir(dir)?;
-        }
-        Ok(())
     }
 
     /// Puts a private file into the session folder, as a command would have.
@@ -121,7 +111,7 @@ impl Fixture {
 
 /// `device:inode` and device strings as the Go CLI prints them on Unix.
 #[cfg(unix)]
-fn identities(root: &Path) -> Vec<(String, &'static str)> {
+pub fn identities(root: &Path) -> Vec<(String, &'static str)> {
     use std::os::unix::fs::MetadataExt;
     let mut out = Vec::new();
     let mut stack = vec![root.to_path_buf()];
@@ -141,7 +131,7 @@ fn identities(root: &Path) -> Vec<(String, &'static str)> {
 }
 
 #[cfg(not(unix))]
-fn identities(_root: &Path) -> Vec<(String, &'static str)> {
+pub fn identities(_root: &Path) -> Vec<(String, &'static str)> {
     Vec::new()
 }
 

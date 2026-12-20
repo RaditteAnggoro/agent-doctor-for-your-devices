@@ -1,5 +1,5 @@
 //! Commands run in-process on synthetic temporary folders. `parity check`
-//! compares the same commands with the Go CLI's recorded output.
+//! compares the same commands with recorded output.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -195,6 +195,95 @@ fn inspect_revalidates_and_reveal_never_executes() {
     assert_eq!(statuses, ["REJECTED", "REJECTED", "REJECTED", "UNVERIFIED"]);
 }
 
+/// A name made of shell text and a file that could run stay data: revealing one
+/// names its folder. A newer time alone makes it stale.
+#[test]
+fn reveal_treats_a_script_as_data() {
+    let dir = Temp::new();
+    let name = "; rm -rf ~; =formula.command";
+    for file in [name, "copy.command"] {
+        dir.file(file, "#!/bin/sh\ntouch SHOULD_NEVER_BE_CREATED\n");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let run = std::fs::Permissions::from_mode(0o700);
+            assert!(std::fs::set_permissions(dir.0.join(file), run).is_ok());
+        }
+    }
+    let scan = [
+        "scan",
+        "--feature",
+        "duplicates",
+        "--scope",
+        &dir.path(),
+        "--format",
+        "json",
+        "--confirm-environment",
+    ];
+    let (code, out, err) = run("", &scan);
+    assert_eq!(code, 0, "{err}");
+    let report: Report = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}"));
+    let folders = || super::reviewer::reveal(&report, "D-000001");
+    assert_eq!(folders(), Ok(vec![dir.path()]));
+    assert!(!dir.0.join("SHOULD_NEVER_BE_CREATED").exists());
+    assert!(!std::path::Path::new("SHOULD_NEVER_BE_CREATED").exists());
+
+    for file in [name, "copy.command"] {
+        let later = std::time::SystemTime::now() + std::time::Duration::from_secs(3600);
+        let changed = std::fs::File::options()
+            .write(true)
+            .open(dir.0.join(file))
+            .and_then(|f| f.set_modified(later));
+        assert!(changed.is_ok());
+    }
+    let items = super::reviewer::inspect(&report, "D-000001").map(|i| i.items);
+    let statuses: Vec<_> = items.unwrap_or_default().iter().map(|i| i.status).collect();
+    assert_eq!(statuses, ["CHANGED", "CHANGED"]);
+    assert!(folders().is_err());
+}
+
+/// A full disk behind `>` is an error, never a report that looks complete.
+#[test]
+fn output_that_cannot_be_written_fails() {
+    struct Full;
+    impl std::io::Write for Full {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::Error::other("disk full"))
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let dir = Temp::new();
+    dir.file("a.tmp", "synthetic");
+    for format in ["json", "markdown", "csv"] {
+        let args = ["scan", "--feature", "junk", "--confirm-environment"];
+        let root = dir.path();
+        let args: Vec<String> = [&args[..], &["--scope", &root, "--format", format]]
+            .concat()
+            .iter()
+            .map(|a| (*a).to_owned())
+            .collect();
+        let mut err = Vec::new();
+        let code = run_cli(
+            &args,
+            &mut Io {
+                input: &mut std::io::empty(),
+                out: &mut Full,
+                err: &mut err,
+                terminal: false,
+                lang: Lang::En,
+                interrupt: ad_platform::Interrupt::default(),
+            },
+        );
+        assert_ne!(code, 0, "{format}");
+        assert!(
+            String::from_utf8_lossy(&err).contains("disk full"),
+            "{format}"
+        );
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn links_are_neither_inspected_nor_exported_through() {
@@ -367,9 +456,7 @@ fn native_apply_journals_and_replays() {
 fn help_version_and_bad_flags() {
     for args in [&[][..], &["--help"], &["help"], &["scan", "-h"]] {
         let (code, out, _) = run("", args);
-        assert!(
-            code == 0 && out.contains("Exit codes") && out.contains("refuse each other's plans")
-        );
+        assert!(code == 0 && out.contains("Exit codes"));
     }
     assert_eq!(run("", &["version"]).1.trim(), VERSION);
     let (code, _, err) = run("", &["scan", "--bogus\u{1b}"]);
@@ -440,7 +527,15 @@ fn introduction_never_becomes_a_choice_or_approval() {
 
 #[test]
 fn every_question_can_be_cancelled() {
-    let questions = ["", "\n", "\n\n", "\n\n5\n", "\n\n5\nya\n", "\n\n5\nya\n1\n"];
+    let questions = [
+        "",
+        "\n",
+        "\n\n",
+        "\n\n5\n",
+        "\n\n5\nya\n",
+        "\n\n5\nya\n1\n",
+        "\n\n5\nya\n1\n1\n",
+    ];
     for prefix in questions {
         let mut flags = Flags::default();
         let (result, _) = talk(&format!("{prefix}batal\n"), &mut flags);
@@ -452,6 +547,36 @@ fn every_question_can_be_cancelled() {
     assert_eq!(result, Err(onboarding::Stop::Cancelled));
     assert_eq!(flags, Flags::default());
     assert!(!text.contains("Mau kita cek yang mana"));
+}
+
+#[test]
+fn checks_are_chosen_whole_or_not_at_all() {
+    let choices = onboarding::feature_choices;
+    assert_eq!(
+        choices("1, aplikasi, 4, 1"),
+        Some(vec!["junk", "applications", "duplicates"])
+    );
+    for unclear in ["", "maybe", "ya", "1,unknown", "5,approve-all"] {
+        assert_eq!(choices(unclear), None, "{unclear:?}");
+    }
+    for all in ["5", "all", "semua"] {
+        assert_eq!(choices(all), Some(ad_model::FEATURES.to_vec()), "{all}");
+    }
+}
+
+#[test]
+fn the_home_shortcut_cannot_hide_a_parent_folder() {
+    let dir = Temp::new();
+    let mut flags = Flags::default();
+    let input = format!(
+        "\n\ndetect\nyes\nduplicates\nreview\n~/../other\n{}\n",
+        dir.path()
+    );
+    let (result, text) = talk(&input, &mut flags);
+    assert_eq!(result, Ok(()));
+    assert_eq!(flags.feature, "duplicates");
+    assert_eq!(flags.scope, [dir.path()]);
+    assert!(text.contains("tanpa .."), "{text}");
 }
 
 #[test]

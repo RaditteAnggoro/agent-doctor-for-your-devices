@@ -5,8 +5,8 @@ exit: 0
 Agent Doctor For Your Devices — Scan first. Understand everything. Decide yourself.
 Scans are read-only. Experimental action plans require separate exact-target approval.
 
-Mau mulai ngobrol? Jalankan agent-doctor scan --interactive.
-Nama panggilan dan keluhan boleh dilewati dengan Enter, skip, atau lewati.
+Want a guided start? Run agent-doctor scan --interactive.
+The name and symptom questions can be skipped with Enter or skip.
 
 agent-doctor doctor | version | about
 agent-doctor scan --interactive
@@ -30,4 +30,5 @@ Remote/container/WSL/Crostini scans require --confirm-environment after doctor r
 Reveal provides containing-folder paths for manual navigation; it never launches files.
 Exit codes: 0 success, 1 internal/storage error, 2 partial, 3 unsupported,
 4 permission denied, 64 invalid arguments, 130 interrupted.
+Language: --lang en|id (default en) for Markdown reports, plans and scan --interactive; JSON, CSV and errors stay in English.
 --- stderr

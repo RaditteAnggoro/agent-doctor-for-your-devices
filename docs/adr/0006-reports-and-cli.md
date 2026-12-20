@@ -43,7 +43,7 @@ Go's behaviour for when Go is removed.
 | A malformed flag prints Go's error line and a pointer to `--help`, not Go's generated flag table | The table repeats the help text. The exit code is 64 in both. |
 | Ctrl+C ends a question at once, and the second one ends a scan at once. The first one ends a scan with a partial report and exit code 130, as in Go | A scan of a folder that no longer answers could not be stopped otherwise. See [ADR 0007](0007-action-plans.md). |
 | `plan`, `apply` and `action-status` check their arguments as Go does, then refuse with exit 3 | Actions are Phase 5. |
-| The help text ends with a line that names the build | The binary is `agent-doctor-rs` until Phase 6. |
+| The help text ends with a line that names the build | The binary is `agent-doctor-rs` until Phase 6. Both are gone since [ADR 0010](0010-retire-go.md). |
 | The performance observation says which CPUs "this program may use" | Go's text names Go. Rust also honours a container's CPU quota in the count. |
 
 ### What the UI gains

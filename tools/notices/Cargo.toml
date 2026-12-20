@@ -1,0 +1,14 @@
+[package]
+name = "notices"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Collects the licence texts of every package inside the released programs"
+
+[dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

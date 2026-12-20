@@ -25,8 +25,9 @@ precise about evidence and actions. For example, explain a missing measurement
 as “The system didn't provide that measurement, so we can't confirm it yet.” Avoid
 unsupported reassurance such as “definitely safe to delete” or “instantly faster”.
 Ask one useful question at a time. Adapt explanatory wording, but keep literal
-commands, paths, IDs, plan hashes and report-schema fields unchanged. CLI prompts
-are currently Indonesian; language adaptation belongs to the agent conversation.
+commands, paths, IDs, plan hashes and report-schema fields unchanged. The CLI
+speaks English, or Indonesian with `--lang id`; any other language belongs to the agent
+conversation.
 
 `save_consent` is `not-requested`, `accepted` or `declined`. The first and last
 states prohibit writes. Nickname and issue never enter persisted scan/review state

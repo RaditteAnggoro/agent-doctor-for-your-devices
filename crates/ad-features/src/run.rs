@@ -1,4 +1,4 @@
-//! The scan command shared by the UI (stage U1, ADR 0005) and `agent-doctor-rs
+//! The scan command shared by the UI (stage U1, ADR 0005) and `agent-doctor
 //! scan`: Go's `scan` branch in `internal/cli/run.go`.
 //!
 //! It only reads. Limits, scope rules, feature order, the cancelled-feature
@@ -15,8 +15,8 @@ use crate::{applications, duplicates, junk, performance};
 
 /// Go's `buildinfo.ProductName`.
 pub const PRODUCT: &str = "Agent Doctor For Your Devices";
-/// The Go version this port matches, marked so a report says a Rust build wrote it.
-pub const VERSION: &str = "0.3.0-rust";
+/// What reports and `agent-doctor version` show: the workspace version.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// What to scan and within which limits. Defaults are the CLI's.
 #[derive(Clone, Debug, PartialEq, Eq)]

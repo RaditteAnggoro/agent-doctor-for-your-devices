@@ -1,19 +1,22 @@
-GO ?= go
-
-.PHONY: build test check fmt clean
+.PHONY: build test check records fmt clean
 build:
-	$(GO) build -trimpath -buildvcs=false -o bin/agent-doctor ./cmd/agent-doctor
+	cargo build --release --locked -p ad-cli -p ad-server
 
 test:
-	$(GO) test -race ./...
+	cargo test --workspace --locked
 
 check:
-	$(GO) vet ./...
-	$(GO) test -race ./...
-	@test -z "$$($(GO) fmt ./...)" || (echo "Go formatting changed files; review and rerun"; exit 1)
+	cargo fmt --all --check
+	cargo clippy --workspace --all-targets --locked -- -D warnings
+	cargo test --workspace --locked
+
+# The command line against its recorded answers (macOS).
+records:
+	cargo build --locked -p ad-cli
+	cargo run --locked -p parity -- check --bin target/debug/agent-doctor
 
 fmt:
-	$(GO) fmt ./...
+	cargo fmt --all
 
 clean:
-	$(GO) clean ./...
+	cargo clean

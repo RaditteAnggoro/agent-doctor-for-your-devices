@@ -1,7 +1,6 @@
-//! The Go CLI annotates findings at scan time with the report timestamp, so the
-//! decisions inside a Go report are an oracle: strip them, annotate again in
-//! Rust, and every field must come back identical. The parity harness repeats
-//! this for the report the Go CLI saves during its synthetic session cases.
+//! The sample report's decisions came from the Go CLI, which annotated findings with
+//! the report timestamp. Strip them, annotate again, and every field must come back
+//! identical. The `parity` records repeat this for the reports saved by its cases.
 
 use ad_model::{FeatureResult, Report};
 

@@ -2,8 +2,6 @@
 /bin/
 /dist/
 *.exe
-*.test
-coverage.out
 
 # Private reports and local sessions
 /reports/
@@ -12,6 +10,8 @@ coverage.out
 /.agent-doctor/
 *.scan.json
 *.review.json
+# Synthetic session kept as a test
+!/crates/ad-session/tests/go-v0.3.0/*.review.json
 
 # Local credentials and editor state
 .env
@@ -21,7 +21,7 @@ coverage.out
 .idea/
 .vscode/
 
-# Default go build executable
+# A program copied to the project folder
 /agent-doctor
 /agent-doctor.exe
 

@@ -3,6 +3,22 @@
 exit: 130
 --- stdout
 --- stderr
+Hi, welcome to Agent Doctor!
+I will help you check this device, from storage to performance, and then choose the steps that fit. We will take it slowly.
+The first check only reads device data. If you later want to delete or uninstall something, you still choose the target and approve its plan first.
+What should I call you? (Optional; press Enter or type skip to skip.)
+All right, let us go straight on.
+What would you like help with? For example a slow device, full storage or a routine check. (Optional; press Enter or type skip to choose a check right away.)
+Which OS does the device you want to check use?
+1. macOS
+2. Windows
+3. Linux
+4. ChromeOS
+5. Detect for me (default)
+Choose a number or an OS name; press Enter to detect it.
+I detected the host macOS; this CLI runs on macOS (native), remote session: no. Is this the device you want to check? (yes/no)
+OK, we stop here. 0 files removed, 0 apps uninstalled, 0 processes stopped.
+--- stderr --lang id
 Hai, selamat datang di Agent Doctor!
 Aku bantu kamu cek kondisi perangkat, dari storage sampai performa, lalu pilih langkah yang cocok. Kita mulai pelan-pelan, ya.
 Cek awal cuma baca data perangkat. Kalau nanti mau hapus atau uninstall, kamu tetap pilih target dan setujui rencananya dulu.

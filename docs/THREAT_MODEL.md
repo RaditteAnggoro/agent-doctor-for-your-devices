@@ -35,7 +35,7 @@ races. Read legacy v1 restrictions above as scan behavior; they do not describe 
 new separately approved action boundary. Windows/Linux action execution remains
 unsupported. Never use personal reports or real app data as development fixtures.
 
-The Rust UI can delete files only when started with `--enable-actions`
+The browser UI can delete files only when started with `--enable-actions`
 ([ADR 0009](adr/0009-simple-clean-up-flow.md)). A page on another site cannot submit its
 forms: they need the cookie, the exact Origin and the form token. Moving files also needs
 the single-use token of the confirmation page, which is valid only for the files listed

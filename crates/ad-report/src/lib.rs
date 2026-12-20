@@ -1,7 +1,7 @@
 //! Markdown, JSON and per-feature CSV output, including share-safe redaction.
 //!
 //! Ported in Phase 4 from `internal/core/reports`, byte for byte: the same report
-//! gives the same text as the Go CLI (checked by `parity report-diff`). The only
+//! gives the same text as the Go CLI (checked by the `parity` records). The only
 //! addition is that a share-safe report keeps this build's own version string.
 //!
 //! Markdown can also be written in Indonesian ([`render_in`]). English stays the

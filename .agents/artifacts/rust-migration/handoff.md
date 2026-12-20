@@ -2,11 +2,11 @@
 
 - Task: move Agent Doctor from Go to Rust long-term, including a retro phosphor
   web UI. See [plan.md](plan.md) and [ADR 0001](../../../docs/adr/0001-rust-migration.md).
-- Stage and authority: Phases 0–4 implemented on branch
+- Stage and authority: Phases 0–6 implemented on branch
   `rust-migration/phase-0` (user: "develop itu", then "ok lanjutkan fase fase
   selanjutnya"; UI technology chosen by the user: HTML rendered by Rust).
-- Code state: branch from `main` at `1c8af57`, pushed to GitHub so CI runs. No Go
-  source changed.
+- Code state: branch from `main` at `1c8af57`, pushed to GitHub so CI runs. The Go
+  sources were removed in Phase 6; older sections below still mention them.
 
 ## Completed (Phase 0)
 
@@ -100,6 +100,14 @@
 - Not verified: `apply` on a real application or in `~/Applications`, external or
   network volumes, iCloud-synced folders.
 
+## Completed (Phase 6, [ADR 0010](../../../docs/adr/0010-retire-go.md))
+
+- `agent-doctor` is the Rust program, version 1.0.0 (one line in `Cargo.toml`).
+- Go's answers are recorded in `tools/parity/golden`; a Go 0.3.0 session is a test fixture.
+- `test.yml` is the only CI workflow besides `release.yml`, which builds both programs for
+  six targets twice and packs them with all licences (`scripts/`, `tools/notices`).
+- `schemas/action-plan.schema.json` said 1.0 and now says 2.0, as the plans do.
+
 ## Verification of Phase 0 (local macOS arm64, Rust 1.100.1, Go 1.27.3 from `.tools/go`)
 
 Results on the final Phase 0 state: fmt clean; clippy `-D warnings` clean; 13 Rust
@@ -148,8 +156,5 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 
 ## Next action
 
-Phase 6. The user accepted the `AGENTS.md` wording for one UI confirmation that covers a
-displayed list of plans (2026-12-20, ADR 0009). The UI and Markdown reports are in two
-languages, English by default and Indonesian as an option (user request, 2026-12-20;
-ADR 0008). Ctrl+C releases the lock files (`signal-hook`, 2026-12-20, ADR 0007). Open
-decision for the user: the number of the first Rust release.
+Ask the user before each of these: a pull request to `main`, a release (tag and archives)
+and app bundles in the UI. Optional: records of the commands for Linux and Windows.

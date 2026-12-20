@@ -1,4 +1,4 @@
-//! The built `agent-doctor-rs` and a real Ctrl+C, on synthetic files.
+//! The built `agent-doctor` and a real Ctrl+C, on synthetic files.
 #![cfg(unix)]
 
 use std::fs::{self, File};
@@ -33,7 +33,7 @@ fn large(path: &Path, gib: u64) -> File {
 }
 
 fn command(args: &[&str]) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_agent-doctor-rs"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_agent-doctor"));
     command.args(args).stdin(Stdio::null());
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     command

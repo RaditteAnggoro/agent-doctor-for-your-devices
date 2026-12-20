@@ -8,7 +8,7 @@
 //! by a sync of the folder, exactly as Go's `atomicWrite`. Since stage U2,
 //! [`SessionStore::review`] and [`SessionStore::cancel`] write the
 //! `<id>.review.json` file the same way, under the same lock, with Go's checks
-//! and messages, so the Go CLI and the UI can take turns on one folder.
+//! and messages, so sessions saved by the Go CLI keep working.
 //!
 //! The folder is opened one component at a time from the volume root through
 //! directory handles. Every component must be a real directory (no symlink or
@@ -644,5 +644,5 @@ fn private(_: &Metadata, _: u32) -> bool {
     true
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests;

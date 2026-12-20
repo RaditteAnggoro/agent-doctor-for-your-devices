@@ -39,8 +39,14 @@ fn public(key: &str, value: &str) -> bool {
     let permitted: &[&str] = match key {
         "id" => return finding_id(value),
         "product" => &["Agent Doctor For Your Devices"],
-        // `-rust` is this build's version; Go's list ends at 0.3.0.
-        "version" => &["0.1.0", "0.2.0", "0.3.0", "0.3.0-rust"],
+        // Every version that wrote reports; add a released one before the next bump.
+        "version" => &[
+            "0.1.0",
+            "0.2.0",
+            "0.3.0",
+            "0.3.0-rust",
+            env!("CARGO_PKG_VERSION"),
+        ],
         "schema_version" => &["1.0", "1", "0.1.0"],
         "feature" | "selected_features" => &["junk", "performance", "applications", "duplicates"],
         "support" => &[

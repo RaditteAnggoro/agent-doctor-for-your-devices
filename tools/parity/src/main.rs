@@ -1,75 +1,52 @@
-//! Differential harness for the Rust migration.
+//! Recorded behaviour: what the command line prints, what scans of synthetic trees
+//! find and how reports are written must stay as `golden/` says, unless a change is
+//! made on purpose and its golden diff reviewed.
 //!
-//! It builds a synthetic fixture tree in a fresh private temporary folder, runs a
-//! CLI binary through a fixed list of cases, normalizes values that change from
-//! run to run, and either writes golden files or compares against them. `check`
-//! also loads every saved session document into the `ad-model` types (see `model`).
+//! The first records came from the Go CLI v0.3.0, which this project replaced
+//! (ADR 0010), so they also keep the promise that Rust behaves the same.
 //!
 //! ```text
-//! cargo run -p parity -- generate --bin /path/to/agent-doctor   # Go reference
-//! cargo run -p parity -- check    --bin /path/to/agent-doctor   # Go or Rust
-//! cargo run -p parity -- cli-diff --bin /path/to/agent-doctor --rust /path/to/agent-doctor-rs
-//! cargo run -p parity -- scan-diff --bin /path/to/agent-doctor  # Go vs Rust crates
-//! cargo run -p parity -- report-diff --bin /path/to/agent-doctor # same reports, same text
+//! cargo test -p parity                                    # scans and reports, every OS
+//! cargo run -p parity -- check  --bin target/debug/agent-doctor   # also the CLI, macOS
+//! cargo run -p parity -- update --bin target/debug/agent-doctor   # after an intended change
 //! ```
 //!
-//! Only synthetic files are scanned. Cases never pass `--enable-actions`, never use
-//! `--all` (which would read device-wide application and process data) and never
-//! scan outside the fixture root.
+//! Only synthetic files are scanned. No case uses `--all`, which would read
+//! device-wide application and process data, scans outside its own temporary folder
+//! or applies a plan.
 
 mod cases;
 mod fixture;
 mod model;
 mod normalize;
-mod report_diff;
-mod scan_diff;
+mod reports;
+mod scans;
+mod schemas;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-fn golden_dir() -> PathBuf {
+/// Record name (its file name) and text.
+type Records = Vec<(String, String)>;
+
+fn golden(kind: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("golden")
-        .join(std::env::consts::OS)
-}
-
-fn usage() -> ExitCode {
-    eprintln!("usage: parity <generate|check|scan-diff|report-diff> --bin <path-to-agent-doctor>");
-    eprintln!(
-        "       parity cli-diff --bin <path-to-agent-doctor> --rust <path-to-agent-doctor-rs>"
-    );
-    ExitCode::from(64)
+        .join(kind)
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let resolve = |bin: &str| {
-        fs::canonicalize(bin)
-            .map(scan_diff::plain)
-            .map_err(|e| format!("binary {bin}: {e}"))
-    };
-    if let [mode, go_flag, go, rust_flag, rust] = args.as_slice()
-        && (mode.as_str(), go_flag.as_str(), rust_flag.as_str()) == ("cli-diff", "--bin", "--rust")
-    {
-        return report(resolve(go).and_then(|go| cli_diff(&go, &resolve(rust)?)));
-    }
     let (mode, bin) = match args.as_slice() {
         [mode, flag, bin] if flag == "--bin" => (mode.as_str(), bin),
-        _ => return usage(),
+        _ => ("", &String::new()),
     };
-    if !matches!(mode, "generate" | "check" | "scan-diff" | "report-diff") {
-        return usage();
+    if !matches!(mode, "check" | "update") {
+        eprintln!("usage: parity <check|update> --bin <path-to-agent-doctor>");
+        return ExitCode::from(64);
     }
-    report(resolve(bin).and_then(|bin| match mode {
-        "scan-diff" => scan_diff::run(&bin),
-        "report-diff" => report_diff::run(&bin),
-        _ => run(mode, &bin),
-    }))
-}
-
-fn report(outcome: Result<bool, String>) -> ExitCode {
-    match outcome {
+    match run(mode == "update", bin) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(err) => {
@@ -79,114 +56,90 @@ fn report(outcome: Result<bool, String>) -> ExitCode {
     }
 }
 
-/// Runs every case with both CLIs on the same synthetic files. Unlike `check` it
-/// needs no golden files, so it covers every OS the two binaries build on.
-fn cli_diff(go: &Path, rust: &Path) -> Result<bool, String> {
-    let fixture = fixture::Fixture::create().map_err(|e| format!("fixture: {e}"))?;
-    let wanted = cases::run_all(go, &fixture)?;
-    fixture.reset().map_err(|e| format!("fixture: {e}"))?;
-    let actual = cases::run_all(rust, &fixture)?;
-    let mut different = 0;
-    for ((name, want), (_, got)) in wanted.iter().zip(&actual) {
-        let got = as_go(got);
-        if *want != got {
-            different += 1;
-            eprintln!("DIFFERENT {name}\n{}", first_difference(want, &got));
-        }
+fn run(update: bool, bin: &str) -> Result<bool, String> {
+    let bin = fs::canonicalize(bin)
+        .map(scans::plain)
+        .map_err(|e| format!("binary {bin}: {e}"))?;
+    // CLI output names the OS it runs on, so its records are kept per OS.
+    let cli = golden(std::env::consts::OS);
+    if !update && !cli.is_dir() {
+        return Err(format!(
+            "no command-line records for {}",
+            std::env::consts::OS
+        ));
     }
-    println!(
-        "cli-diff: {} of {} cases identical between Go and Rust",
-        wanted.len() - different,
-        wanted.len()
-    );
-    Ok(different == 0 && wanted.len() == actual.len())
-}
-
-fn run(mode: &str, bin: &Path) -> Result<bool, String> {
     let fixture = fixture::Fixture::create().map_err(|e| format!("fixture: {e}"))?;
-    let results = cases::run_all(bin, &fixture);
+    let results = cases::run_all(&bin, &fixture);
     // Read the saved session documents before the fixture folder is removed.
-    let model = (mode == "check").then(|| model::check_saved_documents(&fixture.data));
+    let model = model::check_saved_documents(&fixture.data);
     drop(fixture);
-    let results = results?;
-
-    let dir = golden_dir();
-    if mode == "generate" {
-        fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-        for stale in golden_files(&dir)? {
-            fs::remove_file(&stale).map_err(|e| format!("{}: {e}", stale.display()))?;
-        }
-        for (name, text) in &results {
-            let path = dir.join(format!("{name}.golden"));
-            fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
-        }
-        println!("wrote {} golden files to {}", results.len(), dir.display());
-        return Ok(true);
-    }
-
     let mut ok = true;
-    let mut expected: Vec<PathBuf> = golden_files(&dir)?;
-    for (name, actual) in &results {
-        let actual = &as_go(actual);
-        let path = dir.join(format!("{name}.golden"));
-        expected.retain(|p| p != &path);
-        match fs::read_to_string(&path) {
-            Ok(golden) if golden == *actual => {}
-            Ok(golden) => {
-                ok = false;
-                eprintln!("MISMATCH {name}\n{}", first_difference(&golden, actual));
-            }
-            Err(_) => {
-                ok = false;
-                eprintln!("MISSING golden file for case {name}");
-            }
-        }
-    }
-    for stale in expected {
-        ok = false;
-        eprintln!("STALE golden file without a case: {}", stale.display());
-    }
     match model {
-        Some(Ok(count)) => println!(
-            "model: {count} saved documents round-trip unchanged; Rust reproduces their decisions"
-        ),
-        Some(Err(problems)) => {
+        Ok(count) => println!("model: {count} saved documents round-trip unchanged"),
+        Err(problems) => {
             ok = false;
             for problem in problems {
                 eprintln!("{problem}");
             }
         }
-        None => {}
     }
-    println!(
-        "{} {} cases against {}",
-        if ok { "matched" } else { "FAILED" },
-        results.len(),
-        dir.display()
-    );
+    for (dir, records) in [
+        (cli, results?),
+        (golden("scans"), scans::run_all()?),
+        (golden("reports"), reports::run_all()?),
+    ] {
+        if update {
+            write(&dir, &records)?;
+            println!("wrote {} records to {}", records.len(), dir.display());
+        } else {
+            let problems = compare(&dir, &records)?;
+            ok &= problems.is_empty();
+            for problem in &problems {
+                eprintln!("{problem}");
+            }
+            println!(
+                "{} of {} records match {}",
+                records.len().saturating_sub(problems.len()),
+                records.len(),
+                dir.display()
+            );
+        }
+    }
     Ok(ok)
 }
 
-/// Removes the deliberate differences of a Rust build from its output: its
-/// version, the help lines about the build and its languages, the plan schema and its own name
-/// in the last lines of a plan. Go output has none of them.
-fn as_go(text: &str) -> String {
-    text.split_inclusive('\n')
-        .filter(|line| {
-            !line.starts_with("Rust migration build: ") && !line.starts_with("Language: --lang ")
-        })
-        .collect::<String>()
-        .replace(
-            "Want a guided start? Run agent-doctor",
-            "Mau mulai ngobrol? Jalankan agent-doctor",
-        )
-        .replace(
-            "The name and symptom questions can be skipped with Enter or skip.",
-            "Nama panggilan dan keluhan boleh dilewati dengan Enter, skip, atau lewati.",
-        )
-        .replace("0.3.0-rust", "0.3.0")
-        .replace("agent-doctor-rs apply ", "agent-doctor apply ")
-        .replace("\"schema_version\": \"2.0\"", "\"schema_version\": \"1.0\"")
+fn write(dir: &Path, records: &Records) -> Result<(), String> {
+    fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    for stale in golden_files(dir)? {
+        fs::remove_file(&stale).map_err(|e| format!("{}: {e}", stale.display()))?;
+    }
+    for (name, text) in records {
+        let path = dir.join(name);
+        fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    Ok(())
+}
+
+/// What differs from the records in `dir`, including records no case makes any more.
+fn compare(dir: &Path, records: &Records) -> Result<Vec<String>, String> {
+    let mut problems = Vec::new();
+    let mut unused = golden_files(dir)?;
+    for (name, actual) in records {
+        let path = dir.join(name);
+        unused.retain(|p| p != &path);
+        match fs::read_to_string(&path) {
+            Ok(golden) if golden == *actual => {}
+            Ok(golden) => problems.push(format!(
+                "MISMATCH {name}\n{}",
+                first_difference(&golden, actual)
+            )),
+            Err(e) => problems.push(format!("MISSING record {name}: {e}")),
+        }
+    }
+    for path in unused {
+        problems.push(format!("STALE record without a case: {}", path.display()));
+    }
+    Ok(problems)
 }
 
 fn golden_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
@@ -196,7 +149,7 @@ fn golden_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     let mut out = Vec::new();
     for entry in entries {
         let path = entry.map_err(|e| e.to_string())?.path();
-        if path.extension().is_some_and(|ext| ext == "golden") {
+        if path.is_file() {
             out.push(path);
         }
     }
@@ -204,7 +157,7 @@ fn golden_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(out)
 }
 
-pub(crate) fn first_difference(expected: &str, actual: &str) -> String {
+fn first_difference(expected: &str, actual: &str) -> String {
     let mut exp = expected.lines();
     let mut act = actual.lines();
     for line in 1.. {
@@ -221,4 +174,48 @@ pub(crate) fn first_difference(expected: &str, actual: &str) -> String {
         }
     }
     String::new()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn matches(kind: &str, records: Result<Records, String>) {
+        let records = records.unwrap_or_else(|e| panic!("{e}"));
+        assert!(!records.is_empty());
+        let mut problems = compare(&golden(kind), &records).unwrap_or_else(|e| panic!("{e}"));
+        // Links and permissions cannot be made the same way on Windows.
+        if cfg!(not(unix)) {
+            problems.retain(|p| {
+                !(p.starts_with("STALE") && scans::UNIX_ONLY.iter().any(|name| p.contains(name)))
+            });
+        }
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    #[test]
+    fn scans_find_what_is_recorded() {
+        matches("scans", scans::run_all());
+    }
+
+    #[test]
+    fn reports_read_as_recorded() {
+        matches("reports", reports::run_all());
+    }
+
+    #[test]
+    fn a_changed_missing_or_extra_record_is_a_problem() {
+        let dir = std::env::temp_dir().join(format!("agent-doctor-records-{}", std::process::id()));
+        let record = |name: &str, text: &str| (name.to_owned(), text.to_owned());
+        let wrote = write(&dir, &vec![record("a", "1\n"), record("b", "2\n")]);
+        let found = compare(
+            &dir,
+            &vec![record("a", "1\n"), record("b", "3\n"), record("c", "")],
+        );
+        let _ = fs::remove_dir_all(&dir);
+        assert_eq!(wrote, Ok(()));
+        let found = found.unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found[0].starts_with("MISMATCH b") && found[1].starts_with("MISSING record c"));
+    }
 }

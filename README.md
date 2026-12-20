@@ -1,6 +1,6 @@
 # Agent Doctor For Your Devices
 
-[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Rust](https://img.shields.io/badge/Rust-1.100-B7410E?logo=rust&logoColor=white)](rust-toolchain.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Local first](https://img.shields.io/badge/local--first-no%20telemetry-2EA44F)](#a-quick-visual-tour)
 
@@ -10,7 +10,7 @@
 [See a report](#what-you-see-before-deciding) · [Use with an agent](#use-with-an-agent) ·
 [Delete / uninstall](#experimental-delete-and-uninstall-phase)
 
-A local-first Go CLI and agent skill for explainable device maintenance. It finds
+A local-first command line, browser UI and agent skill for explainable device maintenance. It finds
 junk candidates, samples performance, inventories applications and groups exact
 duplicates without uploading device data. Findings include evidence, uncertainty
 and manual inspection steps.
@@ -20,8 +20,8 @@ deciding whether anything should be moved to Trash.
 
 ![Illustrated Agent Doctor workflow: a friendly chat leads to a scoped scan, evidence review and an explicit user decision. All report values shown are synthetic.](docs/assets/review-tour.svg)
 
-*Illustrated chat and report preview, using synthetic data. This is a visual guide,
-not a screenshot of a graphical app; Agent Doctor runs in a terminal or an agent chat.*
+*Illustrated chat and report preview, using synthetic data. This is a visual guide, not a
+screenshot. Agent Doctor runs in a terminal, in your browser or in an agent chat.*
 
 **Scans remain read-only toward device data.** Version 0.2 adds richer decision
 reports and a separate experimental action workflow. On eligible native macOS
@@ -49,12 +49,12 @@ flowchart TD
 ```
 
 The language-aware chat comes from the [agent skill](#use-with-an-agent).
-The standalone CLI provides fixed interactive menus; its current prompts are in
-Bahasa Indonesia. The Rust preview (CLI, browser UI and Markdown reports) is in English,
-with Indonesian as an option ([ADR 0008](docs/adr/0008-two-languages.md)). In its browser
-UI you pick a folder, tick what to delete or take all of it, and confirm once
+The command line, the browser UI and Markdown reports are in English, with Indonesian as
+an option: `--lang id`, or the switch in the UI
+([ADR 0008](docs/adr/0008-two-languages.md)). In the browser UI you pick a folder, tick
+what to delete or take all of it, and confirm once
 ([ADR 0009](docs/adr/0009-simple-clean-up-flow.md)); deleting is off unless you turn it on.
-Both routes use the same local evidence collectors. Scan consent
+All routes use the same local evidence collectors. Scan consent
 and a later action-plan approval are separate decisions.
 
 <details>
@@ -76,17 +76,20 @@ for eligibility, expiry, recovery and platform limits.
 
 ## Build from source
 
-Install Go 1.26 or newer from [go.dev](https://go.dev/dl/) and Git. No third-party
-Go modules, Python, Node or paid API are needed to run the CLI.
+Install Git and Rust from [rustup.rs](https://rustup.rs/). The first build downloads the
+exact toolchain in `rust-toolchain.toml` and the open source packages in `Cargo.lock`.
+Rust needs your system's linker: the Xcode command line tools on macOS, the Visual Studio
+C++ build tools on Windows, or a package such as `build-essential` on Linux. Python, Node
+and paid APIs are not needed, and the built programs run without any of this.
 
 macOS / Linux / Crostini terminal:
 
 ```sh
 git clone https://github.com/RaditteAnggoro/agent-doctor-for-your-devices.git
 cd agent-doctor-for-your-devices
-go build -trimpath -buildvcs=false -o bin/agent-doctor ./cmd/agent-doctor
-./bin/agent-doctor --help
-./bin/agent-doctor doctor
+cargo build --release --locked -p ad-cli -p ad-server
+./target/release/agent-doctor --help
+./target/release/agent-doctor doctor
 ```
 
 Windows PowerShell:
@@ -94,13 +97,14 @@ Windows PowerShell:
 ```powershell
 git clone https://github.com/RaditteAnggoro/agent-doctor-for-your-devices.git
 Set-Location agent-doctor-for-your-devices
-go build -trimpath -buildvcs=false -o bin/agent-doctor.exe ./cmd/agent-doctor
-.\bin\agent-doctor.exe --help
-.\bin\agent-doctor.exe doctor
+cargo build --release --locked -p ad-cli -p ad-server
+.\target\release\agent-doctor.exe --help
+.\target\release\agent-doctor.exe doctor
 ```
 
-The commands below assume `bin` is on your PATH; otherwise use `./bin/agent-doctor`
-or `.\bin\agent-doctor.exe`. No published package or prebuilt release is assumed.
+This gives two programs: `agent-doctor` for the terminal and `agent-doctor-ui` for the
+browser. The commands below assume that `target/release` is on your PATH; otherwise use
+`./target/release/agent-doctor` or `.\target\release\agent-doctor.exe`. No published package or prebuilt release is assumed.
 The manual release workflow prepares archives only after its test matrix passes.
 
 ## Start a review
@@ -113,9 +117,11 @@ agent-doctor scan --feature duplicates --scope ./my-test-folder --store
 agent-doctor scan --all --read-only --scope ./my-test-folder --exclude ./my-test-folder/private --store
 agent-doctor scan --feature performance
 agent-doctor scan --feature applications
+agent-doctor-ui                     # the same checks in your browser
+agent-doctor-ui --enable-actions    # macOS: with delete buttons that move files to Trash
 ```
 
-Version **0.3.0** starts a fresh interactive CLI session with a friendly greeting,
+`agent-doctor scan --interactive` starts a fresh session with a friendly greeting,
 an optional nickname and an optional description of what you want help with.
 Then it asks about the device OS and confirms the detected execution environment.
 Noninteractive filesystem scans require explicit roots. `--all` never grants whole-disk
@@ -279,8 +285,11 @@ There is no antivirus, registry cleaner, background optimizer or security-audit 
 Filesystem races, false positives, permissions and short observation windows limit
 conclusions. Similar-image detection and permanent deletion remain unavailable. Experimental native Trash actions are described below.
 
-Run `go vet ./...`, `go test -race ./...` and `go build ./cmd/agent-doctor` for local
-checks. CI additionally checks formatting and cross-compiles planned architectures.
+Run `make check`, or the `cargo` commands in it, for local checks. CI runs them on Linux,
+macOS and Windows, checks the dependencies and compiles for six targets.
+Version 1.0.0 is the first one written in Rust. It replaces the Go version 0.3.0 with the
+same commands, and sessions saved by that version still open
+([ADR 0010](docs/adr/0010-retire-go.md)).
 See [development](docs/DEVELOPMENT.md) and [architecture](docs/ARCHITECTURE.md).
 
 ## Inspiration & credits

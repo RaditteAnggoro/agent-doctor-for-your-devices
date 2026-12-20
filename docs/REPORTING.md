@@ -5,8 +5,8 @@ timezone, environment, requested scope, exclusions, feature coverage, warnings,
 collection method, elapsed time and actual changes. Missing measurements are null
 with a reason. Empty findings are meaningful only alongside completed coverage.
 
-A new standalone CLI interactive session greets the user in informal Bahasa Indonesia, offers an
-optional nickname and current issue, then continues to device, feature and scope
+A new standalone CLI interactive session greets the user in English, or in informal Bahasa
+Indonesia with `--lang id`, offers an optional nickname and current issue, then continues to device, feature and scope
 selection. Enter or `skip`/`lewati` passes either intro question. Numbered choices
 and supported text aliases are accepted, and `ya`/`yes` can confirm a pending
 read-only choice. `batal`/`stop` ends onboarding. Intro answers do not supply any
@@ -21,16 +21,16 @@ Separate experimental actions still require their exact reviewed plan hash.
 The agent skill uses a friendly tone in the user's conversational language and
 adapts when they switch, with an explicit language preference taking priority.
 Mixed messages keep the established language when the choice is unclear; a fresh
-chat defaults to English only when no language is apparent. This does not translate
-the CLI's fixed prompts or change commands, paths, IDs, hashes or report-schema fields.
+chat defaults to English only when no language is apparent. This does not
+change the CLI's own language (`--lang`), commands, paths, IDs, hashes or report-schema fields.
 
-The Rust builds write Markdown reports, summaries and the guided scan in English, or in
+The CLI writes Markdown reports, summaries and the guided scan in English, or in
 Indonesian with `--lang id`; the browser UI has an `EN`/`ID` switch
 ([ADR 0008](adr/0008-two-languages.md)):
 
 ```sh
-agent-doctor-rs report --scan ID --lang id
-agent-doctor-rs export --scan ID --format markdown --lang id --output laporan.md
+agent-doctor report --scan ID --lang id
+agent-doctor export --scan ID --format markdown --lang id --output laporan.md
 ```
 
 Only text written by this tool is translated. Names, paths and notes stay as recorded, and

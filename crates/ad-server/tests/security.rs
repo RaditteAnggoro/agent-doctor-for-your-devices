@@ -708,7 +708,8 @@ fn scan_reads_the_folder_saves_a_private_session_and_shows_it() {
         "{}",
         api.body
     );
-    assert!(api.body.contains(r#""version":"0.3.0-rust""#));
+    let version = concat!(r#""version":""#, env!("CARGO_PKG_VERSION"), r#"""#);
+    assert!(api.body.contains(version), "{}", api.body);
     // The finished job is cleared: the start page is available again.
     assert_eq!(get(&server, "/scan/status", &[&cookie]).status, 303);
     assert_eq!(get(&server, "/scan", &[&cookie]).status, 200);

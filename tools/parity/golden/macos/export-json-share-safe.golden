@@ -239,5 +239,5 @@ Report exported to <OUT>/shared.json
     "duplicates"
   ],
   "timestamp": "[REDACTED]",
-  "version": "0.3.0"
+  "version": "1.0.0"
 }

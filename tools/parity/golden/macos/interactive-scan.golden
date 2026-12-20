@@ -455,10 +455,47 @@ Logical redundant bytes: 33. Physical reclaimable space: UNKNOWN.
 | scope / roots | <ROOT> |
 | selected features | junk; duplicates |
 | timestamp | <TIME> |
-| version | 0.3.0 |
+| version | 1.0.0 |
 
 Changes: 0 files removed / 0 apps uninstalled / 0 processes stopped.
 --- stderr
+Hi, welcome to Agent Doctor!
+I will help you check this device, from storage to performance, and then choose the steps that fit. We will take it slowly.
+The first check only reads device data. If you later want to delete or uninstall something, you still choose the target and approve its plan first.
+What should I call you? (Optional; press Enter or type skip to skip.)
+Nice to meet you, Uji\u{202e}! This name is only used to greet you in this session.
+What would you like help with? For example a slow device, full storage or a routine check. (Optional; press Enter or type skip to choose a check right away.)
+OK, we will compare that with the results later. First choose what to check.
+Which OS does the device you want to check use?
+1. macOS
+2. Windows
+3. Linux
+4. ChromeOS
+5. Detect for me (default)
+Choose a number or an OS name; press Enter to detect it.
+I detected the host macOS; this CLI runs on macOS (native), remote session: no. Is this the device you want to check? (yes/no)
+What should we check?
+1. Junk files (junk) — caches, temporary files or old installers
+2. Performance — CPU, RAM, storage and the startup information available
+3. Applications — size, evidence of last opening and review details
+4. Duplicates — files with the same content; they are read to verify this
+5. All
+Choose a number or a feature name. You can pick several, separated by commas; for example 1,3.
+How should we go through the results?
+1. Check + review guidance (default)
+2. Check + report only
+Press Enter for option 1.
+Which folder may I check? Type its location, for example ~/Downloads. Protected and cloud folders, symlinks and other volumes are still skipped.
+OK, before we start, let us confirm the choices:
+- Host: macOS; CLI: macOS; environment: native; remote: no
+- To check: junk files, duplicates
+- Folder: <ROOT>
+- Protected folders, recognized cloud folders, symlinks and other volumes are still skipped.
+- Limits: 500 entries, depth 12, reading at most 1073741824 bytes, time 1m30s; CPU sample 3s.
+- The result is shown in the terminal; no report file is saved.
+This check only reads device data. Start now? (yes/no)
+Starting the check with those choices. The result appears when it is done.
+--- stderr --lang id
 Hai, selamat datang di Agent Doctor!
 Aku bantu kamu cek kondisi perangkat, dari storage sampai performa, lalu pilih langkah yang cocok. Kita mulai pelan-pelan, ya.
 Cek awal cuma baca data perangkat. Kalau nanti mau hapus atau uninstall, kamu tetap pilih target dan setujui rencananya dulu.

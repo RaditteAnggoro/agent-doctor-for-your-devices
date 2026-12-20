@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "ad-actions"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-model",
  "ad-platform",
@@ -20,7 +20,7 @@ dependencies = [
 
 [[package]]
 name = "ad-cli"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-actions",
  "ad-features",
@@ -38,7 +38,7 @@ dependencies = [
 
 [[package]]
 name = "ad-decision"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-model",
  "serde_json",
@@ -46,7 +46,7 @@ dependencies = [
 
 [[package]]
 name = "ad-features"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-decision",
  "ad-model",
@@ -63,11 +63,11 @@ dependencies = [
 
 [[package]]
 name = "ad-lang"
-version = "0.0.0"
+version = "1.0.0"
 
 [[package]]
 name = "ad-model"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -75,7 +75,7 @@ dependencies = [
 
 [[package]]
 name = "ad-platform"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-model",
  "rustix",
@@ -84,7 +84,7 @@ dependencies = [
 
 [[package]]
 name = "ad-report"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-lang",
  "ad-model",
@@ -95,7 +95,7 @@ dependencies = [
 
 [[package]]
 name = "ad-safety"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-model",
  "cap-std",
@@ -104,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "ad-scan"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-model",
  "ad-safety",
@@ -114,7 +114,7 @@ dependencies = [
 
 [[package]]
 name = "ad-server"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-actions",
  "ad-features",
@@ -134,7 +134,7 @@ dependencies = [
 
 [[package]]
 name = "ad-session"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-model",
  "cap-fs-ext",
@@ -146,7 +146,7 @@ dependencies = [
 
 [[package]]
 name = "ad-web"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-lang",
  "ad-model",
@@ -534,6 +534,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "notices"
+version = "1.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -541,7 +548,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "parity"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "ad-decision",
  "ad-features",
@@ -837,7 +844,7 @@ dependencies = [
 
 [[package]]
 name = "workspace-rules"
-version = "0.0.0"
+version = "1.0.0"
 
 [[package]]
 name = "zmij"

@@ -1,7 +1,7 @@
 //! Model fidelity: every JSON document the CLI saved in the fixture's private
 //! session folder must load into `ad-model` types and write back with equal
-//! values, and re-annotating each report's findings in Rust must reproduce its
-//! decisions. This proves Rust can read sessions the Go CLI stored.
+//! values, match its published schema, and re-annotating each report's findings in Rust must reproduce its
+//! decisions.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -27,24 +27,24 @@ pub fn check_saved_documents(dir: &Path) -> Result<usize, Vec<String>> {
             Err(e) => Err(e.to_string()),
             Ok(text) if name.ends_with(".review.json") => {
                 reviews += 1;
-                round_trip::<ReviewState>(&text)
+                round_trip::<ReviewState>(&text, "review-state")
             }
-            Ok(text) if name.ends_with(".plan.json") => round_trip::<Plan>(&text),
+            Ok(text) if name.ends_with(".plan.json") => round_trip::<Plan>(&text, "action-plan"),
             // No case applies a plan, so only the made-up journal may appear.
             Ok(text) if name.strip_suffix(".outcome.json") == Some(crate::cases::JOURNALED) => {
-                round_trip::<ActionOutcome>(&text)
+                round_trip::<ActionOutcome>(&text, "action-outcome")
             }
             Ok(_) if name.ends_with(".outcome.json") => Err("unexpected action document".into()),
             Ok(text) => {
                 reports += 1;
-                round_trip::<Report>(&text).and_then(|()| decisions_match(&text))
+                round_trip::<Report>(&text, "scan-report").and_then(|()| decisions_match(&text))
             }
         };
         if let Err(problem) = result {
             problems.push(format!("MODEL {name}: {problem}"));
         }
     }
-    // The same folder through the Rust session store, with Go's permissions.
+    // The same folder through the Rust session store, with the permissions it has.
     let store = ad_session::SessionStore::new(dir);
     match store.list() {
         Ok(ids) if ids.len() == reports => {
@@ -110,8 +110,9 @@ fn decisions_match(json: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn round_trip<T: Serialize + DeserializeOwned>(json: &str) -> Result<(), String> {
+fn round_trip<T: Serialize + DeserializeOwned>(json: &str, schema: &str) -> Result<(), String> {
     let original: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    crate::schemas::check(&format!("{schema}.schema.json"), &original)?;
     let typed: T = serde_json::from_value(original.clone()).map_err(|e| e.to_string())?;
     let back = serde_json::to_value(&typed).map_err(|e| e.to_string())?;
     match first_difference(&original, &back, String::new()) {

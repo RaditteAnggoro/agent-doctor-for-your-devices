@@ -1,0 +1,809 @@
+{
+  "schema_version": "1.0",
+  "product": "Agent Doctor For Your Devices",
+  "version": "0.3.0",
+  "scan_id": "scan-000000000000000000000000",
+  "timestamp": "2026-12-20T12:00:00Z",
+  "display_timezone": "UTC",
+  "environment": {
+    "os": "darwin",
+    "host_os": "darwin",
+    "architecture": "arm64",
+    "type": "native",
+    "remote": false,
+    "os_version": "",
+    "tools": null,
+    "limitations": null
+  },
+  "scope": {
+    "roots": [
+      "<BASE>/root"
+    ],
+    "exclusions": [
+      "<BASE>/root/excluded"
+    ],
+    "max_files": 10000,
+    "max_depth": 12,
+    "max_bytes": 1073741824
+  },
+  "selected_features": [
+    "junk",
+    "duplicates"
+  ],
+  "method": "read-only-v1",
+  "elapsed_seconds": 0,
+  "permissions": "current user only; no escalation",
+  "accuracy_notes": [
+    "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.",
+    "Unknown measurements remain null; snapshot evidence can become stale."
+  ],
+  "results": [
+    {
+      "feature": "junk",
+      "support": "SUPPORTED",
+      "coverage": {
+        "status": "COMPLETED",
+        "visited": 38,
+        "inaccessible": 0,
+        "skipped": 12,
+        "bytes_read": 0
+      },
+      "findings": [
+        {
+          "id": "J-000001",
+          "feature": "junk",
+          "title": "Manual review: user_cache",
+          "paths": [
+            "<BASE>/root/.cache/pip/wheel"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: user_cache",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 6"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category user_cache; logical size 6 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Is the owning application or build active, and can you afford regeneration/download time?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 6
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/.cache/pip/wheel",
+              "size": 6,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "wheel",
+            "kind": "file",
+            "category": "user_cache",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        },
+        {
+          "id": "J-000002",
+          "feature": "junk",
+          "title": "Manual review: user_cache",
+          "paths": [
+            "<BASE>/root/Library/Caches/blob.bin"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: user_cache",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 6"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category user_cache; logical size 6 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Is the owning application or build active, and can you afford regeneration/download time?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 6
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/Library/Caches/blob.bin",
+              "size": 6,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "blob.bin",
+            "kind": "file",
+            "category": "user_cache",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        },
+        {
+          "id": "J-000003",
+          "feature": "junk",
+          "title": "Manual review: installer",
+          "paths": [
+            "<BASE>/root/installers/setup.dmg"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: installer",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 6"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category installer; logical size 6 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use.",
+              "An installer file is separate from an installed app; removing this file would not uninstall the application."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Do you still need this specific installer/version for reinstalling or offline recovery?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 6
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/installers/setup.dmg",
+              "size": 6,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "setup.dmg",
+            "kind": "file",
+            "category": "installer",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        },
+        {
+          "id": "J-000004",
+          "feature": "junk",
+          "title": "Manual review: log",
+          "paths": [
+            "<BASE>/root/logs/app.log"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: log",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 5"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category log; logical size 5 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Is this log needed for an active support, audit or troubleshooting case?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 5
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/logs/app.log",
+              "size": 5,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "app.log",
+            "kind": "file",
+            "category": "log",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        },
+        {
+          "id": "J-000005",
+          "feature": "junk",
+          "title": "Manual review: temporary_file",
+          "paths": [
+            "<BASE>/root/old.tmp"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: temporary_file",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 5"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category temporary_file; logical size 5 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 5
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/old.tmp",
+              "size": 5,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "old.tmp",
+            "kind": "file",
+            "category": "temporary_file",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        }
+      ],
+      "warnings": [],
+      "errors": null,
+      "observations": null,
+      "collection_method": "bounded metadata walk; category and modification age; no file content reads"
+    },
+    {
+      "feature": "duplicates",
+      "support": "SUPPORTED",
+      "coverage": {
+        "status": "COMPLETED",
+        "visited": 38,
+        "inaccessible": 0,
+        "skipped": 13,
+        "bytes_read": 1024273
+      },
+      "findings": [
+        {
+          "id": "D-000001",
+          "feature": "duplicates",
+          "title": "Exact content group",
+          "paths": [
+            "<BASE>/root/big/one.bin",
+            "<BASE>/root/big/two.bin"
+          ],
+          "risk": "MODERATE",
+          "confidence": "HIGH",
+          "recommendation": "INSPECT",
+          "why_flagged": "Full streaming SHA-256 and byte comparison matched distinct files at collection time.",
+          "evidence": [
+            "SHA-256: 3a419cbb0accd5c93926e84d6b4f6106f9daa60f6ffae48ee3151b1d3809b4a7",
+            "2 distinct files"
+          ],
+          "limitations": [
+            "Physical savings unknown: sparse allocation, clones and snapshots may share storage.",
+            "Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.",
+            "Concurrent writers can change files after this observation."
+          ],
+          "possible_consequences": "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+          "manual_inspection": "Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "COMPARE_COPIES",
+            "action_type": "COMPARE_DUPLICATES",
+            "reasons": [
+              "2 members; EXACT_CONTENT / SHA-256 verification; logical redundant bytes 204800."
+            ],
+            "missing_evidence": [
+              "The purpose, external references and backup role of each copy are unknown.",
+              "Physical storage recovery, clones and snapshot sharing are unknown."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Which exact path should remain available, and which applications or projects reference each copy?",
+              "Are these intentional backups, exports or app-managed uploads?",
+              "Has each proposed removal target been revalidated since this scan?"
+            ],
+            "next_steps": [
+              "Compare every member path, modification date, size and link flags.",
+              "Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.",
+              "Keep all app-managed or referenced copies until their owners and recovery requirements are established."
+            ],
+            "potential_logical_bytes": 204800
+          },
+          "duplicate": {
+            "match_type": "EXACT_CONTENT",
+            "hash_algorithm": "SHA-256",
+            "digest": "3a419cbb0accd5c93926e84d6b4f6106f9daa60f6ffae48ee3151b1d3809b4a7",
+            "members": [
+              {
+                "path": "<BASE>/root/big/one.bin",
+                "size": 204800,
+                "modified": "2026-12-19T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/big/two.bin",
+                "size": 204800,
+                "modified": "2026-12-19T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              }
+            ],
+            "suggested_retain": "<BASE>/root/big/one.bin",
+            "retain_reason": "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.",
+            "logical_redundant_bytes": 204800,
+            "physical_reclaimable_bytes": null,
+            "backup_warning": "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed."
+          }
+        },
+        {
+          "id": "D-000002",
+          "feature": "duplicates",
+          "title": "Exact content group",
+          "paths": [
+            "<BASE>/root/dup/a.txt",
+            "<BASE>/root/dup/b.txt",
+            "<BASE>/root/nested/日本語 copy.txt"
+          ],
+          "risk": "MODERATE",
+          "confidence": "HIGH",
+          "recommendation": "INSPECT",
+          "why_flagged": "Full streaming SHA-256 and byte comparison matched distinct files at collection time.",
+          "evidence": [
+            "SHA-256: ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+            "3 distinct files"
+          ],
+          "limitations": [
+            "Physical savings unknown: sparse allocation, clones and snapshots may share storage.",
+            "Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.",
+            "Concurrent writers can change files after this observation."
+          ],
+          "possible_consequences": "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+          "manual_inspection": "Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "COMPARE_COPIES",
+            "action_type": "COMPARE_DUPLICATES",
+            "reasons": [
+              "3 members; EXACT_CONTENT / SHA-256 verification; logical redundant bytes 56."
+            ],
+            "missing_evidence": [
+              "The purpose, external references and backup role of each copy are unknown.",
+              "Physical storage recovery, clones and snapshot sharing are unknown."
+            ],
+            "action_blockers": [
+              "Hardlinked storage may be shared; a directory entry is not an extra physical copy.",
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Which exact path should remain available, and which applications or projects reference each copy?",
+              "Are these intentional backups, exports or app-managed uploads?",
+              "Has each proposed removal target been revalidated since this scan?"
+            ],
+            "next_steps": [
+              "Compare every member path, modification date, size and link flags.",
+              "Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.",
+              "Keep all app-managed or referenced copies until their owners and recovery requirements are established."
+            ],
+            "potential_logical_bytes": 56
+          },
+          "duplicate": {
+            "match_type": "EXACT_CONTENT",
+            "hash_algorithm": "SHA-256",
+            "digest": "ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+            "members": [
+              {
+                "path": "<BASE>/root/dup/a.txt",
+                "size": 28,
+                "modified": "2026-12-19T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": true,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/dup/b.txt",
+                "size": 28,
+                "modified": "2020-01-01T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/nested/日本語 copy.txt",
+                "size": 28,
+                "modified": "2026-12-19T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              }
+            ],
+            "suggested_retain": "<BASE>/root/dup/a.txt",
+            "retain_reason": "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.",
+            "logical_redundant_bytes": 56,
+            "physical_reclaimable_bytes": null,
+            "backup_warning": "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed."
+          }
+        },
+        {
+          "id": "D-000003",
+          "feature": "duplicates",
+          "title": "Exact content group",
+          "paths": [
+            "<BASE>/root/empty1",
+            "<BASE>/root/empty2"
+          ],
+          "risk": "MODERATE",
+          "confidence": "HIGH",
+          "recommendation": "INSPECT",
+          "why_flagged": "Full streaming SHA-256 and byte comparison matched distinct files at collection time.",
+          "evidence": [
+            "SHA-256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "2 distinct files"
+          ],
+          "limitations": [
+            "Physical savings unknown: sparse allocation, clones and snapshots may share storage.",
+            "Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.",
+            "Concurrent writers can change files after this observation."
+          ],
+          "possible_consequences": "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+          "manual_inspection": "Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "COMPARE_COPIES",
+            "action_type": "COMPARE_DUPLICATES",
+            "reasons": [
+              "2 members; EXACT_CONTENT / SHA-256 verification; logical redundant bytes 0."
+            ],
+            "missing_evidence": [
+              "The purpose, external references and backup role of each copy are unknown.",
+              "Physical storage recovery, clones and snapshot sharing are unknown."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Which exact path should remain available, and which applications or projects reference each copy?",
+              "Are these intentional backups, exports or app-managed uploads?",
+              "Has each proposed removal target been revalidated since this scan?"
+            ],
+            "next_steps": [
+              "Compare every member path, modification date, size and link flags.",
+              "Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.",
+              "Keep all app-managed or referenced copies until their owners and recovery requirements are established."
+            ],
+            "potential_logical_bytes": 0
+          },
+          "duplicate": {
+            "match_type": "EXACT_CONTENT",
+            "hash_algorithm": "SHA-256",
+            "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "members": [
+              {
+                "path": "<BASE>/root/empty1",
+                "size": 0,
+                "modified": "2026-12-19T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/empty2",
+                "size": 0,
+                "modified": "2026-12-19T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              }
+            ],
+            "suggested_retain": "<BASE>/root/empty1",
+            "retain_reason": "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.",
+            "logical_redundant_bytes": 0,
+            "physical_reclaimable_bytes": null,
+            "backup_warning": "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed."
+          }
+        },
+        {
+          "id": "D-000004",
+          "feature": "duplicates",
+          "title": "Exact content group",
+          "paths": [
+            "<BASE>/root/fresh.tmp",
+            "<BASE>/root/old.tmp"
+          ],
+          "risk": "MODERATE",
+          "confidence": "HIGH",
+          "recommendation": "INSPECT",
+          "why_flagged": "Full streaming SHA-256 and byte comparison matched distinct files at collection time.",
+          "evidence": [
+            "SHA-256: fae379b2920b02b4c85110eb4d3f42a9997e669c96b15423f9af8cdfd9775098",
+            "2 distinct files"
+          ],
+          "limitations": [
+            "Physical savings unknown: sparse allocation, clones and snapshots may share storage.",
+            "Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.",
+            "Concurrent writers can change files after this observation."
+          ],
+          "possible_consequences": "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+          "manual_inspection": "Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "COMPARE_COPIES",
+            "action_type": "COMPARE_DUPLICATES",
+            "reasons": [
+              "2 members; EXACT_CONTENT / SHA-256 verification; logical redundant bytes 5."
+            ],
+            "missing_evidence": [
+              "The purpose, external references and backup role of each copy are unknown.",
+              "Physical storage recovery, clones and snapshot sharing are unknown."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Which exact path should remain available, and which applications or projects reference each copy?",
+              "Are these intentional backups, exports or app-managed uploads?",
+              "Has each proposed removal target been revalidated since this scan?"
+            ],
+            "next_steps": [
+              "Compare every member path, modification date, size and link flags.",
+              "Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.",
+              "Keep all app-managed or referenced copies until their owners and recovery requirements are established."
+            ],
+            "potential_logical_bytes": 5
+          },
+          "duplicate": {
+            "match_type": "EXACT_CONTENT",
+            "hash_algorithm": "SHA-256",
+            "digest": "fae379b2920b02b4c85110eb4d3f42a9997e669c96b15423f9af8cdfd9775098",
+            "members": [
+              {
+                "path": "<BASE>/root/fresh.tmp",
+                "size": 5,
+                "modified": "2026-12-19T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/old.tmp",
+                "size": 5,
+                "modified": "2020-01-01T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              }
+            ],
+            "suggested_retain": "<BASE>/root/fresh.tmp",
+            "retain_reason": "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.",
+            "logical_redundant_bytes": 5,
+            "physical_reclaimable_bytes": null,
+            "backup_warning": "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed."
+          }
+        }
+      ],
+      "warnings": [],
+      "errors": null,
+      "observations": null,
+      "collection_method": "size grouping, sequential streaming SHA-256, full byte comparison; bounded 128KiB buffers"
+    }
+  ],
+  "actual_changes": {
+    "files_removed": 0,
+    "apps_uninstalled": 0,
+    "processes_stopped": 0
+  }
+}

@@ -28,7 +28,7 @@ A scan prints its result; `--store` explicitly opts into local report/session st
 Use `--data-dir` to choose a private storage folder. Persisted reports contain exact
 paths and may identify apps or processes. Exports write only to the path you select.
 Do not save them inside a scanned tree or a public repository. On Unix, the final session directory must have mode 0700 and report/review files
-use mode 0600. Windows access follows the parent directory's ACL; Go file modes do
+use mode 0600. Windows access follows the parent directory's ACL; file modes do
 not establish private NTFS ACLs, so choose a user-private directory.
 
 `export --share-safe` replaces data-derived strings for safer sharing. Review the

@@ -77,7 +77,13 @@ fn sample_reports_the_measured_delta_and_no_arguments() {
 fn cancelled_failed_and_unmeasurable_samples_stay_unavailable() {
     let run = turns("42 501 1 0:01 app\n", "42 501 1 0:01 app\n");
     let three = Duration::from_secs(3);
-    let stopped = sample(&Cancel::new(), "linux", &run, &|| false, &clock(three));
+    let probes = Cell::new(0u32);
+    let counted = |cancel: &Cancel, name: &str, args: &[&str]| {
+        probes.set(probes.get() + 1);
+        run(cancel, name, args)
+    };
+    let stopped = sample(&Cancel::new(), "linux", &counted, &|| false, &clock(three));
+    assert_eq!(probes.get(), 1, "nothing is probed after stopping");
     assert_eq!(stopped.err().map(|e| e.0), Some("context canceled".into()));
     let failed = sample(
         &Cancel::new(),
@@ -192,6 +198,7 @@ fn invalid_windows_and_cancellation_never_probe_the_device() {
         assert_eq!(r.coverage.status, "FAILED");
         assert_eq!((r.findings.len(), r.errors.len()), (0, 1));
     }
+    assert_eq!(DEFAULT_SAMPLE, Duration::from_secs(3));
     let cancel = Cancel::new();
     cancel.cancel();
     let r = collect(&cancel, &env, DEFAULT_SAMPLE);
@@ -319,6 +326,10 @@ fn darwin_memory_does_not_claim_pressure() {
     let warnings = memory::darwin(&Cancel::new(), &mut p, &|_, _, _| Err(denied()));
     assert_eq!(warnings.len(), 3);
     assert_eq!((p.memory_total_bytes, p.swap_used_bytes), (None, None));
+    assert_eq!(
+        (p.memory_free_bytes, p.memory_compressed_bytes),
+        (None, None)
+    );
 }
 
 #[test]

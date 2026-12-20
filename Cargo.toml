@@ -1,14 +1,14 @@
-# Rust workspace for the planned migration away from the Go CLI.
-# The Go implementation stays the shipped product and the reference until Phase 6.
-# Plan: .agents/artifacts/rust-migration/plan.md · Decision record: docs/adr/0001-rust-migration.md
+# Agent Doctor: command line (`agent-doctor`) and browser UI (`agent-doctor-ui`).
+# Decision records: docs/adr/ (0001 why Rust, 0010 the end of the Go version).
 # Crates gain path dependencies on each other only when a phase uses them; the
 # allowed edges are checked by tools/workspace-rules.
 [workspace]
 resolver = "3"
-members = ["crates/*", "tools/parity", "tools/workspace-rules"]
+members = ["crates/*", "tools/*"]
 
 [workspace.package]
-version = "0.0.0"
+# The version every program and report shows. Also update CITATION.cff.
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
@@ -18,8 +18,8 @@ publish = false
 # Each entry needs a purpose here and must pass `cargo deny check` (deny.toml).
 # JSON model of reports, findings and review state (ad-model and its users).
 serde = { version = "1.0.230", default-features = false, features = ["std", "derive"] }
-# float_roundtrip: parse floats exactly, as Go's strconv does; without it a Go
-# report's float can change in its last digit on load (found by a property test).
+# float_roundtrip: parse floats exactly, so a saved report's number
+# never changes in its last digit on load (found by a property test).
 serde_json = { version = "1.0.157", default-features = false, features = ["std", "float_roundtrip"] }
 # Rooted, link-refusing filesystem access (ADR 0001): session store, then scans.
 cap-std = "4.0.3"
@@ -37,7 +37,7 @@ rustix = { version = "1.1.6", features = ["fs", "process"] }
 # Ctrl+C, SIGTERM and a closed terminal as a flag, so that an interrupted action
 # still releases its lock files; its API needs no `unsafe` here (ADR 0007).
 signal-hook = { version = "0.4.6", default-features = false }
-# SHA-256 for exact-duplicate grouping, as Go's crypto/sha256 (RustCrypto).
+# SHA-256 for exact-duplicate grouping and plan approval (RustCrypto).
 sha2 = { version = "0.11.3", default-features = false }
 
 [workspace.lints.rust]

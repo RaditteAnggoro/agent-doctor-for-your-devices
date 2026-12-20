@@ -237,7 +237,7 @@ exit: 0
       "duplicates"
     ],
     "timestamp": "[REDACTED]",
-    "version": "0.3.0"
+    "version": "1.0.0"
   },
   "review_state": {
     "schema_version": "1.0",

@@ -12,7 +12,7 @@ agent-doctor-ui: find old and duplicate files in your browser
 
 Usage: agent-doctor-ui [--data-dir PATH] [--port N] [--no-open] [--enable-actions]
 
-  --data-dir PATH  session folder (default: the Go CLI's session folder)
+  --data-dir PATH  session folder (default: the command line's folder)
   --port N         loopback port (default: 7878, or a free port if it is taken)
   --no-open        only print the link; do not open the browser
   --enable-actions experimental, macOS only: also delete the files you pick, after

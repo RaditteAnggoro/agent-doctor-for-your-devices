@@ -6,11 +6,10 @@ then separately approves its SHA-256 hash. `plan` writes private plan metadata b
 never changes the selected target. No permanent deletion or privilege escalation
 fallback exists. Scans remain read-only regardless of action availability.
 
-> This guide describes the Go CLI. The Rust build (`agent-doctor-rs`, and
-> `agent-doctor-ui --enable-actions`) follows the same or stricter rules. `agent-doctor-rs`
-> has the same `plan`, `apply` and `action-status` commands; the UI moves the files
-> you tick after one confirmation of the whole list, with one plan per file, and no apps
-> ([ADR 0009](adr/0009-simple-clean-up-flow.md)). The two builds do not accept each other's plans
+> This guide describes the command line. `agent-doctor-ui --enable-actions` follows the same
+> rules and moves the files you tick after one confirmation of the whole list, with one plan
+> per file, and no apps ([ADR 0009](adr/0009-simple-clean-up-flow.md)). Plans made by the old
+> Go version 0.3.0 are refused; they expired after 15 minutes anyway
 > ([ADR 0007](adr/0007-action-plans.md)).
 
 ## Capability
@@ -100,7 +99,7 @@ The action store serializes applies and holds the source scan's lock through fin
 dispatch. A concurrent `session cancel` returns busy; Ctrl+C interrupts the actual
 apply process. After native dispatch, interruption may leave an UNKNOWN outcome.
 Crash-created locks require checking that no writer is active before manual recovery.
-In the Rust CLI, Ctrl+C before the move changes nothing and releases the locks (exit code
+Ctrl+C before the move changes nothing and releases the locks (exit code
 130). A move that began is finished first, so wait for its result.
 
 Restore the exact item manually from the recorded Trash location to its original

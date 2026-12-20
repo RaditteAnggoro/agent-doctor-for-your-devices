@@ -271,6 +271,7 @@ fn bundle_evidence_uses_only_the_given_folder_and_probes() {
     }
     assert_eq!(a.last_usage, Some(ts("2026-10-20T10:30:00Z")));
     assert_eq!(a.usage_status, "AVAILABLE");
+    assert!(a.usage_provenance.contains("LaunchServices"));
     assert_eq!(a.bundle_id.as_deref(), Some("com.example.primary"));
     assert_eq!((a.system_app, a.app_role.as_str()), (Some(false), "MAIN"));
     assert_eq!(a.version.as_deref(), Some("1.2.3"));

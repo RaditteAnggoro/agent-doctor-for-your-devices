@@ -1,4 +1,4 @@
-//! Focused rules; `parity report-diff` compares whole outputs with Go.
+//! Focused rules; the `parity` records compare whole outputs.
 
 use ad_model::{Changes, FeatureResult, File, Finding, Junk, Report, Timestamp};
 use serde_json::Value;
@@ -29,7 +29,7 @@ fn synthetic() -> Report {
     };
     Report {
         schema_version: "1.0".into(),
-        version: "0.3.0-rust".into(),
+        version: env!("CARGO_PKG_VERSION").into(),
         scan_id: "synthetic-scan-001".into(),
         timestamp: stamp,
         results: vec![FeatureResult {
@@ -93,7 +93,7 @@ fn share_safe_keeps_enumerations_and_this_build_only() {
             assert!(!s.contains(secret), "{format} leaked {secret}");
         }
         assert!(
-            s.contains("0.3.0-rust") && s.contains("J-000001"),
+            s.contains(env!("CARGO_PKG_VERSION")) && s.contains("J-000001"),
             "{format}"
         );
     }
@@ -115,13 +115,13 @@ fn refuses_unknown_choices_with_go_messages() {
     assert!(refuse("csv", "").starts_with("CSV requires --feature"));
 }
 
+fn example(name: &str) -> String {
+    let path = format!("{}/../../examples/{name}", env!("CARGO_MANIFEST_DIR"));
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
 fn sample() -> Report {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../examples/sample-findings.json"
-    );
-    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}"))
+    serde_json::from_str(&example("sample-findings.json")).unwrap_or_else(|e| panic!("{e}"))
 }
 
 fn written(lang: Lang, report: &Report, format: &str, feature: &str, share: bool) -> String {
@@ -237,4 +237,73 @@ fn every_recorded_field_has_an_indonesian_name() {
         .collect();
     assert!(left.is_empty(), "{left:?}");
     assert!(!id.contains("| false |") && !id.contains("| true |"));
+}
+
+/// The published examples are what this build writes for the sample report. After an
+/// intended change: `UPDATE_EXAMPLES=1 cargo test -p ad-report published_examples`.
+#[test]
+fn published_examples_are_current() {
+    let report = sample();
+    assert_eq!(report.method, "synthetic", "never a device report");
+    for (name, format, feature) in [
+        ("sample-findings.json", "json", ""),
+        ("sample-summary.md", "markdown", ""),
+        ("sample-review.csv", "csv", "junk"),
+        ("sample-duplicates.csv", "csv", "duplicates"),
+    ] {
+        let now = render(&report, format, feature, false).unwrap_or_else(|e| panic!("{e}"));
+        if std::env::var_os("UPDATE_EXAMPLES").is_some() {
+            let path = format!("{}/../../examples/{name}", env!("CARGO_MANIFEST_DIR"));
+            assert!(std::fs::write(path, &now).is_ok());
+        }
+        assert!(now == example(name), "{name} is out of date");
+    }
+}
+
+#[test]
+fn share_safe_hides_every_feature_s_private_text() {
+    let secret = "private-customer-secret-987";
+    let mut report = sample();
+    for result in report.results.iter_mut() {
+        result.warnings.push(secret.into());
+        for finding in result.findings.iter_mut() {
+            finding.title = secret.into();
+            if let Some(p) = &mut finding.performance {
+                p.owner = Some(secret.into());
+            }
+            if let Some(a) = &mut finding.application {
+                a.dependency_notes = secret.into();
+                a.usage_provenance = secret.into();
+            }
+            for member in finding
+                .duplicate
+                .iter_mut()
+                .flat_map(|d| d.members.iter_mut())
+            {
+                member.identity = secret.into();
+            }
+        }
+    }
+    let mut seen = 0;
+    for feature in ad_model::FEATURES {
+        for format in ["json", "markdown", "csv"] {
+            let show =
+                |share| render(&report, format, feature, share).unwrap_or_else(|e| panic!("{e}"));
+            assert!(!show(true).contains(secret), "{format} {feature}");
+            seen += usize::from(show(false).contains(secret));
+        }
+    }
+    assert_eq!(seen, 12, "the secret was there to hide");
+}
+
+#[test]
+fn an_unreadable_folder_still_gives_a_csv_row() {
+    let mut report = synthetic();
+    for result in report.results.iter_mut() {
+        result.findings = Vec::new().into();
+        result.coverage.status = "PERMISSION_DENIED".into();
+    }
+    let csv = render(&report, "csv", "junk", false).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(csv.lines().count(), 2, "{csv}");
+    assert!(csv.contains("coverage") && csv.contains("PERMISSION_DENIED"));
 }

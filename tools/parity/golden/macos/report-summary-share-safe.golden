@@ -203,7 +203,7 @@ Logical redundant bytes: 33. Physical reclaimable space: UNKNOWN.
 | scope / roots | \[REDACTED\] |
 | selected features | duplicates |
 | timestamp | \[REDACTED\] |
-| version | 0.3.0 |
+| version | 1.0.0 |
 
 Changes: 0 files removed / 0 apps uninstalled / 0 processes stopped.
 --- stderr

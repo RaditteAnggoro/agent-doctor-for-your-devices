@@ -1,0 +1,230 @@
+{
+  "schema_version": "1.0",
+  "product": "Agent Doctor For Your Devices",
+  "version": "0.3.0",
+  "scan_id": "scan-000000000000000000000000",
+  "timestamp": "2026-12-20T12:00:00Z",
+  "display_timezone": "UTC",
+  "environment": {
+    "os": "darwin",
+    "host_os": "darwin",
+    "architecture": "arm64",
+    "type": "native",
+    "remote": false,
+    "os_version": "",
+    "tools": null,
+    "limitations": null
+  },
+  "scope": {
+    "roots": [
+      "<BASE>/root"
+    ],
+    "exclusions": [],
+    "max_files": 10000,
+    "max_depth": 1,
+    "max_bytes": 1073741824
+  },
+  "selected_features": [
+    "junk",
+    "duplicates"
+  ],
+  "method": "read-only-v1",
+  "elapsed_seconds": 0,
+  "permissions": "current user only; no escalation",
+  "accuracy_notes": [
+    "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.",
+    "Unknown measurements remain null; snapshot evidence can become stale."
+  ],
+  "results": [
+    {
+      "feature": "junk",
+      "support": "PARTIAL",
+      "coverage": {
+        "status": "PARTIAL",
+        "visited": 4,
+        "inaccessible": 0,
+        "skipped": 1,
+        "bytes_read": 0
+      },
+      "findings": [
+        {
+          "id": "J-000001",
+          "feature": "junk",
+          "title": "Manual review: temporary_file",
+          "paths": [
+            "<BASE>/root/a/one.tmp"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: temporary_file",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 2"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category temporary_file; logical size 2 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established.",
+              "Collection coverage is PARTIAL; this is a scoped observation, not a complete device assessment."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 2
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/a/one.tmp",
+              "size": 2,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "one.tmp",
+            "kind": "file",
+            "category": "temporary_file",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        },
+        {
+          "id": "J-000002",
+          "feature": "junk",
+          "title": "Manual review: temporary_file",
+          "paths": [
+            "<BASE>/root/top.tmp"
+          ],
+          "risk": "MODERATE",
+          "confidence": "MEDIUM",
+          "recommendation": "INSPECT",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe.",
+          "evidence": [
+            "Category: temporary_file",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 2"
+          ],
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT",
+            "action_type": "MANUAL_FILE_REVIEW",
+            "reasons": [
+              "Category temporary_file; logical size 2 bytes; modification time 2020-01-01T00:00:00Z.",
+              "2545 days since modification; modification age is not last use."
+            ],
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established.",
+              "Collection coverage is PARTIAL; this is a scoped observation, not a complete device assessment."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?"
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 2
+          },
+          "junk": {
+            "file": {
+              "path": "<BASE>/root/top.tmp",
+              "size": 2,
+              "modified": "2020-01-01T00:00:00Z",
+              "device": "<DEV>",
+              "identity": "<IDENT>",
+              "hardlink": false,
+              "symlink": false,
+              "sparse": false,
+              "clone": null,
+              "cloud": false
+            },
+            "basename": "top.tmp",
+            "kind": "file",
+            "category": "temporary_file",
+            "reclaimable_bytes": null,
+            "last_accessed": null,
+            "owning_app": null,
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "review_status": "REVIEW_WITH_CAUTION"
+          }
+        }
+      ],
+      "warnings": [
+        "depth limit reached"
+      ],
+      "errors": null,
+      "observations": null,
+      "collection_method": "bounded metadata walk; category and modification age; no file content reads"
+    },
+    {
+      "feature": "duplicates",
+      "support": "PARTIAL",
+      "coverage": {
+        "status": "PARTIAL",
+        "visited": 4,
+        "inaccessible": 0,
+        "skipped": 1,
+        "bytes_read": 4
+      },
+      "findings": null,
+      "warnings": [
+        "depth limit reached"
+      ],
+      "errors": null,
+      "observations": null,
+      "collection_method": "size grouping, sequential streaming SHA-256, full byte comparison; bounded 128KiB buffers"
+    }
+  ],
+  "actual_changes": {
+    "files_removed": 0,
+    "apps_uninstalled": 0,
+    "processes_stopped": 0
+  }
+}

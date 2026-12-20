@@ -1,24 +1,25 @@
 # Panduan untuk pengguna baru
 
-Panduan singkat ini memakai **CLI Go**, produk yang dipakai sekarang. Versi Rust
-(`agent-doctor-rs`) sudah punya perintah yang sama,
-tapi masih dalam pengembangan. Rincian lengkap ada
-di [README](../README.md) dan [REPORTING](REPORTING.md).
+Ada dua cara pakai: di browser (`agent-doctor-ui`) atau di terminal (`agent-doctor`).
+Kalau kamu baru mulai, yang di browser paling gampang; langsung ke [bagian 5](#5-lihat-di-browser-tampilan-retro)
+setelah memasang. Rincian lengkap ada di [README](../README.md) dan [REPORTING](REPORTING.md).
 
 ## 1. Pasang
 
-Kamu butuh Go 1.26 atau lebih baru dan Git. Tidak perlu modul pihak ketiga,
-Python, Node, atau API berbayar.
+Kamu butuh Git dan Rust dari [rustup.rs](https://rustup.rs/). Saat pertama kali dirakit,
+versi Rust yang pas dan paket open source yang dipakai akan diunduh otomatis. Rust juga
+butuh linker bawaan sistem: Xcode command line tools di macOS, Visual Studio C++ build
+tools di Windows, atau paket seperti `build-essential` di Linux. Tidak perlu Python, Node,
+atau API berbayar.
 
 ```sh
 git clone https://github.com/RaditteAnggoro/agent-doctor-for-your-devices.git
 cd agent-doctor-for-your-devices
-go build -trimpath -buildvcs=false -o bin/agent-doctor ./cmd/agent-doctor
-./bin/agent-doctor doctor
+cargo build --release --locked -p ad-cli -p ad-server
+./target/release/agent-doctor doctor
 ```
 
-Di Windows PowerShell, pakai `-o bin/agent-doctor.exe`, lalu jalankan
-`.\bin\agent-doctor.exe doctor`.
+Di Windows PowerShell, jalankan `.\target\release\agent-doctor.exe doctor`.
 
 `doctor` menunjukkan lingkungan yang terdeteksi: macOS, Linux, Windows, WSL,
 Crostini, kontainer, atau remote. Baca hasilnya dulu sebelum memindai. Pindaian di
@@ -28,8 +29,11 @@ terukur hanya lingkungan itu, bukan komputer induknya.
 ## 2. Cara paling gampang: mode ngobrol
 
 ```sh
-./bin/agent-doctor scan --interactive
+./target/release/agent-doctor scan --interactive --lang id
 ```
+
+Tanpa `--lang id`, percakapannya berbahasa Inggris. Pilihan yang sama berlaku untuk laporan
+Markdown.
 
 Kamu akan ditanya nama panggilan dan keluhanmu. Dua pertanyaan ini boleh dilewati
 dengan Enter atau `lewati`. Setelah itu pilih perangkat dan apa yang mau dicek.
@@ -42,7 +46,7 @@ Kamu wajib menyebut folder dengan `--scope`, karena aplikasi ini tidak pernah
 memindai seluruh disk:
 
 ```sh
-./bin/agent-doctor scan --feature junk,duplicates --scope ~/Downloads --store
+./target/release/agent-doctor scan --feature junk,duplicates --scope ~/Downloads --store
 ```
 
 | Opsi | Gunanya |
@@ -58,11 +62,11 @@ memindai seluruh disk:
 Setiap pindaian yang disimpan punya ID, yang dicetak di akhir pindaian:
 
 ```sh
-./bin/agent-doctor report --scan <scan-id> --summary
-./bin/agent-doctor explain D-000001 --scan <scan-id>
-./bin/agent-doctor reveal D-000001 --scan <scan-id>
-./bin/agent-doctor review D-000001 --scan <scan-id> --decision keep
-./bin/agent-doctor session list
+./target/release/agent-doctor report --scan <scan-id> --summary
+./target/release/agent-doctor explain D-000001 --scan <scan-id>
+./target/release/agent-doctor reveal D-000001 --scan <scan-id>
+./target/release/agent-doctor review D-000001 --scan <scan-id> --decision keep
+./target/release/agent-doctor session list
 ```
 
 Pilihan untuk `--decision`: `keep`, `review-later`, `skip`, `mark-reviewed`.
@@ -73,27 +77,25 @@ tidak pernah membuka berkasnya.
 Untuk menyimpan laporan ke berkas:
 
 ```sh
-./bin/agent-doctor export --scan <scan-id> --format markdown --output tinjauan.md
-./bin/agent-doctor export --scan <scan-id> --format json --share-safe --output untuk-dibagikan.json
+./target/release/agent-doctor export --scan <scan-id> --format markdown --output tinjauan.md
+./target/release/agent-doctor export --scan <scan-id> --format json --share-safe --output untuk-dibagikan.json
 ```
 
-## 5. Opsional: lihat di browser (tampilan retro)
+## 5. Lihat di browser (tampilan retro)
 
-Tampilan web berbasis Rust bisa memindai folder dan menampilkan sesi tersimpan.
-Kamu butuh Rust (lihat [DEVELOPMENT](DEVELOPMENT.md)). Jalankan:
+Tampilan web bisa memindai folder dan menampilkan hasil yang tersimpan. Jalankan:
 
 ```sh
-cargo run -p ad-server --bin agent-doctor-ui
+./target/release/agent-doctor-ui
 ```
 
-Tanpa `--data-dir`, UI membaca folder sesi bawaan CLI Go. Di macOS folder itu
+Tanpa `--data-dir`, UI membaca folder sesi yang sama dengan terminal. Di macOS folder itu
 adalah `~/Library/Application Support/agent-doctor/sessions`. Tambahkan
 `--data-dir <folder>` hanya kalau saat memindai kamu memakai `--data-dir`
 dengan folder yang sama.
 
 Tampilannya berbahasa Inggris. Untuk bahasa Indonesia, klik **Indonesia** di kanan atas; pilihan
-ini diingat di browser itu. Nama tombol di bawah ini memakai versi Indonesia. Di CLI versi
-Rust (`agent-doctor-rs`), tambahkan `--lang id` untuk laporan Markdown dan mode ngobrol.
+ini diingat di browser itu. Nama tombol di bawah ini memakai versi Indonesia.
 
 Browser akan terbuka sendiri dan langsung masuk. Alamat UI selalu
 **http://127.0.0.1:7878/**; kalau port 7878 sedang dipakai (misalnya UI lama
@@ -119,7 +121,7 @@ Dari file yang isinya sama, satu salinan selalu disimpan, walaupun semuanya kamu
 **Tombol hapus hanya muncul kalau kamu mengaktifkannya** (eksperimental, khusus macOS):
 
 ```sh
-cargo run -p ad-server --bin agent-doctor-ui -- --enable-actions
+./target/release/agent-doctor-ui --enable-actions
 ```
 
 Dengan pilihan ini browser tidak terbuka sendiri. Salin link yang dicetak di terminal.

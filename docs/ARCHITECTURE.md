@@ -1,12 +1,16 @@
 # Architecture
 
-The agent skill is an instruction layer. The Go CLI performs deterministic local
+The agent skill is an instruction layer. The programs `agent-doctor` (terminal) and
+`agent-doctor-ui` (browser, on this computer only) perform deterministic local
 read-only collection and safety checks without network access. Opt-in actions use a separate exact-target plan and native Trash boundary.
 
 ```text
-agent conversation / terminal
+agent conversation / terminal        browser on this computer
+        |                                    |
+     ad-cli                        ad-server + ad-web (loopback only)
+        +-----------------+------------------+
         |
-  internal/cli  -> discovery + capability checks
+  ad-platform -> discovery + capability checks
         |
   approved scope -> safety -> bounded scanner inventory
         |                         |
@@ -19,23 +23,30 @@ agent conversation / terminal
   explicit action selection -> immutable plan -> separate hash approval -> native Trash + journal
 ```
 
-`internal/core/findings` contains the versioned shared structures and feature-specific
-evidence. `core/safety` rejects protected scopes, links and root escapes;
-`core/scanner` walks via rooted filesystem handles and enforces limits. Duplicate
+`ad-model` contains the versioned shared structures and feature-specific evidence;
+`ad-decision` turns evidence into review guidance. `ad-safety` rejects protected scopes,
+links and root escapes; `ad-scan` walks via rooted filesystem handles and enforces limits.
+`ad-features` holds the four collectors and the scan both programs use. Duplicate
 analysis streams candidate contents rather than loading entire files into memory.
 
-`internal/platforms` bounds native metadata probes, uses trusted system executable
-locations and fixed argument arrays, and exposes available disk facts. Feature
-collectors keep support, coverage, findings, warnings, errors, observations and method
-separate. One unsupported collector need not discard another collector's evidence.
+`ad-platform` bounds native metadata probes, uses trusted system executable locations and
+fixed argument arrays, and exposes available disk facts. Feature collectors keep support,
+coverage, findings, warnings, errors, observations and method separate. One unsupported
+collector need not discard another collector's evidence.
 
-`core/reports` produces escaped Markdown, JSON and feature-specific CSV; `core/session`
-persists opt-in reports/review state. `core/reviewer` checks a finding and supplies
-metadata or containing-folder paths. Review decisions do not mutate source items.
+`ad-report` produces escaped Markdown, JSON and feature-specific CSV; `ad-session` persists
+opt-in reports and review state; `ad-lang` holds the Indonesian texts. The CLI's `inspect`
+and `reveal` check a finding and supply metadata or containing-folder paths. Review
+decisions do not mutate source items.
+
+`ad-actions` is the only crate that can move a file, through an exact approved plan. Only
+`ad-cli` and `ad-server` may use it; no scan crate can reach it, and only the server may use
+network packages. `tools/workspace-rules` checks these borders in every test run.
+[The decision records](adr/) explain why.
 
 Policies under `policies/` document conservative reference rules; they are not a
 user-editable bypass or dynamically executable action configuration. Runtime safety
-checks in Go are authoritative. Schemas document the data boundary; an action-plan
+checks in the code are authoritative. Schemas document the data boundary; an action-plan
 schema cannot enable cleanup. The original build specification in `.agents/artifacts/`
 is a requirements record, not evidence that every optional feature is implemented.
 

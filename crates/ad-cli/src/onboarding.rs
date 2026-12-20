@@ -95,7 +95,7 @@ fn system_choice(answer: &str) -> Option<&'static str> {
 }
 
 /// The chosen features without repeats, or `None` if any part is unclear.
-fn feature_choices(answer: &str) -> Option<Vec<&'static str>> {
+pub fn feature_choices(answer: &str) -> Option<Vec<&'static str>> {
     let mut chosen = Vec::new();
     let mut all = false;
     for part in answer.trim().to_lowercase().split(',') {

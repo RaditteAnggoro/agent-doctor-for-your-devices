@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "Differential harness: runs the Go reference CLI on synthetic fixtures and keeps normalized golden output"
+description = "Runs scans, reports and the command line on synthetic files and compares them with recorded answers"
 
 [dependencies]
 ad-decision = { path = "../../crates/ad-decision" }
