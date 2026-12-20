@@ -6,7 +6,24 @@ setelah memasang. Rincian lengkap ada di [README](../README.md) dan [REPORTING](
 
 ## 1. Pasang
 
-Kamu butuh Git dan Rust dari [rustup.rs](https://rustup.rs/). Saat pertama kali dirakit,
+**Cara cepat: unduh.** Ambil file yang cocok dari [rilis terbaru](https://github.com/RaditteAnggoro/agent-doctor-for-your-devices/releases/latest). Tabel untuk memilih
+file ada di [README](../README.md#download). Buka arsipnya, lalu buka terminal di folder
+barunya:
+
+```sh
+./agent-doctor doctor
+./agent-doctor-ui
+```
+
+Di Windows PowerShell, jalankan `.\agent-doctor.exe doctor` dan `.\agent-doctor-ui.exe`.
+Contoh perintah di panduan ini memakai `./target/release/agent-doctor`. Kalau kamu mengunduh,
+ganti dengan `./agent-doctor`.
+
+Programnya belum ditandatangani, jadi macOS atau Windows bisa memperingatkan atau
+memblokirnya. Cocokkan dulu file-mu dengan `SHA256SUMS` di halaman rilis yang sama, atau
+rakit sendiri seperti di bawah.
+
+**Cara lain: rakit sendiri.** Kamu butuh Git dan Rust dari [rustup.rs](https://rustup.rs/). Saat pertama kali dirakit,
 versi Rust yang pas dan paket open source yang dipakai akan diunduh otomatis. Rust juga
 butuh linker bawaan sistem: Xcode command line tools di macOS, Visual Studio C++ build
 tools di Windows, atau paket seperti `build-essential` di Linux. Tidak perlu Python, Node,

@@ -6,7 +6,7 @@
 
 **Scan first. Understand everything. Decide yourself.**
 
-[Take the tour](#a-quick-visual-tour) · [Get started](#build-from-source) ·
+[Take the tour](#a-quick-visual-tour) · [Download](#download) ·
 [See a report](#what-you-see-before-deciding) · [Use with an agent](#use-with-an-agent) ·
 [Delete / uninstall](#experimental-delete-and-uninstall-phase)
 
@@ -74,6 +74,27 @@ for eligibility, expiry, recovery and platform limits.
 
 </details>
 
+## Download
+
+Get the file for your computer from the [latest release](https://github.com/RaditteAnggoro/agent-doctor-for-your-devices/releases/latest):
+
+| Your computer | File name ends with |
+| --- | --- |
+| Mac with Apple silicon (M1 or newer) | `darwin-arm64.tar.gz` |
+| Mac with Intel | `darwin-amd64.tar.gz` |
+| Windows, most PCs | `windows-amd64.tar.gz` |
+| Windows on ARM | `windows-arm64.tar.gz` |
+| Linux, most PCs | `linux-amd64.tar.gz` |
+| Linux on ARM | `linux-arm64.tar.gz` |
+
+Unpack it, open a terminal in the new folder and start `./agent-doctor-ui` for the browser
+or `./agent-doctor --help` for the terminal. On Windows these are `.\agent-doctor-ui.exe`
+and `.\agent-doctor.exe --help`.
+
+The programs are not signed, so macOS and Windows may warn you or block them. Compare your
+file with `SHA256SUMS` from the same release, or build the programs yourself as below. The
+Intel Mac and Windows on ARM programs were built but not started before the release.
+
 ## Build from source
 
 Install Git and Rust from [rustup.rs](https://rustup.rs/). The first build downloads the
@@ -103,9 +124,10 @@ cargo build --release --locked -p ad-cli -p ad-server
 ```
 
 This gives two programs: `agent-doctor` for the terminal and `agent-doctor-ui` for the
-browser. The commands below assume that `target/release` is on your PATH; otherwise use
-`./target/release/agent-doctor` or `.\target\release\agent-doctor.exe`. No published package or prebuilt release is assumed.
-The manual release workflow prepares archives only after its test matrix passes.
+browser. The commands below assume that their folder is on your PATH. Otherwise write the
+path in front, such as `./target/release/agent-doctor` or
+`.\target\release\agent-doctor.exe`; in an unpacked download it is `./agent-doctor` or
+`.\agent-doctor.exe`.
 
 ## Start a review
 
