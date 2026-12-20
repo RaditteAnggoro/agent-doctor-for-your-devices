@@ -7,8 +7,8 @@ never changes the selected target. No permanent deletion or privilege escalation
 fallback exists. Scans remain read-only regardless of action availability.
 
 > This guide describes the Go CLI. The Rust build (`agent-doctor-rs`, and
-> `agent-doctor-ui --enable-actions`) can prepare a plan with the same rules but
-> cannot apply one yet. The two do not accept each other's plans
+> `agent-doctor-ui --enable-actions`) can prepare a plan with the same or stricter rules
+> and read a journal with `action-status`, but `apply` is still closed there. The two do not accept each other's plans
 > ([ADR 0007](adr/0007-action-plans.md)).
 
 ## Capability
@@ -98,6 +98,8 @@ The action store serializes applies and holds the source scan's lock through fin
 dispatch. A concurrent `session cancel` returns busy; Ctrl+C interrupts the actual
 apply process. After native dispatch, interruption may leave an UNKNOWN outcome.
 Crash-created locks require checking that no writer is active before manual recovery.
+In the Rust CLI, Ctrl+C also leaves locks behind (up to two, reported one at a time); the
+error names each file and says when it may be deleted.
 
 Restore the exact item manually from the recorded Trash location to its original
 path, and keep Trash intact until satisfied. No space recovery is promised while

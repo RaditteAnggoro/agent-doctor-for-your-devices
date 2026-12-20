@@ -1,10 +1,11 @@
-# ADR 0007: Action plans in Rust
+# ADR 0007: Action plans and apply in Rust
 
-- Status: Accepted (2026-12-20), Phase 5, plan half.
+- Status: Accepted (2026-12-20), Phase 5. `apply` is written but closed.
 - Context: [ADR 0001](0001-rust-migration.md) left actions for last.
   [ADR 0005](0005-ui-scan-and-actions.md) splits them in the UI into a plan (U3) and
-  the move to Trash (U4). This record covers plans only. Nothing in the Rust build
-  can move a file yet: `apply` and `action-status` refuse with exit 3.
+  the move to Trash (U4). This record covers both halves in `ad-actions`. No command
+  or page can move a file yet: `ad_actions::apply_availability` refuses (exit 3)
+  until the user opens it.
 
 ## Decisions
 
@@ -28,6 +29,15 @@ hashes the target again and saves `<plan>.plan.json` (`0600`, never overwritten)
 `ad-cli` and `ad-server` both call it and hold no action rules. `workspace-rules`
 refuses any other crate that depends on `ad-actions`.
 
+### Applying a plan
+
+`ad_actions::apply` keeps Go's order: exact approval hash, action lock, replay check,
+scan lock, the whole selection built again from the saved scan and the disk, a synced
+attempt marker and `STARTED` journal entry, one native call, then the result. The
+journal has Go's format. `trashItemAtURL` gets a file-reference URL after the script
+has compared `device:inode` with the plan. A plan is attempted at most once, and
+anything unclear is `UNKNOWN`, never retried.
+
 ### Deliberately stricter than Go
 
 | Difference | Why |
@@ -36,6 +46,21 @@ refuses any other crate that depends on `ad-actions`.
 | Every folder between the approved root and the target is opened by handle, and a link refuses the plan | Go checks paths, which can change between two checks. |
 | The digest of an app bundle prefixes each part with its length and includes link targets | Two different bundles cannot produce the same input. |
 | The Markdown output ends by saying this build cannot apply the plan | Go prints the `apply` command. |
+| A file already in a Trash folder is neither a target nor the copy that stays, and a scan does not suggest keeping it | Emptying the Trash would remove the last copy. |
+| Target and kept copy get a last check of identity, size and time after the journal entry | Hashing a large copy can take minutes. |
+| `COMPLETED` needs the planned identity at the reported Trash location; only a refused permission to read the Trash is excused, and the message says so | Go checks only that the original path is gone. |
+| A running app is recognized by its bundle name; other than printable ASCII names are refused | `ps` can show a translocated path, and rewrites other characters. |
+| Actions refuse root | Root-owned files would count as the user's own. |
+| The native call may take 30 s and is not cancelled once started | Go stops it after 4 s, which only makes the result unknown. |
+| A junk plan says when the file is also in a duplicate group | It could be the last copy. |
+
+### Known gap: Ctrl+C
+
+Go turns Ctrl+C into a cancellation and releases its locks. Rust ends at once, so an
+interrupted `plan` or `apply` can leave `.lock-*` files behind, and later actions are refused. This
+fails safe: the journal and the marker still prevent a second attempt. The error names
+the file and says when it may be deleted. Handling the signal needs a new dependency,
+because `unsafe` code is forbidden.
 
 ## Verification (2026-12-20, macOS arm64)
 
@@ -43,7 +68,19 @@ refuses any other crate that depends on `ad-actions`.
   changed, linked and replaced files, shared parent folders, read budget, retained
   copies, protected and repository paths, app policy. The hash is checked against a
   value computed separately in Python.
-- `parity cli-diff` runs 20 new cases (83 in total) with both command lines. The
-  harness maps the schema version, the hash and the last line; the rest is identical.
-- App uninstall plans are tested on synthetic bundles only. They were not compared
+- `parity cli-diff` runs 22 new cases (85 in total) with both command lines, including
+  `action-status` on a made-up journal. The harness maps the schema version, the hash
+  and the last line; the rest is identical. No case runs `apply`.
+- Apply is tested with a fake Trash: exact approval, changes before and after the
+  journal entry, lost copies, expiry, unclear results, replay, interruption, locks,
+  journal failures, and the uninstall branch under a synthetic `HOME`. The native
+  script is run up to the line before the move.
+- A separate AI agent, given the code but not our conclusions, reviewed the apply path.
+  It found no way to move another item, pass without the hash or run a plan twice. It
+  asked for the Trash rule, the stricter confirmation, the `ps` rule and more tests;
+  all are in. Removing 24 protections one at a time made the tests fail each time.
+- The opt-in native test moved one synthetic file and one synthetic bundle to the real
+  macOS Trash and restored both with the same identity. macOS refused to let the program
+  read the Trash back, so a normal `COMPLETED` carries the note that says so.
+- App uninstalls are tested on synthetic bundles only. They were not compared
   with Go on real applications, because that needs a scan of the device.

@@ -117,8 +117,9 @@ pub fn validate(plan: &Plan, now: SystemTime) -> Result<(), String> {
     Ok(())
 }
 
-/// Go's `matchesScan`: still the file the scan recorded, and one whose links and
-/// cloud state were measured as safe.
+/// Go's `matchesScan`: still the file the scan recorded, and one whose link count
+/// was measured as safe. No scanner sets `cloud`: cloud folders are recognized by
+/// name in the policy.
 fn matches_scan(now: &Fingerprint, scan: &File) -> bool {
     !scan.identity.is_empty()
         && now.identity == scan.identity
@@ -282,16 +283,32 @@ fn trash(
             Some(other)
         }
     };
+    let mut consequences = vec![
+        finding.possible_consequences.clone(),
+        "Only this exact regular file is moved to OS Trash; other files remain. Physical space is not promised while Trash retains it.".into(),
+        "Backup retention was acknowledged by the user; the tool did not create a backup.".into(),
+    ];
+    // Not in Go: a junk finding can name the last copy of a file whose other
+    // copies were moved earlier.
+    let copied = |f: &ad_model::Finding| {
+        let members = f.duplicate.iter().flat_map(|d| d.members.iter());
+        members.into_iter().any(|m| m.path == target)
+    };
+    if duplicate.is_none()
+        && report
+            .results
+            .iter()
+            .flat_map(|r| r.findings.iter())
+            .any(copied)
+    {
+        consequences.push("This file is also in an exact duplicate group of this scan. This plan does not check that another copy still exists.".into());
+    }
     Ok(Selection {
         action: "TRASH_FILE",
         approved_root,
         target: selected,
         retain,
-        consequences: vec![
-            finding.possible_consequences.clone(),
-            "Only this exact regular file is moved to OS Trash; other files remain. Physical space is not promised while Trash retains it.".into(),
-            "Backup retention was acknowledged by the user; the tool did not create a backup.".into(),
-        ],
+        consequences,
     })
 }
 

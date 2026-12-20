@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ad_model::{FeatureResult, Plan, Report, ReviewState};
+use ad_model::{ActionOutcome, FeatureResult, Plan, Report, ReviewState};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -30,7 +30,10 @@ pub fn check_saved_documents(dir: &Path) -> Result<usize, Vec<String>> {
                 round_trip::<ReviewState>(&text)
             }
             Ok(text) if name.ends_with(".plan.json") => round_trip::<Plan>(&text),
-            // No case applies a plan, so no outcome may ever appear.
+            // No case applies a plan, so only the made-up journal may appear.
+            Ok(text) if name.strip_suffix(".outcome.json") == Some(crate::cases::JOURNALED) => {
+                round_trip::<ActionOutcome>(&text)
+            }
             Ok(_) if name.ends_with(".outcome.json") => Err("unexpected action document".into()),
             Ok(text) => {
                 reports += 1;

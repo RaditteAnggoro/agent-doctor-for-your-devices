@@ -435,3 +435,69 @@ fn cancel_closes_review_but_keeps_decisions() -> Result<(), SessionError> {
     assert!(store.cancel("scan-none").is_err_and(|e| e.is_not_found()));
     Ok(())
 }
+
+#[test]
+fn action_plan_journal_and_locks() {
+    let temp = Temp::new();
+    let dir = temp.sessions();
+    let store = SessionStore::new(&dir);
+    let scan = "scan-1";
+    let report = ad_model::Report {
+        schema_version: "1.0".into(),
+        scan_id: scan.into(),
+        ..ad_model::Report::default()
+    };
+    store.save(&report).unwrap_or_else(|e| panic!("{e}"));
+    let id = "plan-0123456789abcdef01234567";
+    let plan = serde_json::json!({"id": id, "target": "synthetic"});
+    store.save_plan(id, &plan).unwrap_or_else(|e| panic!("{e}"));
+    assert!(matches!(
+        store.save_plan(id, &plan),
+        Err(SessionError::PlanExists)
+    ));
+    assert_eq!(store.load_plan::<serde_json::Value>(id).ok(), Some(plan));
+    assert!(
+        store
+            .load_outcome::<serde_json::Value>(id)
+            .is_err_and(|e| e.is_not_found())
+    );
+
+    let held = store.lock_actions().unwrap_or_else(|e| panic!("{e}"));
+    assert!(matches!(store.lock_actions(), Err(SessionError::Busy(_))));
+    drop(held);
+    let held = store.lock_scan(scan).unwrap_or_else(|e| panic!("{e}"));
+    assert!(matches!(store.cancel(scan), Err(SessionError::Busy(_))));
+    drop(held);
+
+    store
+        .claim_action(id, "hash")
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(matches!(
+        store.claim_action(id, "hash"),
+        Err(SessionError::AlreadyAttempted)
+    ));
+    for status in ["STARTED", "COMPLETED"] {
+        let outcome = serde_json::json!({"status": status});
+        store
+            .save_outcome(id, &outcome)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            store.load_outcome::<serde_json::Value>(id).ok(),
+            Some(outcome)
+        );
+    }
+    for name in [format!(".attempt-{id}"), format!("{id}.outcome.json")] {
+        let mode = fs::metadata(dir.join(&name)).map(|m| m.permissions().mode() & 0o777);
+        assert_eq!(mode.ok(), Some(0o600), "{name}");
+    }
+    assert!(matches!(
+        store.claim_action("../escape", "h"),
+        Err(SessionError::InvalidId)
+    ));
+    assert!(matches!(
+        store.lock_scan("../escape"),
+        Err(SessionError::InvalidId)
+    ));
+    assert_eq!(store.list().ok(), Some(vec![scan.to_owned()]));
+    store.cancel(scan).unwrap_or_else(|e| panic!("{e}"));
+}

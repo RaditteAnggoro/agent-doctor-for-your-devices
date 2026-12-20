@@ -1,0 +1,19 @@
+# case: action-status
+# args: action-status --plan plan-<ID> --data-dir <DATA>
+exit: 0
+--- stdout
+{
+  "plan_id": "plan-<ID>",
+  "approval_hash": "<VOLATILE>",
+  "status": "UNKNOWN",
+  "action": "TRASH_FILE",
+  "target": "/synthetic/a \u003cb\u003e \u0026 \u001b.tmp",
+  "trash_location": "/synthetic/.Trash/a.tmp",
+  "started": "<TIME>",
+  "finished": "<TIME>",
+  "files_trashed": 0,
+  "app_bundles_trashed": 0,
+  "permanent_deletions": 0,
+  "message": "synthetic"
+}
+--- stderr

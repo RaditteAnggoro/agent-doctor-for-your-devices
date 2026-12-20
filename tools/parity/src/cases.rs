@@ -312,8 +312,37 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
     for c in &junk_plans(fx, &common) {
         results.push((c.name.to_owned(), execute(bin, fx, c)?));
     }
+
+    // The journal of an action that never happened: `apply` is not run here.
+    fx.save_private(&format!("{JOURNALED}.outcome.json"), OUTCOME)
+        .map_err(|e| format!("write journal: {e}"))?;
+    for (name, id) in [
+        ("action-status", JOURNALED),
+        ("action-status-bad-id", "../x"),
+    ] {
+        let c = case(name, &["action-status", "--plan", id, "--data-dir", &data]);
+        results.push((c.name.to_owned(), execute(bin, fx, &c)?));
+    }
     Ok(results)
 }
+
+/// A made-up journal entry, so reading it can be compared.
+pub const JOURNALED: &str = "plan-00000000000000000000beef";
+const OUTCOME: &str = r#"{
+  "plan_id": "plan-00000000000000000000beef",
+  "approval_hash": "synthetic",
+  "status": "UNKNOWN",
+  "action": "TRASH_FILE",
+  "target": "/synthetic/a <b> & \u001b.tmp",
+  "trash_location": "/synthetic/.Trash/a.tmp",
+  "started": "2026-01-02T03:04:05.5Z",
+  "finished": "0001-01-01T00:00:00Z",
+  "files_trashed": 0,
+  "app_bundles_trashed": 0,
+  "permanent_deletions": 0,
+  "message": "synthetic"
+}
+"#;
 
 fn plan(name: &'static str, common: &[&str], extra: &[&str]) -> Case {
     case(

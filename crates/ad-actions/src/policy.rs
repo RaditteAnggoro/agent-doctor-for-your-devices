@@ -4,12 +4,16 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use ad_model::lower_slash;
-use ad_safety::{no_symlink, open_metadata_directory, protected};
+use ad_safety::{in_trash, no_symlink, open_metadata_directory, protected};
 
-/// Go's `filePolicy`.
+/// Go's `filePolicy`, for a target and for a copy that stays.
 pub(crate) fn file(path: &str) -> Result<(), String> {
     if protected(path) {
         return Err("protected or cloud path cannot be trashed".into());
+    }
+    // Not in Go: a copy in the Trash would be lost when the Trash is emptied.
+    if in_trash(path) {
+        return Err("file is already in a Trash folder; choose a copy outside it".into());
     }
     let slashed = format!("/{}/", lower_slash(path));
     if [

@@ -246,7 +246,7 @@ fn actions_need_opt_in_and_apply_stays_refused() {
     assert_eq!((code, out.as_str()), (3, ""));
     assert!(err.contains("no file or app was changed"), "{err}");
     let status = ["action-status", "--plan", "p", "--data-dir", &sessions];
-    assert_eq!(run("", &status).0, 3);
+    assert_eq!(run("", &status).0, 1, "no journal");
     let (code, out, _) = run("", &["plan", "--enable-actions", "--data-dir", &sessions]);
     assert_eq!((code, out.as_str()), (64, ""));
     let (code, _, err) = run("", &["plan", "--enable-actions", "--share-safe"]);
@@ -257,7 +257,11 @@ fn actions_need_opt_in_and_apply_stays_refused() {
 fn help_version_and_bad_flags() {
     for args in [&[][..], &["--help"], &["help"], &["scan", "-h"]] {
         let (code, out, _) = run("", args);
-        assert!(code == 0 && out.contains("Exit codes") && out.contains("refused in this build"));
+        assert!(
+            code == 0
+                && out.contains("Exit codes")
+                && out.contains("apply is refused in this build")
+        );
     }
     assert_eq!(run("", &["version"]).1.trim(), VERSION);
     let (code, _, err) = run("", &["scan", "--bogus\u{1b}"]);

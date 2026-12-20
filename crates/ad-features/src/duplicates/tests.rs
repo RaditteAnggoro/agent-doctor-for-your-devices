@@ -25,6 +25,22 @@ impl Walk for TempDir {
     }
 }
 
+/// Go suggests the first path, here the copy in the Trash.
+#[test]
+fn a_copy_in_the_trash_is_not_suggested_to_keep() {
+    let dir = TempDir::new("trash");
+    for folder in [".Trash", "docs"] {
+        std::fs::create_dir_all(dir.0.join(folder)).unwrap_or_else(|e| panic!("{e}"));
+    }
+    let trashed = dir.file(".Trash/a.txt", "same");
+    let kept = dir.file("docs/a.txt", "same");
+    let r = collect(&Cancel::new(), &dir.walk(), 1 << 20);
+    let d = r.findings[0].duplicate.clone().unwrap_or_default();
+    assert_eq!(d.members[0].path, trashed);
+    assert_eq!(d.suggested_retain, kept);
+    assert!(d.retain_reason.contains("outside the Trash"));
+}
+
 #[test]
 fn finds_exact_duplicates_only() {
     let dir = TempDir::new("exact");

@@ -1,7 +1,7 @@
-//! Bounded native metadata probes with trusted executable paths and fixed
-//! argument arrays, filesystem capacity and the native Trash backend.
+//! Bounded native commands with trusted executable paths and fixed argument
+//! arrays, and filesystem capacity.
 //!
-//! Ported in Phases 3-5 from `internal/platforms` and `internal/core/actions/native.go`.
+//! Ported in Phases 3-5 from `internal/platforms`.
 //! UI stage U1 ported the probe helpers and environment detection
 //! (`internal/core/discovery`); Phase 4 adds cancellation and disk capacity.
 
@@ -55,6 +55,16 @@ pub fn run(name: &str, args: &[&str]) -> io::Result<Vec<u8>> {
 /// private details), stdout capped at [`MAX_PROBE_BYTES`], killed after 4 s or as
 /// soon as `stop` says so. Error texts match Go's, since a report may quote them.
 pub fn run_until(name: &str, args: &[&str], stop: &dyn Fn() -> bool) -> io::Result<Vec<u8>> {
+    run_for(name, args, PROBE_TIMEOUT, stop)
+}
+
+/// [`run_until`] with its own time limit instead of 4 s.
+pub fn run_for(
+    name: &str,
+    args: &[&str],
+    limit: Duration,
+    stop: &dyn Fn() -> bool,
+) -> io::Result<Vec<u8>> {
     let path = tool(name).ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::NotFound,
@@ -73,32 +83,38 @@ pub fn run_until(name: &str, args: &[&str], stop: &dyn Fn() -> bool) -> io::Resu
         .stderr(Stdio::null())
         .spawn()?;
     let stdout = child.stdout.take();
-    let reader = std::thread::spawn(move || -> io::Result<Vec<u8>> {
+    let (send, output) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
         let mut out = Vec::new();
-        if let Some(stdout) = stdout {
-            stdout.take(MAX_PROBE_BYTES + 1).read_to_end(&mut out)?;
-        }
-        Ok(out)
+        let read = match stdout {
+            Some(stdout) => stdout.take(MAX_PROBE_BYTES + 1).read_to_end(&mut out),
+            None => Ok(0),
+        };
+        let _ = send.send(read.map(|_| out));
     });
-    let deadline = Instant::now() + PROBE_TIMEOUT;
+    let deadline = Instant::now() + limit;
     // Most probes end within a few milliseconds and some run once per app, so
     // the wait starts short and grows.
     let mut pause = Duration::from_millis(1);
     let status = loop {
-        if let Some(status) = child.try_wait()? {
-            break status;
-        }
-        if Instant::now() >= deadline || stop() {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(stopped());
-        }
-        std::thread::sleep(pause);
-        pause = (pause * 2).min(Duration::from_millis(10));
+        let failed = match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() >= deadline || stop() => stopped(),
+            Ok(None) => {
+                std::thread::sleep(pause);
+                pause = (pause * 2).min(Duration::from_millis(10));
+                continue;
+            }
+            Err(e) => e,
+        };
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(failed);
     };
-    let out = reader
-        .join()
-        .map_err(|_| io::Error::other("probe reader failed"))??;
+    // Something the program started may still hold its output open: do not wait
+    // for that past the limit.
+    let left = deadline.saturating_duration_since(Instant::now());
+    let out = output.recv_timeout(left).map_err(|_| stopped())??;
     if out.len() as u64 > MAX_PROBE_BYTES {
         return Err(io::Error::other("native metadata output exceeded limit"));
     }
@@ -322,6 +338,17 @@ pub fn zone_abbreviation() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A background process that keeps the output open does not outlast the limit.
+    #[cfg(unix)]
+    #[test]
+    fn a_held_output_does_not_outlast_the_limit() {
+        let start = Instant::now();
+        let limit = Duration::from_millis(500);
+        let out = run_for("sh", &["-c", "sleep 5 & echo done"], limit, &|| false);
+        assert!(out.is_err_and(|e| e.kind() == io::ErrorKind::TimedOut));
+        assert!(start.elapsed() < Duration::from_secs(3));
+    }
 
     fn facts(os: &str) -> Facts {
         Facts {

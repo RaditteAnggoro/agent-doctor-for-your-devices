@@ -1,8 +1,8 @@
 # Panduan untuk pengguna baru
 
 Panduan singkat ini memakai **CLI Go**, produk yang dipakai sekarang. Versi Rust
-(`agent-doctor-rs`) sudah punya perintah yang sama, kecuali `apply` dan
-`action-status`, tapi masih dalam pengembangan. Rincian lengkap ada
+(`agent-doctor-rs`) sudah punya perintah yang sama, kecuali `apply`,
+tapi masih dalam pengembangan. Rincian lengkap ada
 di [README](../README.md) dan [REPORTING](REPORTING.md).
 
 ## 1. Pasang

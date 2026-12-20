@@ -180,6 +180,33 @@ pub(crate) fn fingerprint(
     })
 }
 
+/// `device:inode` of the item at `path` itself, links not followed.
+pub(crate) fn identity_at(path: &Path) -> std::io::Result<String> {
+    let (_, id) = look(path)?;
+    Ok(id)
+}
+
+fn look(path: &Path) -> std::io::Result<(Metadata, String)> {
+    let unknown = || std::io::Error::other("no file identity");
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(unknown());
+    };
+    let meta = open_metadata_directory(parent)?.symlink_metadata(name)?;
+    let id = identity(&meta).ok_or_else(unknown)?.id;
+    Ok((meta, id))
+}
+
+/// A cheap last look: still the same item with the same size and time. It does not
+/// replace hashing the content.
+pub(crate) fn untouched(f: &Fingerprint) -> bool {
+    look(Path::new(&f.path)).is_ok_and(|(meta, id)| {
+        id == f.identity
+            && meta.is_dir() == f.directory
+            && size(&meta) == f.size
+            && modified(&meta).is_ok_and(|at| at == f.modified)
+    })
+}
+
 /// Go's `bundleDigest`: every entry's name, identity, mode, size and time, every
 /// regular file's bytes once, and every link's target without following it. Any
 /// later change inside the bundle changes the digest.

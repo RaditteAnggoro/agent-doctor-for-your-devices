@@ -164,6 +164,14 @@ fn finding(number: usize, digest: &str, verified: &[&Entry]) -> Finding {
         .saturating_mul(members[0].size);
     let strings =
         |items: &[&str]| -> List<String> { items.iter().map(|s| (*s).to_owned()).collect() };
+    // Go suggests the first path even if it lies in the Trash.
+    let live = paths.iter().find(|p| !ad_safety::in_trash(p));
+    let suggested_retain = live.unwrap_or(&paths[0]).clone();
+    let retain_reason = if suggested_retain == paths[0] {
+        "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose."
+    } else {
+        "Lexicographically first path outside the Trash is a neutral review starting point; no preference based on unknown file purpose."
+    };
     Finding {
         id: format!("D-{number:06}"),
         feature: "duplicates".into(),
@@ -186,8 +194,8 @@ fn finding(number: usize, digest: &str, verified: &[&Entry]) -> Finding {
             hash_algorithm: "SHA-256".into(),
             digest: digest.to_owned(),
             members: members.into(),
-            suggested_retain: paths[0].clone(),
-            retain_reason: "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.".into(),
+            suggested_retain,
+            retain_reason: retain_reason.into(),
             logical_redundant_bytes: redundant,
             backup_warning: "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed.".into(),
             ..Duplicate::default()

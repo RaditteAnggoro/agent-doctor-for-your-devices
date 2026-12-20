@@ -208,6 +208,34 @@ pub fn within(root: &str, path: &str) -> bool {
     pc.get(rc.len()).is_none_or(|first| *first != "..")
 }
 
+/// Whether a path is inside a desktop Trash. Such a copy is already on its way
+/// out, so it never counts as the one that is kept.
+pub fn in_trash(path: &str) -> bool {
+    let slashed = format!("{}/", ad_model::lower_slash(path));
+    [
+        "/.trash/",
+        "/.trashes/",
+        // `.Trash-1000` and the like, which Linux creates on removable drives.
+        "/.trash-",
+        "/.local/share/trash/",
+        "/$recycle.bin/",
+    ]
+    .iter()
+    .any(|dir| slashed.contains(dir))
+}
+
+/// Whether this process has administrator (root) rights.
+#[cfg(unix)]
+pub fn superuser() -> bool {
+    rustix::process::geteuid().is_root()
+}
+
+/// Not measured: no action runs on these platforms.
+#[cfg(not(unix))]
+pub fn superuser() -> bool {
+    false
+}
+
 /// Go's `Excluded`: `path` is inside one of `exclusions`.
 pub fn excluded(path: &str, exclusions: &[String]) -> bool {
     exclusions.iter().any(|e| within(e, path))

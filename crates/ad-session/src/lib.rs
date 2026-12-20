@@ -56,7 +56,10 @@ pub enum SessionError {
     InvalidStoredDecision,
     ScanExists,
     PlanExists,
-    Busy(io::Error),
+    AlreadyAttempted,
+    /// The lock file that is in the way.
+    Busy(PathBuf),
+    Lock(PathBuf, io::Error),
     ReplaceSpecial,
     Rename(io::Error),
     Random,
@@ -93,11 +96,18 @@ impl fmt::Display for SessionError {
             Self::InvalidStoredDecision => "invalid stored review decision",
             Self::ScanExists => "scan ID already exists",
             Self::PlanExists => "action plan already exists or cannot be inspected",
-            Self::Busy(e) => {
+            Self::AlreadyAttempted => {
+                "plan already attempted; inspect the action journal and original/Trash locations before creating a new plan"
+            }
+            Self::Busy(path) => {
                 return write!(
                     f,
-                    "session is busy or has a stale lock (check other running instances): {e}"
+                    "session is busy or has a stale lock (check other running instances): {} exists. If no agent-doctor, agent-doctor-ui or osascript is running, a stopped run left it behind and you can delete that file",
+                    path.display()
                 );
+            }
+            Self::Lock(path, e) => {
+                return write!(f, "cannot create the lock file {}: {e}", path.display());
             }
             Self::ReplaceSpecial => "refusing to replace linked or special session file",
             Self::Rename(e) => return write!(f, "save session: {e}"),
@@ -250,7 +260,7 @@ impl SessionStore {
     pub fn save(&self, report: &Report) -> Result<(), SessionError> {
         check_id(&report.scan_id)?;
         let dir = self.open_dir(true)?;
-        let _lock = Lock::acquire(&dir, &report.scan_id)?;
+        let _lock = self.lock(&dir, &report.scan_id)?;
         let name = format!("{}.json", report.scan_id);
         match dir.symlink_metadata(&name) {
             Ok(_) => return Err(SessionError::ScanExists),
@@ -279,7 +289,7 @@ impl SessionStore {
         }
         check_id(scan_id)?;
         let dir = self.open()?;
-        let _lock = Lock::acquire(&dir, scan_id)?;
+        let _lock = self.lock(&dir, scan_id)?;
         let report = self.load(scan_id)?;
         let found = report
             .results
@@ -310,7 +320,7 @@ impl SessionStore {
     pub fn cancel(&self, id: &str) -> Result<(), SessionError> {
         check_id(id)?;
         let dir = self.open()?;
-        let _lock = Lock::acquire(&dir, id)?;
+        let _lock = self.lock(&dir, id)?;
         let mut state = self.state(id)?;
         "CANCELLED".clone_into(&mut state.status);
         atomic_write(&dir, &format!("{id}.review.json"), &state)
@@ -321,7 +331,7 @@ impl SessionStore {
     pub fn save_plan<T: Serialize>(&self, id: &str, plan: &T) -> Result<(), SessionError> {
         check_id(id)?;
         let dir = self.open_dir(true)?;
-        let _lock = Lock::acquire(&dir, id)?;
+        let _lock = self.lock(&dir, id)?;
         let name = format!("{id}.plan.json");
         match dir.symlink_metadata(&name) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
@@ -334,6 +344,65 @@ impl SessionStore {
     pub fn load_plan<T: DeserializeOwned>(&self, id: &str) -> Result<T, SessionError> {
         check_id(id)?;
         read_json(&self.open()?, &format!("{id}.plan.json"))
+    }
+
+    /// The journal entry of a plan (Go `LoadActionOutcome`).
+    pub fn load_outcome<T: DeserializeOwned>(&self, id: &str) -> Result<T, SessionError> {
+        check_id(id)?;
+        read_json(&self.open()?, &format!("{id}.outcome.json"))
+    }
+
+    /// Writes or replaces the journal entry of a plan (Go `SaveActionOutcome`).
+    /// The caller holds [`SessionStore::lock_actions`].
+    pub fn save_outcome<T: Serialize>(&self, id: &str, outcome: &T) -> Result<(), SessionError> {
+        check_id(id)?;
+        atomic_write(&self.open()?, &format!("{id}.outcome.json"), outcome)
+    }
+
+    /// Syncs a marker that this plan is being attempted (Go `ClaimAction`). It is
+    /// never removed, so a plan cannot be attempted twice, whatever happens next.
+    pub fn claim_action(&self, id: &str, approval_hash: &str) -> Result<(), SessionError> {
+        check_id(id)?;
+        let dir = self.open()?;
+        let mut file = create_private(&dir, &format!(".attempt-{id}")).map_err(|e| {
+            if e.kind() == io::ErrorKind::AlreadyExists {
+                SessionError::AlreadyAttempted
+            } else {
+                SessionError::Io(e)
+            }
+        })?;
+        let claim =
+            std::collections::BTreeMap::from([("plan_id", id), ("approval_hash", approval_hash)]);
+        let mut line = serde_json::to_vec(&claim).map_err(SessionError::Json)?;
+        line.push(b'\n');
+        file.write_all(&line)?;
+        file.sync_all()?;
+        sync_dir(&dir)
+    }
+
+    /// Lets one action at a time use this folder (Go `AcquireActionLock`).
+    pub fn lock_actions(&self) -> Result<StoreLock, SessionError> {
+        self.lock(&self.open()?, "action-execution")
+    }
+
+    /// Keeps a scan's review from being changed or closed (Go `AcquireScanLock`).
+    pub fn lock_scan(&self, id: &str) -> Result<StoreLock, SessionError> {
+        check_id(id)?;
+        self.lock(&self.open()?, id)
+    }
+
+    fn lock(&self, dir: &Dir, id: &str) -> Result<StoreLock, SessionError> {
+        let name = format!(".lock-{id}");
+        let dir = dir.try_clone()?;
+        create_private(&dir, &name).map_err(|e| {
+            let path = self.dir.join(&name);
+            if e.kind() == io::ErrorKind::AlreadyExists {
+                SessionError::Busy(path)
+            } else {
+                SessionError::Lock(path, e)
+            }
+        })?;
+        Ok(StoreLock { dir, name })
     }
 
     fn open(&self) -> Result<Dir, SessionError> {
@@ -400,21 +469,15 @@ fn private_dir_builder() -> cap_std::fs::DirBuilder {
     }
 }
 
-/// Go's `.lock-<id>`: created exclusively, removed when dropped.
-struct Lock<'a> {
-    dir: &'a Dir,
+/// Go's `.lock-<id>`: created exclusively, removed when dropped. A process that
+/// is killed leaves it behind; a person must check that no writer is active.
+#[derive(Debug)]
+pub struct StoreLock {
+    dir: Dir,
     name: String,
 }
 
-impl<'a> Lock<'a> {
-    fn acquire(dir: &'a Dir, id: &str) -> Result<Self, SessionError> {
-        let name = format!(".lock-{id}");
-        create_private(dir, &name).map_err(SessionError::Busy)?;
-        Ok(Self { dir, name })
-    }
-}
-
-impl Drop for Lock<'_> {
+impl Drop for StoreLock {
     fn drop(&mut self) {
         let _ = self.dir.remove_file(&self.name);
     }

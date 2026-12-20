@@ -2,8 +2,8 @@
 //!
 //! Port of `internal/cli`: the same commands, flags, messages and exit codes as
 //! the Go CLI (`docs/REPORTING.md`). Scans only read. `plan` saves a private plan
-//! and changes no target; `apply` and `action-status` refuse until the rest of
-//! Phase 5 is reviewed. Ctrl+C ends the process at once, so unlike Go an interrupted
+//! and changes no target; `apply` refuses until it has been reviewed
+//! (Phase 5); `action-status` reads its journal. Ctrl+C ends the process at once, so unlike Go an interrupted
 //! scan prints no partial report.
 
 mod flags;
@@ -69,7 +69,8 @@ Reveal provides containing-folder paths for manual navigation; it never launches
 Exit codes: 0 success, 1 internal/storage error, 2 partial, 3 unsupported,
 4 permission denied, 64 invalid arguments, 130 interrupted.
 ";
-const HELP_NOTE: &str = "Rust migration build: run it as agent-doctor-rs; apply and action-status are refused in this build.\n";
+const HELP_NOTE: &str =
+    "Rust migration build: run it as agent-doctor-rs; apply is refused in this build.\n";
 
 /// What ends a command early: the exit code and Go's error text (empty: none).
 #[derive(Debug)]
@@ -324,8 +325,8 @@ fn coverage_code(report: &Report) -> u8 {
     code
 }
 
-/// Action commands: `plan` selects and saves, and changes no target. `apply` and
-/// `action-status` get Go's argument checks and then refuse.
+/// Action commands: `plan` selects and saves, and changes no target. `apply` goes
+/// to `ad_actions::apply`, which still refuses. `action-status` reads the journal.
 fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -> Outcome {
     if flags.share_safe {
         return fail(
@@ -360,9 +361,12 @@ fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -
         };
         Failure(code, e.to_string())
     };
-    if command != "plan" {
-        ad_actions::apply_availability().map_err(refused)?;
-        return fail(UNSUPPORTED, "actions are not connected to this command");
+    if command == "action-status" {
+        io.json(&ad_actions::status(store, &flags.plan).map_err(refused)?)?;
+        return Ok(SUCCESS);
+    }
+    if command == "apply" {
+        return apply(store, flags, io, refused);
     }
     let options = ad_actions::Options {
         action: flags.action.clone(),
@@ -407,6 +411,35 @@ fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -
         plan.approval_hash
     ))?;
     Ok(SUCCESS)
+}
+
+fn apply(
+    store: &SessionStore,
+    flags: &Flags,
+    io: &mut Io<'_>,
+    refused: impl Fn(Refusal) -> Failure,
+) -> Outcome {
+    let applied = ad_actions::apply(
+        store,
+        &ad_platform::detect(),
+        &flags.plan,
+        &flags.approve,
+        &Cancel::with_timeout(duration(flags.timeout)),
+    )
+    .map_err(refused)?;
+    io.json(&applied.outcome)?;
+    match (applied.replayed, applied.outcome.status.as_str()) {
+        (true, "COMPLETED") => {
+            io.note("Previously recorded completed outcome; no new native action dispatched.");
+            Ok(SUCCESS)
+        }
+        (true, _) => fail(
+            PARTIAL,
+            "prior attempt is incomplete or uncertain; no automatic retry",
+        ),
+        (false, "COMPLETED") => Ok(SUCCESS),
+        (false, _) => Ok(PARTIAL),
+    }
 }
 
 fn session(store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -> Outcome {

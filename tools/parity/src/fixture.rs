@@ -55,6 +55,18 @@ impl Fixture {
         Ok(())
     }
 
+    /// Puts a private file into the session folder, as a command would have.
+    pub fn save_private(&self, name: &str, body: &str) -> io::Result<()> {
+        let path = self.data.join(name);
+        fs::write(&path, body)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+        }
+        Ok(())
+    }
+
     fn populate(&self) -> io::Result<()> {
         let r = &self.root;
         // Exact duplicates plus a same-size file with different content.

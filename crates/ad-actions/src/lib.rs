@@ -1,25 +1,29 @@
 //! Experimental single-target Trash plans (port of `internal/core/actions`).
 //!
-//! This is the plan half of migration phase 5: [`prepare`] selects one exact
-//! file or app bundle from a saved scan, checks it again, and saves an immutable
-//! private plan. It only reads the target. The CLI and `agent-doctor-ui` both go
-//! through it, so they cannot differ in what they accept.
+//! [`prepare`] selects one exact file or app bundle from a saved scan, checks it
+//! again, and saves an immutable private plan. [`apply`] carries out one plan
+//! whose hash the user approved: it checks everything once more, journals the
+//! attempt, and moves that one item to the native Trash. Nothing here deletes
+//! permanently, retries, or asks for more privileges. The CLI and
+//! `agent-doctor-ui` both go through these functions, so they cannot differ.
 //!
-//! Nothing here can move, change or delete a target: the apply half (approval,
-//! journal and native Trash) is not written yet, and [`apply_availability`]
-//! always refuses. It needs an independent review first (ADR 0005).
+//! [`apply`] is closed: [`apply_availability`] refuses until the code has been
+//! reviewed independently and the user opens it (ADR 0005, ADR 0007).
 
+mod execute;
 mod fingerprint;
+mod native;
 mod plan;
 mod policy;
 
 use std::fmt;
 use std::time::SystemTime;
 
-use ad_model::{Environment, PLAN_SCHEMA, Plan, Timestamp};
+use ad_model::{ActionOutcome, Environment, PLAN_SCHEMA, Plan, Timestamp};
 use ad_scan::Cancel;
 use ad_session::SessionStore;
 
+pub use execute::Applied;
 pub use plan::{MAX_READ_BYTES, Options, approval_hash, build, validate};
 
 /// Why an action was refused. The text is Go's; the kind decides the exit code
@@ -68,6 +72,42 @@ pub fn apply_availability() -> Result<(), Refusal> {
     ))
 }
 
+/// Actions are for the device in front of the user.
+fn local(env: &Environment) -> Result<(), Refusal> {
+    if env.kind != "native" || env.remote {
+        return Err(Refusal::Invalid(
+            "actions require current native local execution; SSH/subsystem/container execution is unavailable".into(),
+        ));
+    }
+    // Not in Go: as root, every root-owned file would count as the user's own.
+    if ad_safety::superuser() {
+        return Err(Refusal::Invalid(
+            "actions refuse administrator (root) rights; run them as the user who owns the files"
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
+/// Moves the one item of a saved plan to the native Trash, if `approval` is that
+/// plan's hash. A plan that was attempted before returns its recorded outcome and
+/// dispatches nothing.
+pub fn apply(
+    store: &SessionStore,
+    env: &Environment,
+    plan_id: &str,
+    approval: &str,
+    cancel: &Cancel,
+) -> Result<Applied, Refusal> {
+    apply_availability()?;
+    execute::apply_with(&native::Native, store, env, plan_id, approval, cancel)
+}
+
+/// The journal entry of an attempted plan. Reads only.
+pub fn status(store: &SessionStore, plan_id: &str) -> Result<ActionOutcome, Refusal> {
+    store.load_outcome(plan_id).map_err(storage)
+}
+
 /// Builds and saves a plan for one finding of a saved scan, with Go's checks in
 /// Go's order. The target is read, never changed.
 pub fn prepare(
@@ -79,11 +119,7 @@ pub fn prepare(
     cancel: &Cancel,
 ) -> Result<Plan, Refusal> {
     let invalid = |why: &str| Err(Refusal::Invalid(why.into()));
-    if env.kind != "native" || env.remote {
-        return invalid(
-            "actions require current native local execution; SSH/subsystem/container execution is unavailable",
-        );
-    }
+    local(env)?;
     if scan_id.is_empty() || finding_id.is_empty() {
         return invalid("plan requires --scan and --finding");
     }
