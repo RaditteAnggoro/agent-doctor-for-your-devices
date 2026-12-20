@@ -122,6 +122,10 @@ sekali). Setelah masuk, cukup buka `http://127.0.0.1:7878/` lagi di browser
 yang sama selama server masih jalan. Pakai `--no-open` kalau tidak mau browser
 dibuka otomatis, misalnya di komputer yang dipakai bersama.
 
+![Halaman hasil dengan file contoh: daftar sisa file lama dan file dobel yang bisa dicentang, dan di sampingnya ruang yang bisa dilegakan dengan tombol hapus.](assets/ui-results-id.png)
+
+*Halaman asli versi 1.0.0 dengan file contoh, dijalankan dengan `--enable-actions`.*
+
 **Cara pakainya:**
 
 1. **Pilih folder.** Klik **Downloads**, **Desktop** atau **Dokumen**. Untuk folder lain,

@@ -6,7 +6,7 @@
 
 **Scan first. Understand everything. Decide yourself.**
 
-[Take the tour](#a-quick-visual-tour) · [Download](#download) ·
+[See the UI](#the-browser-ui) · [Download](#download) · [What is new](#what-is-new-in-100) ·
 [See a report](#what-you-see-before-deciding) · [Use with an agent](#use-with-an-agent) ·
 [Delete / uninstall](#experimental-delete-and-uninstall-phase)
 
@@ -18,13 +18,44 @@ and manual inspection steps.
 **Best for:** people who want to understand storage and performance findings before
 deciding whether anything should be moved to Trash.
 
+## The browser UI
+
+![Results page with sample files: old leftovers and duplicates in a list with check boxes, sizes and ages, and beside it the space you could free up with the buttons Delete selected and Delete all.](docs/assets/ui-results.png)
+
+`agent-doctor-ui` opens in your browser and listens on your computer only. Pick a folder,
+look at what it found, tick files or take them all, and confirm once. Nothing is ticked for
+you, and one copy of every duplicate always stays. The delete buttons are experimental, work
+on macOS only and appear when you start it with `--enable-actions`; files go to the Trash.
+
+<details>
+<summary><strong>See the start page</strong></summary>
+
+![Start page: the question What should we clean up, three large buttons for Downloads, Desktop and Documents, a field for another folder, and links to check apps and performance.](docs/assets/ui-start.png)
+
+</details>
+
+*Both pictures are real pages of version 1.0.0 with made-up sample files.*
+
+## What is new in 1.0.0
+
+- **Browser UI** with one simple flow: scan, choose, confirm.
+- **English and Indonesian** in the browser, the terminal and the reports.
+- **Ready-made downloads** for macOS, Windows and Linux, see [Download](#download).
+- **Written in Rust** instead of Go. The commands stay the same, and sessions saved by
+  version 0.3.0 still open ([ADR 0010](docs/adr/0010-retire-go.md)).
+- **Ctrl+C** stops a scan cleanly.
+
+Details are in the [release notes](https://github.com/RaditteAnggoro/agent-doctor-for-your-devices/releases/tag/v1.0.0).
+
+## How it works
+
 ![Illustrated Agent Doctor workflow: a friendly chat leads to a scoped scan, evidence review and an explicit user decision. All report values shown are synthetic.](docs/assets/review-tour.svg)
 
 *Illustrated chat and report preview, using synthetic data. This is a visual guide, not a
 screenshot. Agent Doctor runs in a terminal, in your browser or in an agent chat.*
 
-**Scans remain read-only toward device data.** Version 0.2 adds richer decision
-reports and a separate experimental action workflow. On eligible native macOS
+**Scans remain read-only toward device data.** Decision reports explain each finding, and
+moving files is a separate, experimental workflow. On eligible native macOS
 items, explicitly approved plans can move one file or one eligible app bundle to
 Trash. There is no permanent deletion, process termination or app-data purge.
 Reports and review state are written when you choose local storage/export; action
