@@ -120,7 +120,7 @@ fn home_html(
     )
 }
 
-fn running(shared: &Shared) -> bool {
+pub(crate) fn running(shared: &Shared) -> bool {
     job(shared).as_ref().is_some_and(|j| j.outcome.is_none())
 }
 
@@ -282,18 +282,23 @@ pub(crate) async fn status(
     }
 }
 
+/// Asks a running scan to end; what was read so far is saved.
+pub(crate) fn stop(shared: &Shared) {
+    if let Some(job) = job(shared).as_mut()
+        && job.outcome.is_none()
+    {
+        job.cancel.cancel();
+        job.cancelling = true;
+    }
+}
+
 /// `POST /scan/cancel`: stop the running scan; what was read so far is saved
 /// as a partial report.
 pub(crate) async fn cancel(State(shared): State<Arc<Shared>>, request: Request) -> Response {
     if let Err(refusal) = form::read(&shared, request, form::SMALL).await {
         return refusal;
     }
-    if let Some(job) = job(&shared).as_mut()
-        && job.outcome.is_none()
-    {
-        job.cancel.cancel();
-        job.cancelling = true;
-    }
+    stop(&shared);
     crate::settle(|| !running(&shared)).await;
     redirect("/scan/status")
 }

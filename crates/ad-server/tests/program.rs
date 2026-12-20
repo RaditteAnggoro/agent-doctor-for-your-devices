@@ -103,3 +103,21 @@ fn the_flag_needs_a_native_trash_and_opens_no_browser() {
         "{reply}"
     );
 }
+
+/// Ctrl+C and `kill` end an idle server cleanly, with a browser still connected.
+#[cfg(unix)]
+#[test]
+fn signals_end_the_server() {
+    for signal in ["-INT", "-TERM"] {
+        let mut program = run(&format!("signal{signal}"), &["--no-open"]);
+        let (_, link) = started(&mut program);
+        let host = link.split('/').next().unwrap_or_default();
+        let _open = TcpStream::connect(host).unwrap_or_else(|e| panic!("{e}"));
+        let sent = Command::new("kill")
+            .args([signal, &program.0.id().to_string()])
+            .status();
+        assert!(sent.is_ok_and(|s| s.success()));
+        let status = program.0.wait().unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(status.code(), Some(0), "{signal}");
+    }
+}

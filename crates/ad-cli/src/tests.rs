@@ -59,6 +59,7 @@ fn run_on(terminal: bool, input: &str, args: &[&str]) -> (u8, String, String) {
             err: &mut err,
             terminal,
             lang: Lang::En,
+            interrupt: ad_platform::Interrupt::default(),
         },
     );
     let text = |bytes| String::from_utf8(bytes).unwrap_or_else(|e| panic!("{e}"));

@@ -3,9 +3,8 @@
 //! Port of `internal/cli`: the same commands, flags, messages and exit codes as
 //! the Go CLI (`docs/REPORTING.md`). Scans only read. `plan` saves a private plan
 //! and changes no target; `apply` moves the one item of an approved plan to the
-//! native Trash; `action-status` reads its journal. Ctrl+C ends the process at
-//! once, so unlike Go an interrupted scan prints no partial report and an
-//! interrupted action leaves its lock files.
+//! native Trash; `action-status` reads its journal. Ctrl+C ends a scan with a
+//! partial report and an action before its move; a move that began is finished.
 
 mod flags;
 mod onboarding;
@@ -19,6 +18,7 @@ use ad_actions::Refusal;
 use ad_features::run::{self, PRODUCT, Request, VERSION};
 use ad_lang::Lang;
 use ad_model::{Report, ReviewState, Timestamp};
+use ad_platform::Interrupt;
 use ad_report::text;
 use ad_safety::{go_path_error, go_quote, no_symlink};
 use ad_scan::Cancel;
@@ -103,6 +103,7 @@ struct Io<'a> {
     terminal: bool,
     /// For Markdown and the guided scan; set from `--lang`.
     lang: Lang,
+    interrupt: Interrupt,
 }
 
 impl Io<'_> {
@@ -274,6 +275,7 @@ fn scan(flags: &mut Flags, io: &mut Io<'_>) -> Outcome {
     let Some(id) = run::new_scan_id() else {
         return fail(FAILED, "the operating system random source failed");
     };
+    let held = io.interrupt.hold_once().or_fail(FAILED)?;
     io.note(if flags.interactive {
         io.lang.pick(
             "Starting the check with those choices. The result appears when it is done.",
@@ -282,7 +284,7 @@ fn scan(flags: &mut Flags, io: &mut Io<'_>) -> Outcome {
     } else {
         "Scanning the selected execution environment in read-only mode; limits and exclusions apply."
     });
-    let cancel = Cancel::with_timeout(checked.timeout);
+    let cancel = Cancel::with_flag(io.interrupt.flag(), checked.timeout);
     let zone = ad_platform::zone_abbreviation();
     let report = run::scan(&cancel, &checked, env, zone, id);
     let out_of_time = cancel.is_done();
@@ -298,8 +300,11 @@ fn scan(flags: &mut Flags, io: &mut Io<'_>) -> Outcome {
             report.scan_id
         ));
     }
+    drop(held);
     io.report(&report, &flags.format, &single, flags.share_safe, FAILED)?;
-    Ok(if out_of_time {
+    Ok(if io.interrupt.asked() {
+        INTERRUPTED
+    } else if out_of_time {
         PARTIAL
     } else {
         coverage_code(&report)
@@ -366,8 +371,13 @@ fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -
             "experimental actions require --enable-actions; scans remain read-only",
         );
     }
+    let interrupt = io.interrupt.clone();
     let refused = |e: Refusal| {
         let code = match e {
+            // Always before a move, and before a plan is saved.
+            Refusal::Invalid(_) if interrupt.asked() => {
+                return Failure(INTERRUPTED, "interrupted; nothing was changed".into());
+            }
             Refusal::Invalid(_) => INVALID,
             Refusal::Storage(_) => FAILED,
             Refusal::Unsupported(_) => UNSUPPORTED,
@@ -390,15 +400,17 @@ fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -
         bundle_only: flags.bundle_only,
         max_read_bytes: flags.max_bytes,
     };
+    let held = io.interrupt.hold();
     let plan = ad_actions::prepare(
         store,
         &ad_platform::detect(),
         &flags.scan,
         &flags.finding,
         &options,
-        &Cancel::with_timeout(duration(flags.timeout)),
+        &Cancel::with_flag(io.interrupt.flag(), duration(flags.timeout)),
     )
     .map_err(refused)?;
+    drop(held);
     if flags.format == "json" {
         io.json(&plan)?;
         return Ok(SUCCESS);
@@ -449,14 +461,16 @@ fn apply(
     io: &mut Io<'_>,
     refused: impl Fn(Refusal) -> Failure,
 ) -> Outcome {
+    let held = io.interrupt.hold();
     let applied = ad_actions::apply(
         store,
         &ad_platform::detect(),
         &flags.plan,
         &flags.approve,
-        &Cancel::with_timeout(duration(flags.timeout)),
+        &Cancel::with_flag(io.interrupt.flag(), duration(flags.timeout)),
     )
     .map_err(refused)?;
+    drop(held);
     io.json(&applied.outcome)?;
     match (applied.replayed, applied.outcome.status.as_str()) {
         (true, "COMPLETED") => {
@@ -484,6 +498,7 @@ fn session(store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -> Outcome {
         }
         ["resume", id] => resume(store, id, flags, io),
         ["cancel", id] => {
+            let _held = io.interrupt.hold();
             store.cancel(id).or_fail(FAILED)?;
             io.say("Review session cancelled; report retained. No source items changed.")?;
             Ok(SUCCESS)
@@ -588,6 +603,7 @@ fn saved(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) ->
             };
             match command {
                 "review" => {
+                    let _held = io.interrupt.hold();
                     store
                         .review(&flags.scan, id, &flags.decision, &flags.note)
                         .or_fail(INVALID)?;
@@ -641,6 +657,13 @@ fn main() -> ExitCode {
         .skip(1)
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
+    let interrupt = match Interrupt::listen() {
+        Ok(interrupt) => interrupt,
+        Err(e) => {
+            eprintln!("cannot handle Ctrl+C: {e}");
+            return ExitCode::from(FAILED);
+        }
+    };
     let stdout = io::stdout();
     let terminal = stdout.is_terminal();
     let code = run_cli(
@@ -651,6 +674,7 @@ fn main() -> ExitCode {
             err: &mut io::stderr(),
             terminal,
             lang: Lang::En,
+            interrupt,
         },
     );
     ExitCode::from(code)

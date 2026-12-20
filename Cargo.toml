@@ -34,6 +34,9 @@ getrandom = "0.4.4"
 # Effective user ID for the scan ownership rule and disk capacity (Unix; already
 # used by cap-std).
 rustix = { version = "1.1.6", features = ["fs", "process"] }
+# Ctrl+C, SIGTERM and a closed terminal as a flag, so that an interrupted action
+# still releases its lock files; its API needs no `unsafe` here (ADR 0007).
+signal-hook = { version = "0.4.6", default-features = false }
 # SHA-256 for exact-duplicate grouping, as Go's crypto/sha256 (RustCrypto).
 sha2 = { version = "0.11.3", default-features = false }
 

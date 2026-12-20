@@ -100,8 +100,8 @@ The action store serializes applies and holds the source scan's lock through fin
 dispatch. A concurrent `session cancel` returns busy; Ctrl+C interrupts the actual
 apply process. After native dispatch, interruption may leave an UNKNOWN outcome.
 Crash-created locks require checking that no writer is active before manual recovery.
-In the Rust CLI, Ctrl+C also leaves locks behind (up to two, reported one at a time); the
-error names each file and says when it may be deleted.
+In the Rust CLI, Ctrl+C before the move changes nothing and releases the locks (exit code
+130). A move that began is finished first, so wait for its result.
 
 Restore the exact item manually from the recorded Trash location to its original
 path, and keep Trash intact until satisfied. No space recovery is promised while

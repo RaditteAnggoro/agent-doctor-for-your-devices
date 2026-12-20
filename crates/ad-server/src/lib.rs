@@ -33,13 +33,15 @@ mod scan;
 
 use std::collections::HashSet;
 use std::fmt;
-use std::io;
+use std::io::{self, Write as _};
 use std::net::{IpAddr, SocketAddr, TcpListener};
+use std::pin::pin;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
 use ad_lang::Lang;
 use ad_model::Timestamp;
+use ad_platform::{Hold, Interrupt};
 use ad_session::{SessionError, SessionStore, valid_id};
 use ad_web::{Choices, Note, Offer};
 use axum::body::Body;
@@ -235,15 +237,70 @@ impl Ui {
 
     /// Serves until the process ends. Blocks the calling thread.
     pub fn serve(self) -> io::Result<()> {
+        self.serve_until(&Interrupt::default())
+    }
+
+    /// Serves until `interrupt` is asked to end. Then no request is answered any
+    /// more, a scan stops, and a file that is being moved is finished.
+    pub fn serve_until(self, interrupt: &Interrupt) -> io::Result<()> {
+        let held = interrupt.hold();
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()?;
-        let app = router(self.shared);
+        let app = router(Arc::clone(&self.shared));
         runtime.block_on(async move {
             let listener = tokio::net::TcpListener::from_std(self.listener)?;
-            axum::serve(listener, app).await
-        })
+            let mut server = pin!(axum::serve(listener, app).into_future());
+            while !interrupt.asked() {
+                if let Ok(end) = tokio::time::timeout(LOOK, &mut server).await {
+                    return end;
+                }
+            }
+            Ok(())
+        })?;
+        // Handlers run only inside `block_on`, so nothing new can start now.
+        finish(&self.shared, held);
+        Ok(())
     }
+}
+
+/// How often the server looks for Ctrl+C.
+const LOOK: Duration = Duration::from_millis(200);
+
+/// Stops the workers and waits for them, but not for ever: the native move has a
+/// limit of 30 seconds, and a scan changes nothing.
+fn finish(shared: &Shared, held: Hold) {
+    let started = Instant::now();
+    let mut held = Some(held);
+    scan::stop(shared);
+    let moving = shared.actions.as_ref().is_some_and(clean::Actions::stop);
+    if moving {
+        tell("Stopping. A file that is being moved to the Trash is finished first.");
+    }
+    loop {
+        let limit = if shared.actions.as_ref().is_some_and(clean::Actions::busy) {
+            Duration::from_secs(45)
+        } else if scan::running(shared) {
+            // From here a second Ctrl+C ends the process at once.
+            held = None;
+            Duration::from_secs(5)
+        } else {
+            break;
+        };
+        if started.elapsed() >= limit {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    drop(held);
+    if let Some(actions) = shared.actions.as_ref().filter(|_| moving) {
+        tell(&actions.last_words());
+    }
+}
+
+/// The terminal may be closed already, and that must not stop anything.
+fn tell(line: &str) {
+    let _ = writeln!(io::stderr(), "{line}");
 }
 
 fn router(shared: Arc<Shared>) -> Router {

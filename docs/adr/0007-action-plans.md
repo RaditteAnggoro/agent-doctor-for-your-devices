@@ -53,13 +53,31 @@ anything unclear is `UNKNOWN`, never retried.
 | The native call may take 30 s and is not cancelled once started | Go stops it after 4 s, which only makes the result unknown. |
 | A junk plan says when the file is also in a duplicate group | It could be the last copy. |
 
-### Known gap: Ctrl+C
+### Ctrl+C
 
-Go turns Ctrl+C into a cancellation and releases its locks. Rust ends at once, so an
-interrupted `plan` or `apply` can leave `.lock-*` files behind, and later actions are refused. This
-fails safe: the journal and the marker still prevent a second attempt. The error names
-the file and says when it may be deleted. Handling the signal needs a new dependency,
-because `unsafe` code is forbidden.
+Until 2026-12-20 Ctrl+C ended the Rust programs at once, which could leave `.lock-*` files
+that refused every later action. Now it sets a flag, as in Go, and locks are released. The
+same holds for `SIGTERM` and, when the output is a terminal, for closing that terminal.
+
+- **`plan` and `apply`:** before the move the command stops with exit code 130 and changes
+  nothing. A move that began is finished and journaled, also when Ctrl+C is pressed again.
+- **Scans:** the report covers what was read, is saved with `--store`, and the exit code is
+  130. A second Ctrl+C ends the process at once.
+- **Questions and waiting for input:** the process ends at once, as before.
+- **The UI:** no new request is taken, a scan stops, and the file that is being moved is
+  finished. The terminal then says how many files moved.
+- **Child programs** run in a process group of their own. Ctrl+C goes to every program in
+  the terminal's group, so it would otherwise end `osascript` during the move and leave the
+  result unknown.
+
+`SIGKILL`, a crash or a power cut can still leave lock files. That fails safe: the journal
+and the marker prevent a second attempt, and the error names the file and says when it may
+be deleted.
+
+This needs `signal-hook` 0.4.6 and its `signal-hook-registry` 1.4.9 (MIT or Apache-2.0),
+downloaded with the user's permission. `unsafe` code stays forbidden in this workspace, and
+the standard library has no signal handling. `ctrlc` would add more crates. The rest of
+what they need, `libc` and `errno`, was already there.
 
 ## Verification (2026-12-20, macOS arm64)
 

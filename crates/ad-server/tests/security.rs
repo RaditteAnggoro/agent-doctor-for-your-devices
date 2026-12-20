@@ -8,10 +8,12 @@ use std::net::{SocketAddr, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::thread::JoinHandle;
 use std::time::{Duration, SystemTime};
 
 use ad_actions::{Applied, Backend, Options, Refusal};
 use ad_model::{ActionOutcome, Environment, Fingerprint, Plan, Timestamp};
+use ad_platform::Interrupt;
 use ad_scan::Cancel;
 use ad_server::{Apply, Prepare, ServerError, bind, bind_or_any};
 use ad_session::SessionStore;
@@ -64,6 +66,9 @@ struct Running {
     token: String,
     _temp: Temp,
     dir: PathBuf,
+    /// What Ctrl+C sets, and the thread that ends after it.
+    interrupt: Interrupt,
+    serving: JoinHandle<std::io::Result<()>>,
 }
 
 fn start() -> Running {
@@ -93,12 +98,16 @@ fn start_custom(actions: Option<(Prepare, Apply)>) -> Running {
         .unwrap_or_default()
         .to_owned();
     assert_eq!(ui.launch_url(), format!("http://{addr}/auth?t={token}"));
-    std::thread::spawn(move || ui.serve());
+    let interrupt = Interrupt::default();
+    let stop = interrupt.clone();
+    let serving = std::thread::spawn(move || ui.serve_until(&stop));
     Running {
         addr,
         token,
         _temp: temp,
         dir,
+        interrupt,
+        serving,
     }
 }
 
@@ -1133,6 +1142,43 @@ fn stop_and_double_clicks_work_during_a_move() {
     let page = c.settled();
     assert!(page.contains("Tidak disentuh: 3 file"), "{page}");
     assert_eq!(c.calls(), 1);
+}
+
+/// Names of files in the session folder that start with `prefix`.
+fn saved(dir: &Path, prefix: &str) -> usize {
+    let names = list(dir).into_iter().map(|(name, _)| name);
+    names.filter(|name| name.starts_with(prefix)).count()
+}
+
+#[test]
+fn ctrl_c_finishes_the_file_that_is_moving_and_releases_the_locks() {
+    let c = Cleaning::new();
+    c.mode("hold");
+    assert_eq!(c.go(&approval(&c.choose("what=all"))).status, 303);
+    assert!(until(|| c.calls() == 1));
+    assert_eq!(saved(&c.server.dir, ".lock-"), 2);
+    c.server.interrupt.flag().store(true, Ordering::SeqCst);
+    // It waits for the file, and takes no new request meanwhile.
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(!c.server.serving.is_finished());
+    assert!(TcpStream::connect(c.server.addr).is_err());
+    c.release();
+    assert!(until(|| c.server.serving.is_finished()));
+    assert_eq!((c.calls(), c.left().len()), (1, FILES.len() - 1));
+    assert_eq!(saved(&c.server.dir, ".lock-"), 0);
+    // The journal knows the result, so nothing is left to check by hand.
+    let store = SessionStore::new(&c.server.dir);
+    assert!(ad_actions::unsettled(&store).is_empty());
+    assert_eq!(store.outcomes().map(|o| o.len()).unwrap_or_default(), 1);
+}
+
+#[test]
+fn ctrl_c_ends_a_check_before_any_move() {
+    let c = Cleaning::with(prepare_slowly, with_fake_trash, &[]);
+    assert_eq!(c.refused("what=all"), "/clean");
+    c.server.interrupt.flag().store(true, Ordering::SeqCst);
+    assert!(until(|| c.server.serving.is_finished()));
+    assert_eq!((c.calls(), saved(&c.server.dir, ".lock-")), (0, 0));
 }
 
 #[test]

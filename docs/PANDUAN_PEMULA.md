@@ -130,8 +130,8 @@ yang berubah sejak dipindai, dilindungi, atau bagian dari sebuah proyek tidak di
 alasannya ditampilkan. Kalau ada hasil yang **belum pasti**, cek dulu folder asalnya dan
 Trash sebelum mencoba lagi.
 
-Kalau muncul pesan bahwa ada file `.lock-…`, biasanya aplikasinya pernah ditutup saat masih
-menghapus. Pastikan tidak ada Agent Doctor lain yang berjalan, hapus file yang disebut di
+Kalau muncul pesan bahwa ada file `.lock-…`, biasanya aplikasinya pernah mati mendadak saat
+menghapus, misalnya karena komputer mati atau dihentikan paksa. Pastikan tidak ada Agent Doctor lain yang berjalan, hapus file yang disebut di
 pesan itu, lalu coba lagi.
 
 **Aplikasi dan performa:** klik **Aplikasi besar dan jarang dipakai** atau **Kenapa
@@ -141,7 +141,8 @@ Rincian teknis ada di **Laporan lengkap** di bawah halaman hasil. Mencatat keput
 `keep` atau `review-later` sekarang lewat CLI: `agent-doctor review`.
 
 Terminal akan tampak diam selama server berjalan. Itu normal. Tekan Ctrl+C
-kalau sudah selesai. Server hanya mendengarkan di `127.0.0.1`. Pindaian hanya
+kalau sudah selesai. Kalau saat itu ada file yang sedang dipindah ke Trash, file itu
+diselesaikan dulu, jadi tunggu sebentar. Server hanya mendengarkan di `127.0.0.1`. Pindaian hanya
 membaca folder yang kamu pilih. Tanpa `--enable-actions`, UI tidak memindahkan atau
 mengubah apa pun.
 

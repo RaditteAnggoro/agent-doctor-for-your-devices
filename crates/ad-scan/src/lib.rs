@@ -40,6 +40,14 @@ impl Cancel {
         }
     }
 
+    /// Done after `budget`, when cancelled, or when `flag` is set elsewhere.
+    pub fn with_flag(flag: Arc<AtomicBool>, budget: Duration) -> Self {
+        Self {
+            flag,
+            ..Self::with_timeout(budget)
+        }
+    }
+
     /// A budget within this one, like Go's `context.WithTimeout(ctx, budget)`:
     /// done when the parent is, or after `budget` if that comes first.
     #[must_use]

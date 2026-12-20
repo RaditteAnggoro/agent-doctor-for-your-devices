@@ -308,7 +308,7 @@ Limits:
 - App bundles are applied from the CLI only.
 - There is no list of earlier plans; the result stays at the plan's address, and in
   `action-status`.
-- Stopping the server with Ctrl+C during a move can leave lock files, as in the CLI
+- Ctrl+C during a move first finishes that file, then stops the server
   ([ADR 0007](0007-action-plans.md)).
 
 ## Not decided here

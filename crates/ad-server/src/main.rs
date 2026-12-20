@@ -27,6 +27,10 @@ in the page and saves its report as a private session. Without
 ";
 
 fn main() -> ExitCode {
+    let interrupt = match ad_platform::Interrupt::listen() {
+        Ok(interrupt) => interrupt,
+        Err(e) => return fail(&format!("cannot handle Ctrl+C: {e}")),
+    };
     let mut data_dir: Option<PathBuf> = None;
     let mut port: Option<u16> = None;
     let mut open = true;
@@ -102,7 +106,7 @@ fn main() -> ExitCode {
     println!("  {}", ui.launch_url());
     println!("After signing in, {home} keeps working in that browser until you stop the server.");
     println!("Press Ctrl+C to stop.");
-    match ui.serve() {
+    match ui.serve_until(&interrupt) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => fail(&e.to_string()),
     }

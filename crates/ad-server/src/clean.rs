@@ -9,6 +9,7 @@
 //! an unclear result nothing more is tried, and that file is not offered again from
 //! the same scan.
 
+use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
@@ -111,6 +112,44 @@ impl Actions {
     /// Whether files are being checked or moved now.
     pub(crate) fn busy(&self) -> bool {
         self.batch().as_ref().is_some_and(|b| b.phase.busy())
+    }
+
+    /// Asks the work to end before the next file. Whether it was moving files.
+    pub(crate) fn stop(&self) -> bool {
+        let slot = self.batch();
+        let Some(batch) = slot.as_ref().filter(|b| b.phase.busy()) else {
+            return false;
+        };
+        batch.stop.cancel();
+        matches!(batch.phase, Phase::Moving { .. })
+    }
+
+    /// What became of the files, for the terminal when the server ends.
+    pub(crate) fn last_words(&self) -> String {
+        match self.batch().as_ref().map(|b| &b.phase) {
+            Some(Phase::Done {
+                moved,
+                skipped,
+                unclear,
+                untried,
+                ..
+            }) => {
+                let mut out = format!(
+                    "Moved to the Trash: {}. Not touched: {}.",
+                    moved.len(),
+                    skipped.len() + untried
+                );
+                if let Some(file) = unclear {
+                    let _ = write!(
+                        out,
+                        " Not certain, so look in its folder and in the Trash: {:?}",
+                        file.path
+                    );
+                }
+                out
+            }
+            _ => "The move did not end in time. Look in the folder and in the Trash.".into(),
+        }
     }
 
     fn set(&self, phase: Phase) {
@@ -584,9 +623,7 @@ pub(crate) async fn stop(State(shared): State<Arc<Shared>>, request: Request) ->
         return refusal;
     }
     if let Some(actions) = &shared.actions {
-        if let Some(batch) = actions.batch().as_ref().filter(|b| b.phase.busy()) {
-            batch.stop.cancel();
-        }
+        actions.stop();
         crate::settle(|| !actions.busy()).await;
     }
     redirect("/clean")

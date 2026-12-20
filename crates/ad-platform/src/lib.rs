@@ -5,12 +5,16 @@
 //! UI stage U1 ported the probe helpers and environment detection
 //! (`internal/core/discovery`); Phase 4 adds cancellation and disk capacity.
 
+mod interrupt;
+
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use ad_model::{Environment, List};
+
+pub use interrupt::{Hold, Interrupt};
 
 /// Go's `MaxProbeBytes`.
 pub const MAX_PROBE_BYTES: u64 = 4 << 20;
@@ -74,7 +78,12 @@ pub fn run_for(
     if stop() {
         return Err(stopped());
     }
-    let mut child = Command::new(path)
+    let mut command = Command::new(path);
+    // In a group of its own, so Ctrl+C in the terminal reaches only this program,
+    // which then decides: a half-done move to the Trash must not be cut off.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let mut child = command
         .args(args)
         .env("LC_ALL", "C")
         .env("LANG", "C")
@@ -348,6 +357,22 @@ mod tests {
         let out = run_for("sh", &["-c", "sleep 5 & echo done"], limit, &|| false);
         assert!(out.is_err_and(|e| e.kind() == io::ErrorKind::TimedOut));
         assert!(start.elapsed() < Duration::from_secs(3));
+    }
+
+    /// Ctrl+C in a terminal goes to every program of one group.
+    #[cfg(unix)]
+    #[test]
+    fn programs_run_in_a_group_of_their_own() {
+        let out = run("ps", &["-axo", "ppid=,pid=,pgid="]).unwrap_or_else(|e| panic!("{e}"));
+        let out = String::from_utf8_lossy(&out).into_owned();
+        let own = std::process::id().to_string();
+        let mut children = out
+            .lines()
+            .map(|line| line.split_whitespace().collect::<Vec<_>>())
+            .filter(|row| row.first() == Some(&own.as_str()))
+            .peekable();
+        assert!(children.peek().is_some());
+        assert!(children.all(|row| row[1] == row[2]), "{out}");
     }
 
     fn facts(os: &str) -> Facts {

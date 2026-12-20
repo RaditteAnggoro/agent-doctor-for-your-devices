@@ -149,6 +149,7 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 ## Next action
 
 Phase 6. The user accepted the `AGENTS.md` wording for one UI confirmation that covers a
-displayed list of plans (2026-12-20, ADR 0009). The UI and Markdown reports are in two languages, English by default and
-Indonesian as an option (user request, 2026-12-20; ADR 0008). Open decisions for the user: a signal crate, so
-Ctrl+C releases the lock files, and the number of the first Rust release.
+displayed list of plans (2026-12-20, ADR 0009). The UI and Markdown reports are in two
+languages, English by default and Indonesian as an option (user request, 2026-12-20;
+ADR 0008). Ctrl+C releases the lock files (`signal-hook`, 2026-12-20, ADR 0007). Open
+decision for the user: the number of the first Rust release.
