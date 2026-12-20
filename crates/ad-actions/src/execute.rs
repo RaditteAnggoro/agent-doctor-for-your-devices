@@ -15,10 +15,10 @@ use ad_session::{SessionError, SessionStore};
 
 use crate::fingerprint::{identity_at, untouched};
 use crate::plan::{Options, build, validate};
-use crate::{Refusal, load, local, storage};
+use crate::{Refusal, journal, load, local, storage};
 
 /// What an action needs from the system; tests use a fake one.
-pub(crate) trait Backend {
+pub trait Backend {
     fn available(&self) -> Result<(), Refusal>;
     /// Executable paths of the visible processes, one per line.
     fn processes(&self, stop: &dyn Fn() -> bool) -> Result<String, String>;
@@ -34,7 +34,7 @@ pub struct Applied {
     pub replayed: bool,
 }
 
-pub(crate) fn apply_with(
+pub fn apply_with(
     backend: &dyn Backend,
     store: &SessionStore,
     env: &Environment,
@@ -54,18 +54,11 @@ pub(crate) fn apply_with(
         return invalid("approval or saved plan hash mismatch");
     }
     let _actions = store.lock_actions().map_err(storage)?;
-    match store.load_outcome::<ActionOutcome>(&plan.id) {
-        Ok(prior) => {
-            if prior.plan_id != plan.id || prior.approval_hash != plan.approval_hash {
-                return Err(storage("action journal does not match this plan"));
-            }
-            return Ok(Applied {
-                outcome: prior,
-                replayed: true,
-            });
-        }
-        Err(e) if e.is_not_found() => {}
-        Err(e) => return Err(storage(e)),
+    if let Some(outcome) = journal(store, &plan)? {
+        return Ok(Applied {
+            outcome,
+            replayed: true,
+        });
     }
     // Held until the result is saved, so the review cannot be closed meanwhile.
     let _scan = store.lock_scan(&plan.scan_id).map_err(storage)?;

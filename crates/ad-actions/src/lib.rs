@@ -7,7 +7,7 @@
 //! permanently, retries, or asks for more privileges. The CLI and
 //! `agent-doctor-ui` both go through these functions, so they cannot differ.
 //!
-//! Only the CLI calls [`apply`]; the UI cannot until stage U4 (ADR 0005, ADR 0007).
+//! See ADR 0005 (UI) and ADR 0007.
 
 mod execute;
 mod fingerprint;
@@ -23,6 +23,9 @@ use ad_scan::Cancel;
 use ad_session::SessionStore;
 
 pub use execute::Applied;
+/// For tests of callers: everything in [`apply`] except the real Trash.
+#[doc(hidden)]
+pub use execute::{Backend, apply_with};
 pub use plan::{MAX_READ_BYTES, Options, approval_hash, build, validate};
 
 /// Why an action was refused. The text is Go's; the kind decides the exit code
@@ -95,6 +98,26 @@ pub fn apply(
 /// The journal entry of an attempted plan. Reads only.
 pub fn status(store: &SessionStore, plan_id: &str) -> Result<ActionOutcome, Refusal> {
     store.load_outcome(plan_id).map_err(storage)
+}
+
+/// What is recorded about this plan: `None` if there is no entry, which is also so
+/// when an attempt could not record itself: see [`attempted`]. An entry
+/// that cannot be read, or belongs to another plan, is an error. Reads only.
+pub fn journal(store: &SessionStore, plan: &Plan) -> Result<Option<ActionOutcome>, Refusal> {
+    match store.load_outcome::<ActionOutcome>(&plan.id) {
+        Ok(prior) if prior.plan_id != plan.id || prior.approval_hash != plan.approval_hash => {
+            Err(storage("action journal does not match this plan"))
+        }
+        Ok(prior) => Ok(Some(prior)),
+        Err(e) if e.is_not_found() => Ok(None),
+        Err(e) => Err(storage(e)),
+    }
+}
+
+/// Whether carrying out this plan was ever started, journal or not. A marker that
+/// cannot be checked counts as started.
+pub fn attempted(store: &SessionStore, plan: &Plan) -> bool {
+    store.attempted(&plan.id).unwrap_or(true)
 }
 
 /// Builds and saves a plan for one finding of a saved scan, with Go's checks in

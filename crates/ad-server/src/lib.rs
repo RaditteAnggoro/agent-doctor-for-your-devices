@@ -14,17 +14,19 @@
 //!   (stage U2, ADR 0005), and only with this server's `Origin`, a same-origin
 //!   `Sec-Fetch-Site` when present, the cookie and the form token. A scan reads
 //!   the chosen folder and saves one new private session; a review writes that
-//!   session's review state. No endpoint can change, move or delete a file, app
-//!   or process.
-//! - **Plans are opt-in.** Only after [`Ui::enable_actions`] (`--enable-actions`)
-//!   can a form save an action plan (stage U3), with a single-use token of its
-//!   own; otherwise those routes do not exist. A plan is private metadata about
-//!   one exact file. Nothing here can apply it.
+//!   session's review state. Without `--enable-actions` no endpoint can change,
+//!   move or delete a file, app or process.
+//! - **Actions are opt-in.** Only after [`Ui::enable_actions`] (`--enable-actions`)
+//!   can a form save an action plan (stage U3) or carry out one saved plan (stage
+//!   U4); otherwise those routes do not exist. Each form has a single-use token of
+//!   its own. Approving needs a token bound to the plan's full hash, the typed
+//!   start of that hash and a tick, and can only move that one file to the Trash.
 //! - **Strict headers.** CSP refusing all scripts and allowing only this server's
 //!   own stylesheet; no CORS headers; no caching, framing, sniffing or referrer.
 //!
 //! All action rules live in `ad-actions`, shared with the CLI.
 
+mod approve;
 mod assets;
 mod browser;
 mod form;
@@ -49,6 +51,7 @@ use serde::Serialize;
 
 pub use assets::{ASSETS, Asset};
 pub use browser::{open_browser, opener};
+pub use plan::Apply;
 
 /// The port `agent-doctor-ui` tries first, so the address stays the same between runs.
 pub const DEFAULT_PORT: u16 = 7878;
@@ -66,6 +69,7 @@ fn post_allowed(path: &str) -> bool {
     match parts.as_slice() {
         ["", "s", id, "cancel"] => valid_id(id),
         ["", "s", id, "d", finding, "review" | "plan"] => valid_id(id) && valid_id(finding),
+        ["", "plans", id, "apply"] => valid_id(id),
         _ => false,
     }
 }
@@ -107,7 +111,7 @@ pub(crate) struct Shared {
     /// Detected once, on the first scan request.
     env: OnceLock<ad_model::Environment>,
     /// Present only with `--enable-actions`.
-    actions: Option<plan::Tokens>,
+    actions: Option<plan::Actions>,
     hosts: [String; 2],
     origins: [String; 2],
     launch_token: Mutex<Option<String>>,
@@ -206,12 +210,24 @@ fn from_listener(listener: TcpListener, store: SessionStore) -> Result<Ui, Serve
 }
 
 impl Ui {
-    /// Adds the plan form and pages. The caller checks that actions are supported.
+    /// Adds the plan and approval forms. The caller checks that actions are
+    /// supported.
     #[must_use]
-    pub fn enable_actions(mut self) -> Self {
+    pub fn enable_actions(self) -> Self {
+        self.enable_actions_with(ad_actions::apply)
+    }
+
+    /// For tests: the same routes with another way to reach the Trash.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn enable_actions_with(mut self, apply: Apply) -> Self {
         // The only other owner would be a running server, which consumes `self`.
         if let Some(shared) = Arc::get_mut(&mut self.shared) {
-            shared.actions = Some(plan::Tokens::default());
+            shared.actions = Some(plan::Actions {
+                plans: plan::Tokens::default(),
+                approvals: plan::Tokens::default(),
+                apply,
+            });
         }
         self
     }
@@ -243,7 +259,8 @@ fn router(shared: Arc<Shared>) -> Router {
     if shared.actions.is_some() {
         router = router
             .route("/s/{id}/d/{finding}/plan", post(plan::create))
-            .route("/plans/{id}", get(plan::show));
+            .route("/plans/{id}", get(approve::show))
+            .route("/plans/{id}/apply", post(approve::apply));
     }
     router
         .route("/", get(sessions_page))
@@ -506,7 +523,7 @@ async fn finding_page(
     let plan_token = shared
         .actions
         .as_ref()
-        .and_then(|tokens| tokens.issue(&id, &finding));
+        .and_then(|actions| actions.plans.issue(&id, &finding));
     let form = ad_web::ReviewForm {
         token: &shared.form_token,
         saved,

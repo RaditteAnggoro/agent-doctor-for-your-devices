@@ -4,18 +4,19 @@
 //! them and serves `static/app.css`. Report values are untrusted and always pass
 //! through [`html::esc`]. Pages show evidence, unknowns and recorded review
 //! choices. The only controls (ADR 0005) start or cancel a read-only scan (stage
-//! U1), record a review decision or close a session's review (stage U2), or save
-//! a plan for one exact file (stage U3, only with `--enable-actions`): plain
-//! `POST` forms carrying the server's form token. Nothing here can change, move
-//! or delete a file, app or process.
+//! U1), record a review decision or close a session's review (stage U2), or, only
+//! with `--enable-actions`, save a plan for one exact file (stage U3) and approve
+//! it (stage U4): plain `POST` forms carrying the server's form token.
 //! Display settings (CRT effect, light theme) are CSS-only checkboxes; motion
 //! effects stop under `prefers-reduced-motion`.
 
 mod html;
 
-use std::fmt::Write;
+use std::fmt::{self, Write};
 
-use ad_model::{Decision, FeatureResult, File, Finding, Fingerprint, Plan, Report, ReviewState};
+use ad_model::{
+    ActionOutcome, Decision, FeatureResult, File, Finding, Fingerprint, Plan, Report, ReviewState,
+};
 use html::{bytes, esc, known, url_part};
 
 /// One saved session in the list. Unreadable sessions carry `error`.
@@ -122,7 +123,7 @@ impl<'a> Filter<'a> {
 }
 
 /// The review form of a finding page; without it the page is read-only.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct ReviewForm<'a> {
     /// The server's form token.
     pub token: &'a str,
@@ -130,6 +131,15 @@ pub struct ReviewForm<'a> {
     pub saved: bool,
     /// Single-use token for the plan form; `None` without `--enable-actions`.
     pub plan_token: Option<&'a str>,
+}
+
+impl fmt::Debug for ReviewForm<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Never print the tokens.
+        f.debug_struct("ReviewForm")
+            .field("saved", &self.saved)
+            .finish_non_exhaustive()
+    }
 }
 
 struct Nav<'a> {
@@ -193,7 +203,7 @@ fn page(title: &str, crumbs: &str, nav: &Nav<'_>, body: &str) -> String {
 <div class="screen">
 <header class="bar">
 <a class="brand" href="/">AGENT&nbsp;DOCTOR</a>
-<span class="badge">HANYA BACA</span>
+<span class="badge">PINDAIAN HANYA BACA</span>
 <span class="crumbs">{crumbs}</span>
 <span class="switches"><label for="fx">CRT</label><label for="light">TERANG</label></span>
 </header>
@@ -261,7 +271,8 @@ pub fn sessions_page(rows: &[SessionRow]) -> String {
     )
 }
 
-const NOTICE: &str = r#"<p class="notice">Pindaian hanya membaca. Tampilan ini tidak menghapus, memindahkan, menghentikan, atau mengubah file, aplikasi, maupun proses.</p>"#;
+/// Shown on every page except the plan page, so it must hold with actions enabled.
+const NOTICE: &str = r#"<p class="notice">Pindaian hanya membaca. Dari halaman ini tidak ada file, aplikasi, atau proses yang dihapus, dipindahkan, dihentikan, atau diubah.</p>"#;
 
 fn decisions(report: &Report) -> impl Iterator<Item = &Decision> {
     report
@@ -876,7 +887,7 @@ fn plan_form(report: &Report, f: &Finding, token: &str, plan_token: &str) -> Str
 <label class="check"><input type="checkbox" name="backup" value="yes" required><span>Aku sudah cek cadangannya dan file ini memang tidak perlu disimpan.</span></label>
 <p><button class="btn" type="submit">Buat rencana</button></p>
 </form>
-<p class="notice">Membuat rencana hanya membaca file ini dan menyimpan catatan pribadi. Tidak ada file yang dipindahkan.</p></section>"#,
+<p class="notice">Membuat rencana hanya membaca file ini dan menyimpan catatan pribadi. Tidak ada file yang dipindahkan sebelum kamu menyetujui rencananya di halaman berikutnya.</p></section>"#,
         url_part(&report.scan_id),
         url_part(&f.id),
         esc(token),
@@ -896,16 +907,157 @@ fn fingerprint_rows(title: &str, f: &Fingerprint) -> String {
     )
 }
 
-/// `/plans/{id}`: everything the approval hash covers.
-pub fn plan_page(plan: &Plan, expired: bool) -> String {
-    let status = if expired {
-        r#"<span class="pill st-blocked">KEDALUWARSA</span> buat rencana baru kalau masih perlu"#
-            .to_owned()
+/// What can be said about a saved plan, and whether it can be approved here.
+pub enum PlanState<'a> {
+    /// Never attempted and still valid: show the approval form.
+    Ready {
+        /// The server's form token.
+        token: &'a str,
+        /// Single-use token bound to this plan and its hash.
+        approve_token: &'a str,
+    },
+    Expired,
+    /// An app bundle: the UI has no form for it.
+    CliOnly,
+    /// No journal entry, but an attempt may be under way or may have failed to
+    /// record itself.
+    Unsettled,
+    Attempted(&'a ActionOutcome),
+    /// The journal entry exists but cannot be used, with the reason.
+    Unreadable(&'a str),
+}
+
+impl fmt::Debug for PlanState<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Never print the tokens.
+        f.write_str(match self {
+            Self::Ready { .. } => "Ready",
+            Self::Expired => "Expired",
+            Self::CliOnly => "CliOnly",
+            Self::Unsettled => "Unsettled",
+            Self::Attempted(_) => "Attempted",
+            Self::Unreadable(_) => "Unreadable",
+        })
+    }
+}
+
+/// What the user types to approve a plan: the start of its hash.
+pub fn approval_code(plan: &Plan) -> &str {
+    plan.approval_hash.get(..8).unwrap_or_default()
+}
+
+fn approval_form(plan: &Plan, token: &str, approve_token: &str) -> String {
+    format!(
+        r#"<section class="panel" id="setujui"><h2>Setujui rencana ini</h2>
+<form class="form" method="post" action="/plans/{}/apply">
+<input type="hidden" name="token" value="{}">
+<input type="hidden" name="approve_token" value="{}">
+<p>File yang dipindah: <code>{}</code></p>
+<label class="check"><input type="checkbox" name="backup" value="yes" required><span>Aku sudah baca rencana ini dan sudah cek cadangannya.</span></label>
+<label for="code">Ketik 8 karakter pertama hash rencana: <code>{}</code></label>
+<input type="text" id="code" name="code" required maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false">
+<p><button class="btn" type="submit">Pindahkan ke Trash</button></p>
+</form>
+<p class="notice">Filenya diperiksa sekali lagi sebelum dipindah. Satu rencana hanya bisa dijalankan sekali, dan tidak ada yang dihapus permanen.</p></section>"#,
+        url_part(&plan.id),
+        esc(token),
+        esc(approve_token),
+        esc(&plan.target.path),
+        esc(approval_code(plan)),
+    )
+}
+
+const INSPECT: &str =
+    "Periksa lokasi asal dan Trash dulu. Jangan diulang sebelum jelas filenya ada di mana.";
+
+/// The journal entry in plain words, then as recorded.
+fn outcome_panel(o: &ActionOutcome) -> String {
+    let (class, label, meaning) = match o.status.as_str() {
+        "COMPLETED" => (
+            "st-review",
+            "SELESAI",
+            "Sudah dipindahkan ke Trash. Untuk memulihkan, pindahkan lagi dari Trash ke lokasi asal. Jangan kosongkan Trash sebelum kamu yakin.".to_owned(),
+        ),
+        "NOT_DISPATCHED" => (
+            "st-blocked",
+            "TIDAK DIJALANKAN",
+            "Tidak ada file yang dipindahkan. Buat rencana baru kalau masih perlu.".to_owned(),
+        ),
+        "STARTED" => (
+            "st-observe",
+            "HASIL BELUM TERCATAT",
+            format!("Pemindahan sudah dimulai, tapi hasilnya belum tercatat. Kalau baru saja dimulai, muat ulang halaman ini. Kalau tetap begini: {INSPECT}"),
+        ),
+        _ => (
+            "st-observe",
+            "HASIL TIDAK PASTI",
+            format!("Pemindahan sudah dicoba, tapi hasilnya tidak bisa dipastikan. {INSPECT}"),
+        ),
+    };
+    let finished = if o.status == "STARTED" {
+        "belum tercatat".to_owned()
     } else {
-        format!(
-            r#"<span class="pill st-review">BERLAKU</span> sampai {}"#,
+        esc(&o.finished.to_rfc3339_utc())
+    };
+    // The recorded counts start at zero, which says nothing about an unclear result.
+    let settled = matches!(o.status.as_str(), "COMPLETED" | "NOT_DISPATCHED");
+    let moved = |count: i64| known(settled.then_some(count));
+    let location = if o.trash_location.is_empty() {
+        "tidak tercatat".to_owned()
+    } else {
+        format!("<code>{}</code>", esc(&o.trash_location))
+    };
+    format!(
+        r#"<section class="panel" id="hasil" role="status"><h2>Hasil</h2><p><span class="pill {class}">{label}</span></p><p>{meaning}</p>
+<dl><dt>Lokasi asal</dt><dd><code>{}</code></dd><dt>Lokasi di Trash</dt><dd>{location}</dd><dt>Status jurnal</dt><dd>{}</dd><dt>Dimulai</dt><dd>{}</dd><dt>Selesai</dt><dd>{finished}</dd><dt>File dipindahkan</dt><dd>{}</dd><dt>Aplikasi dipindahkan</dt><dd>{}</dd><dt>Dihapus permanen</dt><dd>{}</dd><dt>Catatan</dt><dd>{}</dd></dl></section>"#,
+        esc(&o.target),
+        esc(&o.status),
+        esc(&o.started.to_rfc3339_utc()),
+        moved(o.files_trashed),
+        moved(o.app_bundles_trashed),
+        o.permanent_deletions,
+        esc(&o.message),
+    )
+}
+
+/// `/plans/{id}`: everything the approval hash covers, and the result once the
+/// plan was attempted. `problem` says why the last request did nothing more.
+pub fn plan_page(plan: &Plan, state: &PlanState<'_>, problem: Option<&str>) -> String {
+    const UNTOUCHED: &str = r#"<p class="ok" role="status">Belum ada file yang dipindahkan.</p>"#;
+    let status = match state {
+        PlanState::Ready { .. } | PlanState::CliOnly => format!(
+            r#"{UNTOUCHED}<p><span class="pill st-review">BERLAKU</span> sampai {}</p>"#,
             esc(&plan.expires.to_rfc3339_utc())
+        ),
+        PlanState::Expired => format!(
+            r#"{UNTOUCHED}<p><span class="pill st-blocked">KEDALUWARSA</span> buat rencana baru kalau masih perlu</p>"#
+        ),
+        PlanState::Unsettled => format!(
+            r#"<p>Belum ada hasil yang tercatat. Kalau kamu baru saja menyetujuinya, <a href="/plans/{}">muat ulang halaman ini</a> sebentar lagi. Kalau tetap begini: {INSPECT}</p>"#,
+            url_part(&plan.id)
+        ),
+        PlanState::Attempted(outcome) => outcome_panel(outcome),
+        PlanState::Unreadable(why) => format!(
+            r#"<section class="panel alert" role="alert"><p>Jurnal rencana ini tidak bisa dibaca, jadi hasilnya tidak diketahui. Periksa lokasi asal dan Trash, dan jangan diulang. {}</p></section>"#,
+            esc(why)
+        ),
+    };
+    let problem = problem.map_or_else(String::new, |why| {
+        format!(
+            r#"<section class="panel alert" role="alert"><p>{}</p></section>"#,
+            esc(why)
         )
+    });
+    let last = match state {
+        PlanState::Ready {
+            token,
+            approve_token,
+        } => approval_form(plan, token, approve_token),
+        PlanState::CliOnly => {
+            r#"<p class="notice">Rencana untuk aplikasi hanya bisa dijalankan lewat CLI.</p>"#
+                .to_owned()
+        }
+        _ => String::new(),
     };
     let action = match plan.action.as_str() {
         "TRASH_FILE" => "Pindahkan satu file ke Trash".to_owned(),
@@ -919,10 +1071,9 @@ pub fn plan_page(plan: &Plan, expired: bool) -> String {
     );
     let mut body = format!(
         r#"<h1><span class="prompt">&gt;</span> RENCANA <span class="id">{}</span></h1>
-<p class="ok" role="status">Belum ada file yang dipindahkan.</p>
-<p>{status}</p>
+{problem}{status}
 <div class="cols">
-<section class="panel"><h2>Yang akan dilakukan</h2><p><b>{action}</b></p>{}"#,
+<section class="panel"><h2>Isi rencana</h2><p><b>{action}</b></p>{}"#,
         esc(&plan.id),
         fingerprint_rows("File yang dipindah", &plan.target),
     );
@@ -935,7 +1086,8 @@ pub fn plan_page(plan: &Plan, expired: bool) -> String {
 <section class="panel"><h2>Yang perlu kamu baca</h2><h3>Akibat</h3>{}<h3>Cara memulihkan</h3><p>{}</p>
 <h3>Asal</h3><dl><dt>Pindaian</dt><dd>{}</dd><dt>Temuan</dt><dd><a href="{back}">{}</a></dd><dt>Folder yang disetujui</dt><dd><code>{}</code></dd><dt>Dibuat</dt><dd>{}</dd><dt>Cadangan sudah dicek</dt><dd>{}</dd><dt>Batas baca</dt><dd>{}</dd></dl>
 <h3>Hash rencana</h3><p><code class="digest">{}</code></p><p class="dim">Hash ini mewakili seluruh isi rencana. Kalau satu bagian saja berubah, hash-nya tidak cocok lagi.</p></section></div>
-<p class="notice">Halaman ini baru bisa membuat rencana, belum bisa menjalankannya. Rencana yang tidak dipakai akan kedaluwarsa sendiri. <a href="{back}">Kembali ke temuan</a></p>"#,
+{last}
+<p><a href="{back}">Kembali ke temuan</a></p>"#,
         bullets(&plan.consequences),
         esc(&plan.recovery),
         esc(&plan.scan_id),

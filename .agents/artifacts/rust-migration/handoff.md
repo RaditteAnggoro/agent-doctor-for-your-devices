@@ -121,7 +121,7 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 - UI: persist theme/CRT choice (preference cookie); optional bundled OFL fonts
   only with the user's consent to download them.
 
-- UI track U1–U4 is planned in `plan.md`; ADR 0005 is Accepted. U0–U3 are done.
+- UI track U1–U4 is planned in `plan.md`; ADR 0005 is Accepted. U0–U4 are done.
   - **U0 done:** port 7878 with fallback; the browser opens automatically, and
     `--no-open` turns that off.
   - **U1 done (2026-12-19):**
@@ -144,6 +144,6 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 
 ## Next action
 
-UI stage U4: approve and carry out one plan in `agent-doctor-ui` (ADR 0005), with an
-independent review before it is opened. Open decision for the user: a signal crate, so
-Ctrl+C releases the lock files. After U4: Phase 6.
+UI and Markdown reports in two languages, English by default and Indonesian as an option
+(user request, 2026-12-20). Then Phase 6. Open decisions for the user: a signal crate, so
+Ctrl+C releases the lock files, and the number of the first Rust release.

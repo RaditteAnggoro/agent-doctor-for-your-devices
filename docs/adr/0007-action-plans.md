@@ -3,8 +3,9 @@
 - Status: Accepted (2026-12-20), Phase 5. `apply` opened in the CLI by the user the same day.
 - Context: [ADR 0001](0001-rust-migration.md) left actions for last.
   [ADR 0005](0005-ui-scan-and-actions.md) splits them in the UI into a plan (U3) and
-  the move to Trash (U4). This record covers both halves in `ad-actions`. Only
-  `agent-doctor-rs apply` can move an item; no page can.
+  the move to Trash (U4). This record covers both halves in `ad-actions`. An item
+  can be moved by `agent-doctor-rs apply` and, since stage U4, by approving a file plan
+  in `agent-doctor-ui --enable-actions`.
 
 ## Decisions
 

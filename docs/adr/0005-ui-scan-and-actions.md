@@ -1,8 +1,8 @@
 # ADR 0005: Scan, review and Trash actions from the UI
 
 - Status: **Accepted** (proposed 2026-12-19; the `AGENTS.md` change below was
-  accepted by the user on 2026-12-20). Stages U1 (scan) and U2 (review) are
-  implemented, see *U1 evidence* and *U2 evidence* below. Stages U1–U4 are in the
+  accepted by the user on 2026-12-20). Stages U1 (scan), U2 (review), U3 (plans) and
+  U4 (Trash) are implemented; the evidence for each is below. They are in the
   [migration plan](../../.agents/artifacts/rust-migration/plan.md#ui-track-stages-u1u4).
 - Context: [ADR 0003](0003-read-only-ui.md) made `agent-doctor-ui` a read-only
   viewer. The user wants to use the UI as the main way to work: choose a folder,
@@ -262,6 +262,51 @@ Limits:
 - App uninstall plans are only in the CLI.
 - Not every CLI refusal is repeated through the UI. Both call the same function, and
   the CLI cases are compared with Go.
+
+## U4 evidence (2026-12-20)
+
+What shipped, only with `--enable-actions`:
+
+- `POST /plans/{id}/apply`. It needs the four `POST` checks, a single-use token bound
+  to the plan ID and its full hash, the tick, and the first 8 hash characters typed in.
+  The server then calls `ad_actions::apply` with the full hash, like the CLI.
+- `GET /plans/{id}` shows the approval form while the plan is valid and was never
+  attempted. Afterwards it shows the journal entry: both locations, times, counts and
+  what to do when the result is `STARTED` or `UNKNOWN`. There is no retry button.
+- A refused request says only that *this request* moved no file, because another tab may
+  have carried the plan out. The page says that no file moved yet only when there is
+  neither a journal entry nor an attempt marker. The moved counts are shown as unknown
+  unless the result is `COMPLETED` or `NOT_DISPATCHED`.
+- The move runs to its end and is journaled even if the browser is closed.
+
+Checks (`security.rs`, with a fake Trash behind the real action code):
+
+- each `POST` check, foreign, reused and missing tokens, wrong or partial codes, and a
+  missing tick move nothing;
+- a replaced, edited or expired plan, a changed target or kept copy, and a closed review
+  are refused;
+- a failed native call, a move whose helper did not answer, a crash, a result that cannot
+  be recorded, and a lost or unreadable journal are shown as unclear and offer no form;
+- two forms sent together, and a closed browser, still give one native call; a wrong code
+  sent during or after the move does not claim that nothing moved.
+
+`program.rs` runs the built program: plan pages exist only with `--enable-actions`, and
+that flag opens no browser.
+
+An independent review before opening found no way to move a file without full approval or
+to carry out a plan twice. It did find pages that could deny a move that had happened
+(a wrong code from a second tab, counts of 0 for an unclear result, a lost journal); those
+are fixed and tested as listed above. One manual run on macOS used a synthetic file in a
+real browser and the real Trash: plan, approval, result page and the back button worked,
+and the file was then restored by hand.
+
+Limits:
+
+- App bundles are applied from the CLI only.
+- There is no list of earlier plans; the result stays at the plan's address, and in
+  `action-status`.
+- Stopping the server with Ctrl+C during a move can leave lock files, as in the CLI
+  ([ADR 0007](0007-action-plans.md)).
 
 ## Not decided here
 

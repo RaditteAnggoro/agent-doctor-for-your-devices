@@ -130,12 +130,18 @@ Mencatat keputusan tidak menghapus atau memindahkan file apa pun.
 temuan Sampah atau Duplikat akan muncul bagian **Rencana pindah ke Trash**. Untuk
 duplikat, pilih salinan yang dipindah dan salinan yang tetap disimpan. Rencananya
 menampilkan file persisnya, akibatnya, dan cara memulihkannya, lalu kedaluwarsa dalam
-15 menit. **UI baru bisa membuat rencana; belum ada file yang dipindahkan.**
+15 menit. Sampai di sini belum ada file yang dipindahkan.
+
+Kalau isinya sudah benar, centang bahwa kamu sudah membacanya, ketik 8 karakter pertama
+hash yang tampil, lalu pilih **Pindahkan ke Trash**. Halaman yang sama lalu menampilkan
+hasilnya dan lokasi file di Trash. Untuk memulihkan, pindahkan lagi file itu dari Trash
+ke lokasi asalnya. Kalau hasilnya **tidak pasti**, periksa kedua lokasi dulu dan jangan
+diulang.
 
 Terminal akan tampak diam selama server berjalan. Itu normal. Tekan Ctrl+C
 kalau sudah selesai. Server hanya mendengarkan di `127.0.0.1`. Pindaian hanya
-membaca folder yang kamu pilih; UI tidak menghapus, memindahkan, atau mengubah
-apa pun. Memindahkan file ke Trash dari UI belum bisa (tahap U4).
+membaca folder yang kamu pilih. Tanpa `--enable-actions`, UI tidak memindahkan atau
+mengubah apa pun.
 
 ## Yang perlu kamu tahu
 

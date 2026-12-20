@@ -39,4 +39,12 @@ The Rust UI can save action plans only when started with `--enable-actions`
 ([ADR 0005](adr/0005-ui-scan-and-actions.md)). A page on another site cannot submit the
 form: it needs the cookie, the exact Origin, the form token and a single-use token for
 that finding. A local process running as the same user remains trusted, as with the
-CLI. No UI route can apply a plan; only the Rust CLI can, with the plan's exact hash.
+CLI. Moving a file also needs
+a single-use token bound to the plan's full hash and the typed start of that hash.
+
+Browsers do not tie a cookie to a port. While the UI is signed in, another server on
+`127.0.0.1` that you open in the same browser receives its cookie too. If another account
+on a shared computer runs that server, it could use the cookie to read your sessions and,
+with `--enable-actions`, approve a plan. On a shared computer, do not open other local
+addresses in that browser, and stop the UI when you are done; a new start uses a new
+cookie. A website on the internet cannot receive this cookie.

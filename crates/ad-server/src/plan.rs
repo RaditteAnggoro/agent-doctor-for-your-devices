@@ -1,51 +1,64 @@
 //! Plan routes (UI stage U3, ADR 0005), present only when the server was started
 //! with `--enable-actions`. A plan names one exact file of one finding and is
 //! saved as private metadata through `ad_actions::prepare`, the same code the
-//! CLI uses. The target is only read. No route here can apply a plan.
+//! CLI uses. The target is only read; `approve` carries a plan out.
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
-use ad_actions::{Options, Refusal};
-use ad_model::Report;
+use ad_actions::{Applied, Options, Refusal};
+use ad_model::{Environment, Report};
 use ad_scan::Cancel;
+use ad_session::SessionStore;
 use axum::extract::{Path, Request, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 
-use crate::{Shared, constant_time_eq, form, html, html_error, random_hex, redirect};
+use crate::{Shared, constant_time_eq, form, html_error, random_hex, redirect};
 
-/// The CLI's defaults for `plan`.
+/// The CLI's defaults for `plan` and `apply`.
 const MAX_READ_BYTES: i64 = 1 << 30;
-const TIMEOUT: Duration = Duration::from_secs(30);
+pub(crate) const TIMEOUT: Duration = Duration::from_secs(30);
 /// Forms that can be open at once; the oldest stops working first.
 const MAX_TOKENS: usize = 32;
 
-/// Single-use tokens, each for the plan form of one finding. They come on top of
+/// The signature of [`ad_actions::apply`].
+pub type Apply = fn(&SessionStore, &Environment, &str, &str, &Cancel) -> Result<Applied, Refusal>;
+
+/// What exists only with `--enable-actions`.
+pub(crate) struct Actions {
+    /// For plan forms, by scan and finding.
+    pub(crate) plans: Tokens,
+    /// For approval forms, by plan and its full hash.
+    pub(crate) approvals: Tokens,
+    pub(crate) apply: Apply,
+}
+
+/// Single-use tokens, each for one form about one subject. They come on top of
 /// the server's form token.
 #[derive(Default)]
 pub(crate) struct Tokens(Mutex<VecDeque<(String, String)>>);
 
-fn subject(scan: &str, finding: &str) -> String {
-    format!("{scan}/{finding}")
+fn subject(kind: &str, item: &str) -> String {
+    format!("{kind}/{item}")
 }
 
 impl Tokens {
     /// A fresh token for a form that is about to be shown.
-    pub(crate) fn issue(&self, scan: &str, finding: &str) -> Option<String> {
+    pub(crate) fn issue(&self, kind: &str, item: &str) -> Option<String> {
         let token = random_hex().ok()?;
         let mut open = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if open.len() >= MAX_TOKENS {
             open.pop_front();
         }
-        open.push_back((subject(scan, finding), token.clone()));
+        open.push_back((subject(kind, item), token.clone()));
         Some(token)
     }
 
-    /// Whether `token` was issued for this finding and not used yet; uses it up.
-    fn take(&self, scan: &str, finding: &str, token: &str) -> bool {
-        let wanted = subject(scan, finding);
+    /// Whether `token` was issued for this subject and not used yet; uses it up.
+    pub(crate) fn take(&self, kind: &str, item: &str, token: &str) -> bool {
+        let wanted = subject(kind, item);
         let mut open = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let found = open
             .iter()
@@ -105,7 +118,7 @@ pub(crate) async fn create(
     if !shared
         .actions
         .as_ref()
-        .is_some_and(|tokens| tokens.take(&id, &finding, token))
+        .is_some_and(|actions| actions.plans.take(&id, &finding, token))
     {
         return refused(
             StatusCode::FORBIDDEN,
@@ -150,20 +163,6 @@ pub(crate) async fn create(
             StatusCode::INTERNAL_SERVER_ERROR,
             "pembuatannya berhenti tiba-tiba",
         ),
-    }
-}
-
-/// `GET /plans/{id}`: the complete saved plan.
-pub(crate) async fn show(State(shared): State<Arc<Shared>>, Path(id): Path<String>) -> Response {
-    match ad_actions::load(&shared.store, &id) {
-        Ok(plan) => {
-            let expired = ad_actions::expired(&plan, SystemTime::now());
-            html(StatusCode::OK, ad_web::plan_page(&plan, expired))
-        }
-        Err(Refusal::Storage(_)) => {
-            html_error(StatusCode::NOT_FOUND, "plan not found or unreadable")
-        }
-        Err(e) => html_error(StatusCode::UNPROCESSABLE_ENTITY, &e.to_string()),
     }
 }
 

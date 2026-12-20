@@ -380,6 +380,16 @@ impl SessionStore {
         sync_dir(&dir)
     }
 
+    /// Whether [`SessionStore::claim_action`] was ever called for this plan.
+    pub fn attempted(&self, id: &str) -> Result<bool, SessionError> {
+        check_id(id)?;
+        match self.open()?.symlink_metadata(format!(".attempt-{id}")) {
+            Ok(_) => Ok(true),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e.into()),
+        }
+    }
+
     /// Lets one action at a time use this folder (Go `AcquireActionLock`).
     pub fn lock_actions(&self) -> Result<StoreLock, SessionError> {
         self.lock(&self.open()?, "action-execution")

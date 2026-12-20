@@ -469,9 +469,11 @@ fn action_plan_journal_and_locks() {
     assert!(matches!(store.cancel(scan), Err(SessionError::Busy(_))));
     drop(held);
 
+    assert_eq!(store.attempted(id).ok(), Some(false));
     store
         .claim_action(id, "hash")
         .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(store.attempted(id).ok(), Some(true));
     assert!(matches!(
         store.claim_action(id, "hash"),
         Err(SessionError::AlreadyAttempted)

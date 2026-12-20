@@ -1,9 +1,9 @@
 use ad_model::{Report, ReviewDecision, ReviewState, Timestamp};
 
 use super::{
-    Filter, QuickRoot, ReviewForm, ScanForm, ScanProgress, SessionRow, error_page, feature_page,
-    finding_page, plan_page, scan_failed_page, scan_page, scan_running_page, sessions_page,
-    summary_page,
+    Filter, PlanState, QuickRoot, ReviewForm, ScanForm, ScanProgress, SessionRow, error_page,
+    feature_page, finding_page, plan_page, scan_failed_page, scan_page, scan_running_page,
+    sessions_page, summary_page,
 };
 
 fn sample() -> Report {
@@ -384,7 +384,11 @@ fn plan_page_shows_everything_escaped() {
         recovery: "pulihkan".into(),
         approval_hash: "cd".repeat(32),
     };
-    let page = plan_page(&plan, false);
+    let ready = PlanState::Ready {
+        token: "t",
+        approve_token: "a\"k",
+    };
+    let page = plan_page(&plan, &ready, Some("<u>alasan</u>"));
     assert_inert(&page);
     for part in [
         "&lt;b&gt;x&lt;/b&gt;",
@@ -400,6 +404,68 @@ fn plan_page_shows_everything_escaped() {
     ] {
         assert!(page.contains(part), "{part}");
     }
-    assert!(!page.contains("<form") && !page.contains('\u{202e}'));
-    assert!(plan_page(&plan, true).contains("KEDALUWARSA"));
+    assert!(!page.contains('\u{202e}') && page.contains("&lt;u&gt;alasan"));
+    assert!(page.contains(r#"action="/plans/plan-0123456789abcdef01234567/apply""#));
+    assert!(page.contains(r#"name="approve_token" value="a&quot;k""#));
+    assert!(page.contains("<code>cdcdcdcd</code></label>"));
+
+    // Only a plan that can be approved has a form.
+    let outcome = |status: &str| ad_model::ActionOutcome {
+        status: status.into(),
+        target: "/from/<b>x</b>.tmp".into(),
+        files_trashed: 7,
+        trash_location: "/t/<b>x</b>.tmp".into(),
+        message: "<i>catatan</i>".into(),
+        ..ad_model::ActionOutcome::default()
+    };
+    let untouched = "Belum ada file yang dipindahkan";
+    for (state, text, says_untouched) in [
+        (PlanState::Expired, "KEDALUWARSA", true),
+        (PlanState::CliOnly, "lewat CLI", true),
+        (PlanState::Unsettled, "muat ulang halaman ini", false),
+        (
+            PlanState::Unreadable("<u>rusak</u>"),
+            "&lt;u&gt;rusak",
+            false,
+        ),
+        (
+            PlanState::Attempted(&outcome("COMPLETED")),
+            "SELESAI",
+            false,
+        ),
+        (
+            PlanState::Attempted(&outcome("NOT_DISPATCHED")),
+            "TIDAK DIJALANKAN",
+            false,
+        ),
+        (
+            PlanState::Attempted(&outcome("STARTED")),
+            "HASIL BELUM TERCATAT",
+            false,
+        ),
+        (
+            PlanState::Attempted(&outcome("UNKNOWN")),
+            "HASIL TIDAK PASTI",
+            false,
+        ),
+        (
+            PlanState::Attempted(&outcome("<u>other</u>")),
+            "HASIL TIDAK PASTI",
+            false,
+        ),
+    ] {
+        let page = plan_page(&plan, &state, None);
+        assert_inert(&page);
+        assert!(page.contains(text), "{text}");
+        assert!(!page.contains("<form"), "{text}");
+        assert_eq!(page.contains(untouched), says_untouched, "{text}");
+        if matches!(state, PlanState::Attempted(_)) {
+            assert!(page.contains("/t/&lt;b&gt;x") && page.contains("&lt;i&gt;catatan"));
+            assert!(page.contains("/from/&lt;b&gt;x") && !page.contains("<u>other"));
+            // A count is only a fact once the result is known.
+            let known = matches!(text, "SELESAI" | "TIDAK DIJALANKAN");
+            assert_eq!(page.contains("<dd>7</dd>"), known, "{text}");
+            assert_eq!(page.contains("<dd>tidak diketahui</dd>"), !known, "{text}");
+        }
+    }
 }

@@ -65,14 +65,14 @@ format ([ADR 0005](adr/0005-ui-scan-and-actions.md)):
 ```sh
 cargo run -p ad-server --bin agent-doctor-ui                 # default session folder
 cargo run -p ad-server --bin agent-doctor-ui -- --data-dir DIR --no-open
-cargo run -p ad-server --bin agent-doctor-ui -- --enable-actions   # macOS: plan form (U3)
+cargo run -p ad-server --bin agent-doctor-ui -- --enable-actions   # macOS: plan and move one file (U3, U4)
 ```
 
 It listens on 127.0.0.1 only, on port 7878 unless that is taken (then a free
 port; `--port N` never falls back). It opens the default browser with the
 one-time sign-in link (`--no-open` and `--enable-actions` only print it). The only `POST` routes are
 `/scan`, `/scan/cancel`, `/s/{id}/d/{finding}/review` and `/s/{id}/cancel`, plus
-`/s/{id}/d/{finding}/plan` with `--enable-actions`. They
+`/s/{id}/d/{finding}/plan` and `/plans/{id}/apply` with `--enable-actions`. They
 need the server's `Origin`, the cookie and a form token. A scan uses the same pipeline as the CLI (`ad_features::run`), only reads,
 and saves a new private session; nothing changes files, apps or processes. Compare the Rust builds with the Go reference using the
 [parity harness](../tools/parity/README.md); it scans only generated synthetic files.
