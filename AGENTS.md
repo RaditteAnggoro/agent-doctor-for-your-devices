@@ -86,6 +86,10 @@ Both use the same plan, approval, revalidation and journal code.
 Require an immutable exact-target plan, current identity/content checks, native
 Trash, fresh per-plan user approval, private journals and no permanent-delete or
 privilege-escalation fallback. Helper/system/security apps use vendor/manual review.
+In the UI, one confirmation by the user may approve all plans whose exact files are
+listed on that page, and only those: each file keeps its own plan, checks and journal,
+and the confirmation works once. In the CLI, and whenever an agent acts for the user,
+every plan needs its own approval.
 No hidden network request or telemetry belongs in the runtime.
 
 Use synthetic temporary fixtures for tests. Save/export only with explicit consent

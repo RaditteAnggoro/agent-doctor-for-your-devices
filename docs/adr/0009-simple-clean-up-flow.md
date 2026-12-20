@@ -44,6 +44,12 @@ random single-use token for that list. The token stops working when it is used, 
 newer choice is made, when a plan expires (15 minutes) and when the server stops.
 *Delete all* leads to the same page: no button on the results page moves anything.
 
+`AGENTS.md` asked for "fresh per-plan user approval". This confirmation covers several
+plans, so that safety rule needed the user's explicit acceptance. The user accepted it on
+2026-12-20, after the first commit of this flow, and the rule now says so. It applies only
+to a confirmation that the user gives in the UI. In the CLI, and whenever an agent acts for
+the user, every plan still needs its own approval.
+
 The text next to the delete buttons asks for files that are no longer needed or backed
 up. It takes the place of the separate tick.
 
