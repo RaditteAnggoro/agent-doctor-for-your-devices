@@ -93,8 +93,12 @@ fn notices(meta: &Value) -> Result<String, String> {
     for package in third_party {
         let name = format!("{} {}", text(&package["name"]), text(&package["version"]));
         let folder = Path::new(text(&package["manifest_path"])).parent();
-        let texts = folder.map(licences).unwrap_or_default();
-        if texts.is_empty() {
+        let texts = match folder {
+            Some(folder) => licences(folder).map_err(|e| format!("{name}: {e}"))?,
+            None => BTreeMap::new(),
+        };
+        // A copyright or notice file alone does not say what is allowed.
+        if !texts.keys().any(|file| is_licence(file)) {
             return Err(format!("{name} has no licence text"));
         }
         let (licence, home) = (text(&package["license"]), text(&package["repository"]));
@@ -106,19 +110,30 @@ fn notices(meta: &Value) -> Result<String, String> {
     Ok(out)
 }
 
-/// The licence files in a package's folder, by name.
-fn licences(folder: &Path) -> BTreeMap<String, String> {
-    const NAMES: [&str; 5] = ["license", "licence", "copying", "copyright", "notice"];
-    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
-    entries
-        .filter_map(|entry| {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let lower = name.to_lowercase();
-            let wanted = NAMES.iter().any(|n| lower.starts_with(n)) || lower == "unlicense";
-            let body = wanted.then(|| std::fs::read_to_string(entry.path()).ok())??;
-            (!body.trim().is_empty()).then(|| (name, body.replace("\r\n", "\n")))
-        })
-        .collect()
+fn is_licence(file: &str) -> bool {
+    let file = file.to_lowercase();
+    ["license", "licence", "copying", "unlicense"]
+        .iter()
+        .any(|name| file.starts_with(name))
+}
+
+/// The licence, copyright and notice files in a package's folder, by name.
+fn licences(folder: &Path) -> std::io::Result<BTreeMap<String, String>> {
+    let mut texts = BTreeMap::new();
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let lower = name.to_lowercase();
+        let wanted =
+            is_licence(&name) || lower.starts_with("copyright") || lower.starts_with("notice");
+        if wanted && entry.file_type()?.is_file() {
+            let body = std::fs::read_to_string(entry.path())?.replace("\r\n", "\n");
+            if !body.trim().is_empty() {
+                texts.insert(name, body);
+            }
+        }
+    }
+    Ok(texts)
 }
 
 fn list(value: &Value) -> &[Value] {
@@ -159,10 +174,14 @@ mod tests {
         let mut meta = metadata(&host()).unwrap_or_else(|e| panic!("{e}"));
         for package in meta["packages"].as_array_mut().into_iter().flatten() {
             if package["name"] == "sha2" {
-                package["manifest_path"] = "/does-not-exist/Cargo.toml".into();
+                // A folder that has no licence file.
+                let source = concat!(env!("CARGO_MANIFEST_DIR"), "/src/Cargo.toml");
+                package["manifest_path"] = source.into();
             }
         }
         let refused = notices(&meta).err().unwrap_or_default();
         assert!(refused.starts_with("sha2 ") && refused.contains("no licence"));
+        assert!(licences(Path::new("/does-not-exist")).is_err());
+        assert!(is_licence("LICENSE-MIT") && !is_licence("NOTICE") && !is_licence("COPYRIGHT"));
     }
 }

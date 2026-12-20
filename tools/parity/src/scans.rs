@@ -4,7 +4,8 @@
 //! v0.3.0 just before it was removed (ADR 0010).
 //!
 //! Start time, environment and scan ID are fixed, so records hold on every OS. Only
-//! the folder the tree lives in and `device:inode` values are replaced. Trees cover
+//! the folder the tree lives in and `device:inode` values are replaced. Windows reports
+//! file identities as unknown; that is checked, then the recorded value is filled in. Trees cover
 //! links, loops, hardlinks, a pipe, protected and cloud names, exclusions, depth,
 //! entry and byte budgets, permission-denied folders, overlapping roots and names
 //! that need quoting. Only files created here are scanned.
@@ -14,10 +15,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 #[cfg(unix)]
 use std::process::Command;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use ad_features::run::{Request, check as validate, scan_at};
-use ad_model::{Environment, Timestamp};
+use ad_model::{Environment, File, Report, Timestamp};
 use ad_scan::Cancel;
 
 /// When every recorded scan started, just after `FRESH`.
@@ -45,15 +47,17 @@ struct Tree {
 
 impl Tree {
     fn new(name: &str) -> io::Result<Self> {
+        static NEXT: AtomicU32 = AtomicU32::new(0);
+        let next = NEXT.fetch_add(1, Ordering::Relaxed);
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         let base = std::env::temp_dir().join(format!(
-            "agent-doctor-scans-{name}-{}-{nanos}",
+            "agent-doctor-scans-{name}-{}-{nanos}-{next}",
             std::process::id()
         ));
-        fs::create_dir_all(&base)?;
+        fs::create_dir(&base)?;
         let base = plain(fs::canonicalize(&base)?);
         private(&base)?;
         Ok(Self { base })
@@ -192,14 +196,17 @@ fn depth(t: &Tree) -> io::Result<Request> {
     })
 }
 
+/// One entry per folder: which entries fit must not depend on the order in which the
+/// filesystem lists a folder. The budget ends inside the third root.
 fn files_budget(t: &Tree) -> io::Result<Request> {
-    for i in 0..6 {
-        t.file(&format!("root/f{i}.log"), DUP, true)?;
-        t.file(&format!("root/d{i}/g.log"), DUP, true)?;
+    let mut roots = Vec::new();
+    for i in 0..5 {
+        t.file(&format!("r{i}/d/g.log"), DUP, true)?;
+        roots.push(t.arg(&format!("r{i}")));
     }
     Ok(Request {
-        max_files: 7,
-        ..scan(&[t.arg("root")])
+        max_files: 5,
+        ..scan(&roots)
     })
 }
 
@@ -324,12 +331,51 @@ fn portable(json: &str, tree: &Tree) -> String {
     let quoted = serde_json::to_string(&tree.base.to_string_lossy()).unwrap_or_default();
     let mut text = json.replace(quoted.trim_matches('"'), "<BASE>");
     if cfg!(windows) {
-        text = text.replace(r"\\\\", "/");
+        text = text.replace(r"\\", "/");
     }
     for (value, token) in crate::fixture::identities(&tree.base) {
         text = text.replace(&format!("\"{value}\""), &format!("\"{token}\""));
     }
     text + "\n"
+}
+
+fn files(report: &mut Report) -> impl Iterator<Item = &mut File> {
+    let findings = report
+        .results
+        .iter_mut()
+        .flat_map(|r| r.findings.iter_mut());
+    findings.flat_map(|f| {
+        let junk = f.junk.iter_mut().map(|j| &mut j.file);
+        let members = f.duplicate.iter_mut().flat_map(|d| d.members.iter_mut());
+        junk.chain(members)
+    })
+}
+
+/// The review guidance mentions what is unknown about a file.
+fn annotate(report: &mut Report) {
+    for result in report.results.iter_mut() {
+        for finding in result.findings.iter_mut() {
+            finding.decision = None;
+        }
+        *result = ad_decision::annotate(result, &report.timestamp);
+    }
+}
+
+/// Where the system tells no file identity (Windows), every field about it must be
+/// unknown. Then it gets the values of the records, so that the rest is compared.
+fn fill_unknown_identities(report: &mut Report) -> Result<(), String> {
+    for file in files(report) {
+        let known = !file.device.is_empty() || !file.identity.is_empty();
+        if known || file.hardlink.is_some() || file.sparse.is_some() {
+            return Err(format!("{} claims an identity", file.path));
+        }
+        file.device = "<DEV>".into();
+        file.identity = "<IDENT>".into();
+        file.hardlink = Some(false);
+        file.sparse = Some(false);
+    }
+    annotate(report);
+    Ok(())
 }
 
 /// Scans every tree: record name and report.
@@ -347,8 +393,35 @@ pub fn run_all() -> Result<Vec<(String, String)>, String> {
         // Only these change between runs and releases.
         report.elapsed_seconds = 0.0;
         report.version = "0.3.0".into();
+        if cfg!(windows) {
+            fill_unknown_identities(&mut report).map_err(|e| why(&e))?;
+        }
         let json = serde_json::to_string_pretty(&report).map_err(|e| why(&e))?;
         out.push((format!("{name}.json"), portable(&json, &tree)));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a Windows run does, checked on every system.
+    #[test]
+    fn unknown_identities_leave_the_rest_comparable() {
+        let recorded = include_str!("../golden/scans/mixed.json");
+        let recorded: Report = serde_json::from_str(recorded).unwrap_or_else(|e| panic!("{e}"));
+        let mut report = recorded.clone();
+        assert!(files(&mut report).count() > 3);
+        assert!(fill_unknown_identities(&mut report).is_err());
+        for file in files(&mut report) {
+            file.device.clear();
+            file.identity.clear();
+            (file.hardlink, file.sparse) = (None, None);
+        }
+        annotate(&mut report);
+        assert_ne!(report, recorded);
+        assert_eq!(fill_unknown_identities(&mut report), Ok(()));
+        assert_eq!(report, recorded);
+    }
 }

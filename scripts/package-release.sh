@@ -17,7 +17,11 @@ pack() {
   install -m 644 LICENSE NOTICE.md THIRD_PARTY_NOTICES.md "dist/$name/"
   install -m 644 "$rust_docs/COPYRIGHT-library.html" "dist/$name/RUST-LIBRARY-NOTICES.html"
   cargo run --quiet --locked -p notices -- "$target" > "dist/$name/DEPENDENCY-LICENSES.txt"
-  chmod 644 "dist/$name/DEPENDENCY-LICENSES.txt"
+  if [[ "$target" == *musl* ]]; then
+    cat tools/notices/musl.txt "$rust_docs/licenses/Apache-2.0.txt" \
+      "$rust_docs/licenses/LLVM-exception.txt" > "dist/$name/LINUX-LIBRARY-NOTICES.txt"
+  fi
+  chmod 644 "dist/$name"/*.txt
   chmod 755 "dist/$name"
   tar --sort=name --mtime='UTC 2026-01-01' --owner=0 --group=0 --numeric-owner \
     -C dist -cf - "$name" | gzip -n > "dist/$name.tar.gz"

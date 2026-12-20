@@ -1,6 +1,6 @@
 # Security
 
-Version 0.1.x is the current development line. No independent security audit has
+Version 1.x is the current development line. No independent security audit has
 been performed. Scanning is read-only toward target files; inspection and reporting
 still process untrusted names, metadata and local system output.
 

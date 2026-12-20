@@ -32,8 +32,10 @@ execute. They do not prove ChromeOS host access or cover every OS version.
 
 ## Releases
 
-The version is one line in `Cargo.toml` (`[workspace.package]`); also change `CITATION.cff`
-and, after a release, add the old number to the versions in `crates/ad-report/src/redact.rs`.
+The version is one line in `Cargo.toml` (`[workspace.package]`). After changing it, run
+`cargo build` to refresh `Cargo.lock`, change `CITATION.cff`, add the old number to the
+versions in `crates/ad-report/src/redact.rs` and run `parity update`, because the recorded
+commands show the version.
 
 Start "Prepare release artifacts" (`.github/workflows/release.yml`) by hand. It reruns the
 checks, builds both programs for six targets twice in different folders, stops if the two

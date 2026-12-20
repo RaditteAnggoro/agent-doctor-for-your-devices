@@ -28,6 +28,10 @@ Apart from the version, 76 of the 87 command records are the same as Go's. The o
 differ as decided earlier: plan schema 2.0 (3), English help (1) and the guided scan in
 English, with Go's Indonesian conversation unchanged behind `--lang id` (7).
 
+A record must not depend on the system that made it. The tree for the entry limit has one
+entry per folder, because every filesystem lists a folder in its own order. Windows tells no
+file identity, so there the test checks that these fields are unknown and compares the rest.
+
 ### What only a Go test checked is now a Rust test
 
 All 97 Go tests were matched with Rust tests before they were removed. The gaps were
@@ -42,7 +46,8 @@ said version 1.0; it says 2.0 now.
 The same six systems as before, with both programs in each archive. On Linux they are
 static (musl) and on Windows they need no Visual C++ runtime, so like the Go program they
 run without anything else. Every target is built twice, in two folders, and the release
-stops when the files differ. The archives include the licence texts of all packages. The
+stops when the files differ. The archives include the licence texts of all packages, and on Linux
+those of musl and libunwind. The
 workflow still only prepares files; it does not tag or publish.
 
 ## What users notice
@@ -58,3 +63,10 @@ workflow still only prepares files; it does not tag or publish.
   reports are compared.
 - The applications and performance collectors were never compared with Go on a real device.
 - The programs are not signed.
+
+## Review
+
+A separate AI agent reviewed the change. It found that the first scan records could only
+match on macOS, which the CI run confirmed, that the Linux archives lacked the musl notice,
+and that a package with only a notice file would have passed the licence check. These are
+fixed as described above.

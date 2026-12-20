@@ -15,7 +15,8 @@ packages from [crates.io](https://crates.io/). These are used directly, for the 
 
 Every release archive includes the license texts of all packages in its programs
 (`DEPENDENCY-LICENSES.txt`) and the notices of the Rust standard library
-(`RUST-LIBRARY-NOTICES.html`). `deny.toml` lists the licenses that are accepted.
+(`RUST-LIBRARY-NOTICES.html`). The Linux programs also contain parts of musl libc (MIT) and
+LLVM libunwind (Apache-2.0 WITH LLVM-exception), see `LINUX-LIBRARY-NOTICES.txt`. `deny.toml` lists the licenses that are accepted.
 
 Development workflow skills under `.agents/skills/` other than the product skill
 were supplied by the repository owner in `codex-developer-skills.zip`; they are
