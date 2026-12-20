@@ -28,7 +28,7 @@ cap-fs-ext = "4.0.3"
 # axum replaced tiny_http in Phase 2: tiny_http 0.12.0 has unfixed 2026 CVEs
 # (request smuggling, header injection) and no responsive maintainer (ADR 0003).
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
-tokio = { version = "1.54.2", default-features = false, features = ["rt", "net"] }
+tokio = { version = "1.54.2", default-features = false, features = ["rt", "net", "time"] }
 # OS randomness for the one-time launch token and the session cookie.
 getrandom = "0.4.4"
 # Effective user ID for the scan ownership rule and disk capacity (Unix; already

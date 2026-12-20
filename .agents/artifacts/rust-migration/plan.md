@@ -234,8 +234,10 @@ browser automatically.
 | U3 Plan | pick one finding and its exact path (and the kept copy for duplicates), see the full immutable plan and its hash | No (plan metadata only) | Phase 5 plan half; `AGENTS.md` change accepted |
 | U4 Trash | approve that plan, move the file to Trash, see the Trash location, journal and status | Yes, macOS Trash only | Phase 5 complete and independently reviewed |
 
-Applications and performance scans from the UI were added with Phase 4. Later, each
-a separate decision: batch approval, Windows/Linux actions.
+Applications and performance scans from the UI were added with Phase 4. On 2026-12-20
+the user asked for a simpler UI with a checklist and "delete all"; it replaces the pages
+of U2–U4 ([ADR 0009](../../../docs/adr/0009-simple-clean-up-flow.md)). Later, a separate
+decision: Windows/Linux actions.
 
 ### U1 — Scan from the UI (implemented 2026-12-19, evidence in ADR 0005)
 

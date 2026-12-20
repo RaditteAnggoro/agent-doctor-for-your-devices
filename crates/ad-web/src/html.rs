@@ -30,6 +30,26 @@ pub fn esc(text: &str) -> String {
     out
 }
 
+/// Escapes text for an attribute that a form sends back: hidden characters stay in
+/// the value as character references.
+pub fn attr(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            c if is_format(c) || c.is_control() => {
+                let _ = write!(out, "&#x{:X};", u32::from(c));
+            }
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 /// Percent-encodes one URL path segment or query value.
 pub fn url_part(text: &str) -> String {
     let mut out = String::new();
@@ -43,32 +63,24 @@ pub fn url_part(text: &str) -> String {
     out
 }
 
-/// Binary units, as storage tools show them: `734003200` → `700.0 MiB`.
+/// Decimal units, as Finder shows them: `48000000` → `48 MB`, `5900000` → `5.9 MB`.
 pub fn bytes(n: i64) -> String {
-    const UNITS: [&str; 6] = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
-    if n < 0 {
+    const UNITS: [&str; 5] = ["KB", "MB", "GB", "TB", "PB"];
+    if n < 1000 {
         return format!("{n} B");
     }
     #[allow(clippy::cast_precision_loss)]
-    let mut value = n as f64;
+    let mut value = n as f64 / 1000.0;
     let mut unit = 0;
-    while value >= 1024.0 && unit < UNITS.len() - 1 {
-        value /= 1024.0;
+    while value >= 999.5 && unit < UNITS.len() - 1 {
+        value /= 1000.0;
         unit += 1;
     }
-    if unit == 0 {
-        format!("{n} B")
-    } else {
+    if value < 9.95 {
         format!("{value:.1} {}", UNITS[unit])
+    } else {
+        format!("{value:.0} {}", UNITS[unit])
     }
-}
-
-/// A measured number, or the honest word for a missing one.
-pub fn known<T: std::fmt::Display>(lang: Lang, value: Option<T>) -> String {
-    value.map_or_else(
-        || lang.pick("unknown", "tidak diketahui").to_owned(),
-        |v| esc(&v.to_string()),
-    )
 }
 
 /// A sentence this tool wrote, in the reader's language and escaped. Names and
@@ -77,18 +89,9 @@ pub fn say(lang: Lang, text: &str) -> String {
     esc(&lang.sentence(text))
 }
 
-/// A fixed code such as `MODERATE`, in the reader's language and escaped.
-pub fn code(lang: Lang, text: &str) -> String {
-    let shown = lang.status(text);
-    if shown.bytes().all(|b| b.is_ascii_uppercase() || b == b'_') {
-        return shown.replace('_', " ");
-    }
-    esc(shown)
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{bytes, esc, url_part};
+    use super::{attr, bytes, esc, url_part};
 
     #[test]
     fn escapes_markup_quotes_and_hidden_characters() {
@@ -101,6 +104,7 @@ mod tests {
             "photo<span class=\"ctl\">⟨U+202E⟩</span>gpj.exe"
         );
         assert!(esc("a\u{0}b").contains("U+0000"));
+        assert_eq!(attr("a\"<\u{202E}b"), "a&quot;&lt;&#x202E;b");
         assert_eq!(esc("/synthetic/資料/file.tmp"), "/synthetic/資料/file.tmp");
     }
 
@@ -112,8 +116,17 @@ mod tests {
 
     #[test]
     fn formats_bytes() {
-        assert_eq!(bytes(5), "5 B");
-        assert_eq!(bytes(734_003_200), "700.0 MiB");
-        assert_eq!(bytes(1536), "1.5 KiB");
+        for (n, text) in [
+            (5, "5 B"),
+            (999, "999 B"),
+            (1500, "1.5 KB"),
+            (9_960, "10 KB"),
+            (999_700, "1.0 MB"),
+            (48_000_000, "48 MB"),
+            (3_400_000_000, "3.4 GB"),
+            (i64::MAX, "9223 PB"),
+        ] {
+            assert_eq!(bytes(n), text);
+        }
     }
 }

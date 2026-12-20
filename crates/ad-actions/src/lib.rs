@@ -65,6 +65,12 @@ pub fn native_trash() -> Result<(), Refusal> {
     ))
 }
 
+/// Whether the rules for places, such as protected or project folders, allow a file
+/// at `path`. Only for showing choices: [`prepare`] and [`apply`] check again.
+pub fn accepts_place(path: &str) -> bool {
+    policy::file(path).is_ok()
+}
+
 /// Actions are for the device in front of the user.
 fn local(env: &Environment) -> Result<(), Refusal> {
     if env.kind != "native" || env.remote {
@@ -118,6 +124,16 @@ pub fn journal(store: &SessionStore, plan: &Plan) -> Result<Option<ActionOutcome
 /// cannot be checked counts as started.
 pub fn attempted(store: &SessionStore, plan: &Plan) -> bool {
     store.attempted(&plan.id).unwrap_or(true)
+}
+
+/// Moves whose result is not certain: the process ended during the move, or the
+/// system did not confirm it. Entries that cannot be read are left out.
+pub fn unsettled(store: &SessionStore) -> Vec<ActionOutcome> {
+    let ids = store.outcomes().unwrap_or_default();
+    ids.iter()
+        .filter_map(|id| store.load_outcome::<ActionOutcome>(id).ok())
+        .filter(|outcome| !matches!(outcome.status.as_str(), "COMPLETED" | "NOT_DISPATCHED"))
+        .collect()
 }
 
 /// Builds and saves a plan for one finding of a saved scan, with Go's checks in

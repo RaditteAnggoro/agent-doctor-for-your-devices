@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime};
 use ad_actions::{Applied, Backend, Options, Refusal};
 use ad_model::{ActionOutcome, Environment, Fingerprint, Plan, Timestamp};
 use ad_scan::Cancel;
-use ad_server::{ServerError, bind, bind_or_any};
+use ad_server::{Apply, Prepare, ServerError, bind, bind_or_any};
 use ad_session::SessionStore;
 
 /// Windows canonical paths start with `\\?\`, a form the scope rules refuse.
@@ -71,15 +71,19 @@ fn start() -> Running {
 }
 
 fn start_with(actions: bool) -> Running {
+    // Never `enable_actions`: that one uses the real Trash.
+    start_custom(actions.then_some((prepare_anywhere as Prepare, with_fake_trash as Apply)))
+}
+
+fn start_custom(actions: Option<(Prepare, Apply)>) -> Running {
     let (temp, dir) = sessions();
     let mut ui = bind(
         "127.0.0.1:0".parse().unwrap_or_else(|e| panic!("{e}")),
         SessionStore::new(&dir),
     )
     .unwrap_or_else(|e| panic!("{e}"));
-    if actions {
-        // Never `enable_actions`: that one uses the real Trash.
-        ui = ui.enable_actions_with(with_fake_trash);
+    if let Some((prepare, apply)) = actions {
+        ui = ui.enable_actions_with(prepare, apply);
     }
     let addr = ui.local_addr().unwrap_or_else(|e| panic!("{e}"));
     let token = ui
@@ -405,11 +409,9 @@ fn html_pages_render_without_scripts() {
     for (path, status) in [
         ("/", 200),
         ("/s/scan-a", 200),
-        ("/s/scan-a/f/junk", 200),
-        ("/s/scan-a/f/junk?state=BLOCKED", 200),
-        ("/s/scan-a/d/J-000001", 200),
-        ("/s/scan-a/f/missing", 404),
-        ("/s/scan-a/d/X-1", 404),
+        ("/s/scan-a?note=none", 200),
+        ("/s/scan-a/f/junk", 404),
+        ("/s/missing/report", 404),
         ("/s/scan-missing", 404),
         ("/s/a.b", 400),
     ] {
@@ -417,10 +419,17 @@ fn html_pages_render_without_scripts() {
         assert_eq!(reply.status, status, "{path}");
         assert_eq!(
             reply.header("content-type"),
-            Some("text/html; charset=utf-8"),
+            Some(if path.contains("/f/") {
+                "text/plain; charset=utf-8"
+            } else {
+                "text/html; charset=utf-8"
+            }),
             "{path}"
         );
-        assert!(reply.body.starts_with("<!DOCTYPE html>"), "{path}");
+        assert!(
+            path.contains("/f/") || reply.body.starts_with("<!DOCTYPE html>"),
+            "{path}"
+        );
         assert!(
             !reply.body.to_ascii_lowercase().contains("<script"),
             "{path}"
@@ -428,6 +437,13 @@ fn html_pages_render_without_scripts() {
         let csp = reply.header("content-security-policy").unwrap_or_default();
         assert!(csp.contains("script-src 'none'"), "{path}");
     }
+    // The whole report is plain text, so nothing in it can act in the browser.
+    let report = get(&server, "/s/scan-a/report", &[&cookie]);
+    assert_eq!(
+        (report.status, report.header("content-type")),
+        (200, Some("text/plain; charset=utf-8"))
+    );
+    assert!(report.body.contains("J-000001") && report.body.contains("scan-a"));
     let css = get(&server, "/assets/app.css", &[&cookie]);
     assert_eq!(
         (css.status, css.header("content-type")),
@@ -470,10 +486,6 @@ fn post(server: &Running, path: &str, extra: &[&str], body: &str) -> Reply {
 fn form_token(server: &Running, cookie: &str) -> String {
     let page = get(server, "/scan", &[cookie]);
     assert_eq!(page.status, 200, "{}", page.body);
-    assert!(
-        page.body
-            .contains(r#"<form class="panel form" method="post" action="/scan">"#)
-    );
     page.body
         .split(r#"name="token" value=""#)
         .nth(1)
@@ -497,10 +509,7 @@ fn percent(text: &str) -> String {
 }
 
 fn scan_body(token: &str, root: &str) -> String {
-    format!(
-        "token={token}&root={}&feature=junk&feature=duplicates&max_files=100&max_depth=4&max_mib=1&timeout_secs=20",
-        percent(root)
-    )
+    format!("token={token}&root={}", percent(root))
 }
 
 #[test]
@@ -592,13 +601,6 @@ fn scan_choices_are_checked_like_the_cli() {
     let cookie = sign_in(&server);
     let token = form_token(&server, &cookie);
     let origin = format!("Origin: http://{}", server.addr);
-    let tree = server
-        .dir
-        .parent()
-        .map(|p| p.join("tree"))
-        .unwrap_or_default();
-    private_dir(&tree);
-    let tree = tree.to_string_lossy().into_owned();
     let cases = [
         (
             scan_body(&token, "/"),
@@ -609,22 +611,8 @@ fn scan_choices_are_checked_like_the_cli() {
             "no such file",
         ),
         (scan_body(&token, "../x"), "path dengan .. ditolak"),
-        (scan_body(&token, ""), "tulis path folder"),
-        (
-            format!(
-                "token={token}&root={}&max_files=100&max_depth=4&max_mib=1&timeout_secs=20",
-                percent(&tree)
-            ),
-            "pilih minimal satu pemeriksaan",
-        ),
-        (
-            scan_body(&token, &tree).replace("max_files=100", "max_files=0"),
-            "batas pindaian tidak valid: file 1..100000, kedalaman 0..64, byte 0..64GiB, waktu 0..10m",
-        ),
-        (
-            scan_body(&token, &tree).replace("timeout_secs=20", "timeout_secs=abc"),
-            "angka bulat",
-        ),
+        (scan_body(&token, ""), "Pilih dulu foldernya"),
+        (format!("token={token}&root=/tmp&feature=x"), "x"),
     ];
     for (body, expected) in cases {
         let reply = post(
@@ -712,220 +700,47 @@ fn scan_reads_the_folder_saves_a_private_session_and_shows_it() {
         api.body
     );
     assert!(api.body.contains(r#""version":"0.3.0-rust""#));
-    // The finished job is cleared: the form is available again.
+    // The finished job is cleared: the start page is available again.
     assert_eq!(get(&server, "/scan/status", &[&cookie]).status, 303);
     assert_eq!(get(&server, "/scan", &[&cookie]).status, 200);
 }
 
-fn mode(path: &Path) -> u32 {
-    fs::symlink_metadata(path)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-        .permissions()
-        .mode()
-        & 0o777
-}
+/// Five synthetic old files, three of them copies of each other.
+const FILES: [(&str, &str); 5] = [
+    ("a <b>.tmp", "synthetic copy"),
+    ("b.tmp", "synthetic copy"),
+    ("c.tmp", "synthetic copy"),
+    ("one.tmp", "first synthetic leftover"),
+    ("two.tmp", "second"),
+];
 
-#[test]
-fn review_form_saves_go_review_state_and_nothing_else() {
-    let server = start();
-    let cookie = sign_in(&server);
-    let token = form_token(&server, &cookie);
-    let origin = format!("Origin: http://{}", server.addr);
-    let report_before = fs::read(server.dir.join("scan-a.json")).unwrap_or_default();
-    let path = "/s/scan-a/d/J-000001/review";
-
-    let page = get(&server, "/s/scan-a/d/J-000001", &[&cookie]);
-    assert!(
-        page.body.contains(&format!(r#"action="{path}""#)),
-        "{}",
-        page.body
-    );
-    assert!(
-        page.body
-            .contains(&format!(r#"name="token" value="{token}""#))
-    );
-
-    let note = "<script>alert(1)</script>\r\nbaris 2";
-    let body = format!("token={token}&decision=keep&note={}", percent(note));
-    for (extra, status) in [
-        (vec![cookie.as_str(), FORM], 403),
-        (
-            vec![cookie.as_str(), FORM, "Origin: http://evil.example"],
-            403,
-        ),
-        (vec![FORM, origin.as_str()], 401),
-    ] {
-        assert_eq!(
-            post(&server, path, &extra, &body).status,
-            status,
-            "{extra:?}"
-        );
-    }
-    let stale = format!("token={}&decision=keep", "0".repeat(64));
-    assert_eq!(
-        post(&server, path, &[&cookie, FORM, &origin], &stale).status,
-        403
-    );
-    assert!(!server.dir.join("scan-a.review.json").exists());
-
-    let saved = post(&server, path, &[&cookie, FORM, &origin], &body);
-    assert_eq!(saved.status, 303, "{}", saved.body);
-    assert_eq!(
-        saved.header("location"),
-        Some("/s/scan-a/d/J-000001?saved=1#decision")
-    );
-    let file = server.dir.join("scan-a.review.json");
-    assert_eq!(mode(&file), 0o600);
-    assert_eq!(mode(&server.dir), 0o700);
-    let state: serde_json::Value =
-        serde_json::from_slice(&fs::read(&file).unwrap_or_default()).unwrap_or_default();
-    assert_eq!(state["status"], "ACTIVE");
-    assert_eq!(state["decisions"]["J-000001"]["decision"], "keep");
-    assert_eq!(
-        state["decisions"]["J-000001"]["note"],
-        "<script>alert(1)</script>\nbaris 2"
-    );
-    assert_eq!(
-        fs::read(server.dir.join("scan-a.json")).unwrap_or_default(),
-        report_before
-    );
-    let shown = get(&server, "/s/scan-a/d/J-000001?saved=1", &[&cookie]);
-    assert!(shown.body.contains("Keputusan tersimpan"));
-    assert!(shown.body.contains("&lt;script&gt;") && !shown.body.contains("<script"));
-
-    // Go's checks and messages; nothing is written on refusal.
-    let before = fs::read(&file).unwrap_or_default();
-    for (path, body, status, message) in [
-        (
-            path,
-            format!("token={token}&decision=delete"),
-            400,
-            "keputusan harus keep, re",
-        ),
-        (
-            path,
-            format!("token={token}&decision=keep&note={}", "x".repeat(8193)),
-            400,
-            "catatan tinjauan lebih dari 8192 byte",
-        ),
-        (
-            "/s/scan-a/d/J-999999/review",
-            format!("token={token}&decision=keep"),
-            404,
-            "temuan tidak ada di pindaian ini",
-        ),
-        (
-            "/s/scan-none/d/J-000001/review",
-            format!("token={token}&decision=keep"),
-            404,
-            "",
-        ),
-    ] {
-        let reply = post(&server, path, &[&cookie, FORM, &origin], &body);
-        assert_eq!(reply.status, status, "{path}: {}", reply.body);
-        assert!(reply.body.contains(message), "{}", reply.body);
-    }
-    assert_eq!(fs::read(&file).unwrap_or_default(), before);
-    // Only the exact review and cancel shapes accept POST.
-    for path in [
-        "/s/scan-a/d/J-000001",
-        "/s/scan-a/d/..%2Fx/review",
-        "/s/scan-a/d/J-000001/review/x",
-        "/s/../cancel",
-    ] {
-        let reply = post(&server, path, &[&cookie, FORM, &origin], &body);
-        assert_eq!(reply.status, 405, "{path}");
-    }
-
-    // Closing the review needs the confirmation, then refuses new decisions.
-    let close = "/s/scan-a/cancel";
-    let unconfirmed = post(
-        &server,
-        close,
-        &[&cookie, FORM, &origin],
-        &format!("token={token}"),
-    );
-    assert_eq!(unconfirmed.status, 400);
-    assert_eq!(
-        post(
-            &server,
-            close,
-            &[&cookie, FORM],
-            &format!("token={token}&confirm=yes")
-        )
-        .status,
-        403
-    );
-    let closed = post(
-        &server,
-        close,
-        &[&cookie, FORM, &origin],
-        &format!("token={token}&confirm=yes"),
-    );
-    assert_eq!(closed.status, 303);
-    assert_eq!(closed.header("location"), Some("/s/scan-a"));
-    let refused = post(&server, path, &[&cookie, FORM, &origin], &body);
-    assert_eq!(refused.status, 409);
-    assert!(refused.body.contains("sesi sudah ditutup"));
-    let summary = get(&server, "/s/scan-a", &[&cookie]);
-    assert!(
-        summary.body.contains("Ditutup.") && !summary.body.contains(r#"action="/s/scan-a/cancel""#)
-    );
-    assert_eq!(
-        fs::read(server.dir.join("scan-a.json")).unwrap_or_default(),
-        report_before
-    );
-    let mut names: Vec<_> = fs::read_dir(&server.dir)
-        .unwrap_or_else(|e| panic!("{e}"))
-        .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
-        .collect();
-    names.sort();
-    assert_eq!(names, ["scan-a.json", "scan-a.review.json"]);
-}
-
-/// The single-use token of the plan form on a finding page.
-fn plan_token(server: &Running, cookie: &str, page: &str) -> String {
-    let body = get(server, page, &[cookie]).body;
-    let token = body
-        .split(r#"name="plan_token" value=""#)
-        .nth(1)
-        .and_then(|rest| rest.split('"').next())
-        .unwrap_or_default();
-    assert_eq!(token.len(), 64, "{body}");
-    token.to_owned()
-}
-
-#[test]
-fn plan_routes_do_not_exist_without_enable_actions() {
-    let server = start();
-    let cookie = sign_in(&server);
-    let token = form_token(&server, &cookie);
-    let origin = format!("Origin: http://{}", server.addr);
-    let body = format!("token={token}&plan_token=x&backup=yes&target=0&keep=1");
-    let path = "/s/scan-a/d/J-000001/plan";
-    let reply = post(&server, path, &[&cookie, FORM, &origin], &body);
-    assert_eq!(reply.status, 404);
-    let plan = "/plans/plan-0123456789abcdef01234567";
-    assert_eq!(get(&server, plan, &[&cookie]).status, 404);
-    let body = format!("token={token}&approve_token=x&backup=yes&code=00000000");
-    let reply = post(
-        &server,
-        &format!("{plan}/apply"),
-        &[&cookie, FORM, &origin],
-        &body,
-    );
-    assert_eq!(reply.status, 404);
-    let page = get(&server, "/s/scan-a/d/J-000001", &[&cookie]);
-    assert!(page.status == 200 && !page.body.contains("plan_token"));
-}
-
-/// Scans two identical files through the UI. Returns their folder and the
+/// Scans the synthetic files through the UI. Returns their folder and the
 /// session's page.
 fn scanned(server: &Running, cookie: &str, token: &str) -> (PathBuf, String) {
+    scanned_with(server, cookie, token, &[])
+}
+
+fn scanned_with(
+    server: &Running,
+    cookie: &str,
+    token: &str,
+    more: &[(String, String)],
+) -> (PathBuf, String) {
     let tree = server.dir.with_file_name("tree");
     private_dir(&tree);
-    for name in ["a <b>.txt", "b.txt"] {
-        fs::write(tree.join(name), "synthetic copy").unwrap_or_else(|e| panic!("{e}"));
+    private_dir(&tree.join("src"));
+    let old = SystemTime::now() - Duration::from_secs(400 * 24 * 3600);
+    let more = more
+        .iter()
+        .map(|(name, text)| (name.as_str(), text.as_str()));
+    for (name, text) in FILES.into_iter().chain(more) {
+        let path = tree.join(name);
+        fs::write(&path, text).unwrap_or_else(|e| panic!("{e}"));
+        fs::File::options()
+            .write(true)
+            .open(&path)
+            .and_then(|f| f.set_modified(old))
+            .unwrap_or_else(|e| panic!("{e}"));
     }
     let root = tree.to_string_lossy().into_owned();
     let origin = format!("Origin: http://{}", server.addr);
@@ -941,111 +756,6 @@ fn scanned(server: &Running, cookie: &str, token: &str) -> (PathBuf, String) {
         None
     });
     (tree, session.unwrap_or_default())
-}
-
-#[test]
-fn a_plan_names_one_exact_file_and_changes_nothing() {
-    let server = start_with(true);
-    let cookie = sign_in(&server);
-    let token = form_token(&server, &cookie);
-    let origin = format!("Origin: http://{}", server.addr);
-    let signed = [cookie.as_str(), FORM, origin.as_str()];
-
-    let (tree, session) = scanned(&server, &cookie, &token);
-    let page = format!("{session}/d/D-000001");
-    let path = format!("{page}/plan");
-    let body = |plan: &str, rest: &str| format!("token={token}&plan_token={plan}&{rest}");
-    let full = "backup=yes&target=0&keep=1";
-
-    // The four checks of every POST, and none of them uses up the plan token.
-    let one = plan_token(&server, &cookie, &page);
-    for (extra, status) in [
-        (vec![cookie.as_str(), FORM], 403),
-        (
-            vec![cookie.as_str(), FORM, "Origin: http://evil.example"],
-            403,
-        ),
-        (vec![FORM, origin.as_str()], 401),
-    ] {
-        assert_eq!(
-            post(&server, &path, &extra, &body(&one, full)).status,
-            status
-        );
-    }
-    let stale = body(&one, full).replace(&token, &"0".repeat(64));
-    assert_eq!(post(&server, &path, &signed, &stale).status, 403);
-    // A plan token is for its own finding, and must be present.
-    let other = path.replace("D-000001", "D-000002");
-    assert_eq!(
-        post(&server, &other, &signed, &body(&one, full)).status,
-        403
-    );
-    assert_eq!(post(&server, &path, &signed, &body("", full)).status, 403);
-
-    // Incomplete or impossible choices are refused; each uses its token.
-    for rest in [
-        "target=0&keep=1",
-        "backup=yes&target=0&keep=0",
-        "backup=yes&target=0&keep=9",
-        "backup=yes&target=0",
-        "backup=yes&target=/etc/hosts&keep=1",
-    ] {
-        let fresh = plan_token(&server, &cookie, &page);
-        let reply = post(&server, &path, &signed, &body(&fresh, rest));
-        assert_eq!(reply.status, 422, "{rest}: {}", reply.body);
-        assert_eq!(
-            post(&server, &path, &signed, &body(&fresh, full)).status,
-            403
-        );
-    }
-    let plans = || {
-        fs::read_dir(&server.dir)
-            .unwrap_or_else(|e| panic!("{e}"))
-            .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
-            .filter(|n| n.starts_with("plan-") || n.starts_with('.'))
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(plans(), Vec::<String>::new());
-
-    let made = post(&server, &path, &signed, &body(&one, full));
-    if cfg!(target_os = "macos") {
-        assert_eq!(made.status, 303, "{}", made.body);
-        let at = made.header("location").unwrap_or_default().to_owned();
-        let shown = get(&server, &at, &[&cookie]);
-        assert_eq!(shown.status, 200, "{}", shown.body);
-        assert!(shown.body.contains("a &lt;b&gt;.txt") && shown.body.contains("BERLAKU"));
-        assert!(shown.body.contains("Belum ada file yang dipindahkan"));
-        assert!(!shown.body.contains("<script") && shown.body.contains("Pindahkan ke Trash"));
-        let saved = plans();
-        assert_eq!(saved.len(), 1, "{saved:?}");
-        assert_eq!(mode(&server.dir.join(&saved[0])), 0o600);
-        // The same form again is refused, and the plan page itself takes no POST.
-        assert_eq!(post(&server, &path, &signed, &body(&one, full)).status, 403);
-        assert_eq!(post(&server, &at, &signed, &body(&one, full)).status, 405);
-        assert_eq!(plans().len(), 1);
-    } else {
-        assert_eq!(made.status, 501, "{}", made.body);
-        assert_eq!(plans(), Vec::<String>::new());
-    }
-    for name in ["a <b>.txt", "b.txt"] {
-        let text = fs::read_to_string(tree.join(name)).unwrap_or_default();
-        assert_eq!(text, "synthetic copy");
-    }
-
-    // A changed file and a closed review both stop a new plan.
-    fs::write(tree.join("b.txt"), "synthetic edit").unwrap_or_else(|e| panic!("{e}"));
-    let fresh = plan_token(&server, &cookie, &page);
-    let changed = post(&server, &path, &signed, &body(&fresh, full));
-    assert_eq!(changed.status, 422, "{}", changed.body);
-    let fresh = plan_token(&server, &cookie, &page);
-    let confirm = format!("token={token}&confirm=yes");
-    let closed = post(&server, &format!("{session}/cancel"), &signed, &confirm);
-    assert_eq!(closed.status, 303);
-    let late = post(&server, &path, &signed, &body(&fresh, full));
-    assert!(late.status == 422 && late.body.contains("sesi tinjauan yang sudah ditutup"));
-    for bad in ["/plans/x", "/plans/..%2Fscan-a"] {
-        assert_eq!(get(&server, bad, &[&cookie]).status, 404, "{bad}");
-    }
 }
 
 /// Moves into a sibling folder of the scanned tree, as the real Trash would, and
@@ -1111,48 +821,48 @@ fn with_fake_trash(
     ad_actions::apply_with(&FakeTrash, store, env, plan, approval, cancel)
 }
 
-/// Built and saved directly: the form refuses where there is no native Trash.
-fn new_plan(server: &Running, session: &str, tree: &Path) -> Plan {
-    let store = SessionStore::new(&server.dir);
-    let scan = session.trim_start_matches("/s/");
-    let report = store.load(scan).unwrap_or_else(|e| panic!("{e}"));
-    let at = |name: &str| tree.join(name).to_string_lossy().into_owned();
-    let options = Options {
-        action: "trash".into(),
-        target: at("a <b>.txt"),
-        retain: at("b.txt"),
-        backup_reviewed: true,
-        bundle_only: false,
-        max_read_bytes: 1 << 20,
-    };
-    let now = SystemTime::now();
-    let plan = ad_actions::build(&Cancel::new(), &report, "D-000001", &options, now)
-        .unwrap_or_else(|e| panic!("{e}"));
-    store
-        .save_plan(&plan.id, &plan)
-        .unwrap_or_else(|e| panic!("{e}"));
-    plan
+/// [`ad_actions::prepare`] without its question for the native Trash, which only
+/// macOS answers.
+fn prepare_anywhere(
+    store: &SessionStore,
+    _: &Environment,
+    scan: &str,
+    finding: &str,
+    options: &Options,
+    cancel: &Cancel,
+) -> Result<Plan, Refusal> {
+    let storage = |e: ad_session::SessionError| Refusal::Storage(e.to_string());
+    let report = store.load(scan).map_err(storage)?;
+    if options.target.contains("/big-") {
+        return Err(Refusal::Invalid("synthetic refusal".into()));
+    }
+    let plan = ad_actions::build(cancel, &report, finding, options, SystemTime::now())
+        .map_err(Refusal::Invalid)?;
+    store.save_plan(&plan.id, &plan).map_err(storage)?;
+    Ok(plan)
 }
 
-/// A signed-in server with a scanned tree and one saved plan for `a <b>.txt`.
-struct Approval {
+/// A signed-in server with the synthetic files scanned and a fake Trash.
+struct Cleaning {
     server: Running,
     cookie: String,
     origin: String,
     token: String,
     tree: PathBuf,
     session: String,
-    plan: Plan,
 }
 
-impl Approval {
+impl Cleaning {
     fn new() -> Self {
-        let server = start_with(true);
+        Self::with(prepare_anywhere, with_fake_trash, &[])
+    }
+
+    fn with(prepare: Prepare, apply: Apply, more: &[(String, String)]) -> Self {
+        let server = start_custom(Some((prepare, apply)));
         let cookie = sign_in(&server);
         let token = form_token(&server, &cookie);
-        let (tree, session) = scanned(&server, &cookie, &token);
+        let (tree, session) = scanned_with(&server, &cookie, &token, more);
         private_dir(&tree.with_file_name("trash"));
-        let plan = new_plan(&server, &session, &tree);
         Self {
             origin: format!("Origin: http://{}", server.addr),
             server,
@@ -1160,32 +870,7 @@ impl Approval {
             token,
             tree,
             session,
-            plan,
         }
-    }
-
-    fn store(&self) -> SessionStore {
-        SessionStore::new(&self.server.dir)
-    }
-
-    fn save(&self, plan: &Plan) {
-        self.store()
-            .save_plan(&plan.id, plan)
-            .unwrap_or_else(|e| panic!("{e}"));
-    }
-
-    /// A saved variant of the plan with a correct hash of its own.
-    fn variant(&self, id: &str, change: impl Fn(&mut Plan)) -> Plan {
-        let mut plan = self.plan.clone();
-        plan.id = id.into();
-        change(&mut plan);
-        plan.approval_hash = ad_actions::approval_hash(&plan).unwrap_or_else(|e| panic!("{e}"));
-        self.save(&plan);
-        plan
-    }
-
-    fn file(&self, name: &str) -> PathBuf {
-        self.tree.join(name)
     }
 
     fn mode(&self, mode: &str) {
@@ -1203,297 +888,67 @@ impl Approval {
         fs::read(self.tree.with_file_name("trash").join("calls")).map_or(0, |c| c.len())
     }
 
-    fn show(&self, plan: &Plan) -> Reply {
-        get(
-            &self.server,
-            &format!("/plans/{}", plan.id),
-            &[&self.cookie],
-        )
+    /// Names still in the scanned folder.
+    fn left(&self) -> Vec<String> {
+        let names = list(&self.tree).into_iter().map(|(name, _)| name);
+        names.filter(|name| name != "src").collect()
     }
 
-    /// The single-use token of the approval form, or nothing if there is no form.
-    fn approve_token(&self, plan: &Plan) -> Option<String> {
-        let page = self.show(plan).body;
-        let rest = page.split(r#"name="approve_token" value=""#).nth(1)?;
-        rest.split('"').next().map(str::to_owned)
-    }
-
-    fn fresh(&self) -> String {
-        self.approve_token(&self.plan)
-            .unwrap_or_else(|| panic!("no approval form"))
-    }
-
-    fn full(&self, approve: &str, plan: &Plan) -> String {
-        let code = &plan.approval_hash[..8];
-        format!(
-            "token={}&approve_token={approve}&backup=yes&code={code}",
-            self.token
-        )
-    }
-
-    fn send(&self, plan: &Plan, body: &str) -> Reply {
+    fn post(&self, path: &str, rest: &str) -> Reply {
         let signed = [self.cookie.as_str(), FORM, self.origin.as_str()];
-        post(
-            &self.server,
-            &format!("/plans/{}/apply", plan.id),
-            &signed,
-            body,
-        )
+        let body = format!("token={}&{rest}", self.token);
+        post(&self.server, path, &signed, &body)
     }
 
-    /// Nothing was dispatched, recorded or moved.
-    fn assert_untouched(&self, why: &str) {
-        assert_eq!(self.calls(), 0, "{why}");
-        assert!(
-            self.file("a <b>.txt").exists() && self.file("b.txt").exists(),
-            "{why}"
-        );
-        let journal = ad_actions::journal(&self.store(), &self.plan);
-        assert!(matches!(journal, Ok(None)), "{why}: {journal:?}");
+    /// Sends a choice from the results page, waits for the checks and returns the
+    /// page that follows.
+    fn choose(&self, rest: &str) -> String {
+        let reply = self.post(&format!("{}/clean", self.session), rest);
+        assert_eq!(reply.header("location"), Some("/clean"), "{}", reply.body);
+        self.settled()
     }
 
-    fn outcome(&self) -> Option<ActionOutcome> {
-        ad_actions::journal(&self.store(), &self.plan).unwrap_or_else(|e| panic!("{e}"))
+    fn show(&self) -> String {
+        get(&self.server, "/clean", &[&self.cookie]).body
+    }
+
+    /// `/clean` once nothing runs any more.
+    fn settled(&self) -> String {
+        assert!(until(|| !self.show().contains("http-equiv")));
+        self.show()
+    }
+
+    fn results(&self) -> String {
+        get(&self.server, &self.session, &[&self.cookie]).body
+    }
+
+    /// Where a choice leads that asks for no confirmation.
+    fn refused(&self, rest: &str) -> String {
+        let reply = self.post(&format!("{}/clean", self.session), rest);
+        assert_eq!(reply.status, 303, "{}", reply.body);
+        let to = reply.header("location").unwrap_or_default();
+        to.strip_prefix(&self.session).unwrap_or(to).to_owned()
+    }
+
+    fn go(&self, approve: &str) -> Reply {
+        self.post("/clean/go", &format!("approve={approve}"))
     }
 }
 
-#[test]
-fn only_a_complete_approval_moves_the_file_and_only_once() {
-    let a = Approval::new();
-    let path = format!("/plans/{}/apply", a.plan.id);
-    let one = a.fresh();
-    let full = a.full(&one, &a.plan);
-
-    // The four checks of every POST; none of them uses up the approval token.
-    let foreign = "Origin: http://evil.example";
-    let cross = "Sec-Fetch-Site: cross-site";
-    for (extra, status) in [
-        (vec![a.cookie.as_str(), FORM], 403),
-        (vec![a.cookie.as_str(), FORM, foreign], 403),
-        (vec![a.cookie.as_str(), FORM, a.origin.as_str(), cross], 403),
-        (vec![FORM, a.origin.as_str()], 401),
-    ] {
-        assert_eq!(post(&a.server, &path, &extra, &full).status, status);
-    }
-    assert_eq!(
-        a.send(&a.plan, &full.replace(&a.token, &"0".repeat(64)))
-            .status,
-        403
-    );
-    // Reading, or a query string, never approves.
-    let query = get(&a.server, &format!("{path}?{full}"), &[&a.cookie]);
-    assert_eq!(query.status, 405);
-    a.assert_untouched("POST checks");
-
-    // The token is for this plan and this hash, and a plan form's token is not one.
-    let other = new_plan(&a.server, &a.session, &a.tree);
-    assert_eq!(a.send(&other, &a.full(&one, &other)).status, 403);
-    let form = plan_token(&a.server, &a.cookie, &format!("{}/d/D-000001", a.session));
-    assert_eq!(a.send(&a.plan, &a.full(&form, &a.plan)).status, 403);
-    let refused = a.send(&a.plan, &a.full("", &a.plan));
-    assert!(refused.status == 403 && !refused.body.contains("<form"));
-    assert!(!refused.body.contains("ada file yang dipindahkan"));
-    a.assert_untouched("foreign tokens");
-
-    // Incomplete approvals are refused with a new form; each uses its token.
-    let code = &a.plan.approval_hash[..8];
-    for rest in [
-        format!("code={code}"),
-        format!("backup=no&code={code}"),
-        "backup=yes".to_owned(),
-        "backup=yes&code=".to_owned(),
-        format!("backup=yes&code={}", &code[..7]),
-        format!("backup=yes&code={}", &a.plan.approval_hash[..9]),
-        format!("backup=yes&code={}", &a.plan.approval_hash[8..16]),
-    ] {
-        let fresh = a.fresh();
-        let reply = a.send(
-            &a.plan,
-            &format!("token={}&approve_token={fresh}&{rest}", a.token),
-        );
-        assert_eq!(reply.status, 422, "{rest}: {}", reply.body);
-        assert!(
-            reply
-                .body
-                .contains("Permintaan ini tidak memindahkan file apa pun"),
-            "{rest}"
-        );
-        assert_eq!(
-            a.send(&a.plan, &a.full(&fresh, &a.plan)).status,
-            403,
-            "{rest}"
-        );
-    }
-    a.assert_untouched("incomplete approvals");
-
-    let typed = full.replace(code, &format!("+{}+", code.to_uppercase()));
-    let done = a.send(&a.plan, &typed);
-    assert_eq!(done.status, 303, "{}", done.body);
-    assert_eq!(done.header("location"), path.strip_suffix("/apply"));
-    assert!(!a.file("a <b>.txt").exists() && a.file("b.txt").exists());
-    let moved = a.tree.with_file_name("trash").join("a <b>.txt");
-    assert_eq!(
-        fs::read_to_string(moved).unwrap_or_default(),
-        "synthetic copy"
-    );
-    let shown = a.show(&a.plan);
-    assert!(shown.body.contains("SELESAI") && shown.body.contains("trash/a &lt;b&gt;.txt"));
-    assert!(!shown.body.contains("<form") && !shown.body.contains("<script"));
-    let journal = a.server.dir.join(format!("{}.outcome.json", a.plan.id));
-    assert_eq!(mode(&journal), 0o600);
-
-    // The same form again, and a token issued before the first use, do nothing.
-    let again = a.send(&a.plan, &full);
-    assert!(
-        again.status == 403 && again.body.contains("SELESAI"),
-        "{}",
-        again.body
-    );
-    assert_eq!(a.calls(), 1);
-    assert!(a.outcome().is_some_and(|o| o.status == "COMPLETED"));
+/// The form values of the checkboxes on a results page.
+fn page_keys(page: &str) -> impl Iterator<Item = &str> {
+    page.split(r#"name="pick" value=""#)
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
 }
 
-#[test]
-fn stale_plans_cannot_be_approved() {
-    let a = Approval::new();
-
-    // A plan file that was replaced after the page was shown, even consistently.
-    let shown = a.fresh();
-    let file = a.server.dir.join(format!("{}.plan.json", a.plan.id));
-    let original = fs::read(&file).unwrap_or_else(|e| panic!("{e}"));
-    fs::remove_file(&file).unwrap_or_else(|e| panic!("{e}"));
-    let swapped = a.variant(&a.plan.id, |p| p.recovery = "other".into());
-    assert_eq!(a.send(&swapped, &a.full(&shown, &swapped)).status, 403);
-    // One whose content no longer matches its hash.
-    let text = String::from_utf8_lossy(&original).replace("b.txt", "c.txt");
-    fs::write(&file, text).unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(a.show(&a.plan).status, 422);
-    assert_eq!(a.send(&a.plan, &a.full(&shown, &a.plan)).status, 422);
-    fs::write(&file, &original).unwrap_or_else(|e| panic!("{e}"));
-    a.assert_untouched("replaced plan");
-
-    // Expired, and expiring between the page and the click.
-    let ago = |secs| Timestamp::from_system_time(SystemTime::now() - Duration::from_secs(secs));
-    // As long as any plan, so that only its age can refuse it.
-    let end = SystemTime::now() + Duration::from_secs(3);
-    let soon = Timestamp::from_system_time(end);
-    let start = Timestamp::from_system_time(end - Duration::from_secs(15 * 60));
-    let old = a.variant("plan-000000000000000000000001", |p| {
-        (p.created, p.expires) = (ago(1000), ago(100));
-    });
-    let page = a.show(&old);
-    assert!(page.body.contains("KEDALUWARSA") && !page.body.contains("<form"));
-    let ending = a.variant("plan-000000000000000000000002", |p| {
-        (p.created, p.expires) = (start, soon);
-    });
-    let token = a.approve_token(&ending).unwrap_or_default();
-    while !ad_actions::expired(&ending, SystemTime::now()) {
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    let late = a.send(&ending, &a.full(&token, &ending));
-    assert!(
-        late.status == 422 && late.body.contains("KEDALUWARSA"),
-        "{}",
-        late.body
-    );
-    a.assert_untouched("expired plan");
-
-    // An app bundle is for the CLI.
-    let app = a.variant("plan-000000000000000000000003", |p| {
-        p.action = "UNINSTALL_APP_BUNDLE".into();
-    });
-    let page = a.show(&app);
-    assert!(page.body.contains("lewat CLI") && !page.body.contains("<form"));
-
-    // A changed copy, a changed target and a closed review.
-    let token = a.fresh();
-    fs::write(a.file("b.txt"), "synthetic edit").unwrap_or_else(|e| panic!("{e}"));
-    let reply = a.send(&a.plan, &a.full(&token, &a.plan));
-    assert_eq!(reply.status, 422, "{}", reply.body);
-    a.assert_untouched("changed copy");
-    let a = Approval::new();
-    let token = a.fresh();
-    fs::write(a.file("a <b>.txt"), "synthetic edit").unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(a.send(&a.plan, &a.full(&token, &a.plan)).status, 422);
-    a.assert_untouched("changed target");
-    let a = Approval::new();
-    let token = a.fresh();
-    let signed = [a.cookie.as_str(), FORM, a.origin.as_str()];
-    let confirm = format!("token={}&confirm=yes", a.token);
-    let closed = post(
-        &a.server,
-        &format!("{}/cancel", a.session),
-        &signed,
-        &confirm,
-    );
-    assert_eq!(closed.status, 303);
-    let reply = a.send(&a.plan, &a.full(&token, &a.plan));
-    assert!(reply.status == 422 && reply.body.contains("sesi tinjauan sudah ditutup"));
-    a.assert_untouched("closed review");
-}
-
-#[test]
-fn unclear_results_say_so_and_offer_no_retry() {
-    let a = Approval::new();
-    a.mode("error");
-    assert_eq!(a.send(&a.plan, &a.full(&a.fresh(), &a.plan)).status, 303);
-    let page = a.show(&a.plan).body;
-    assert!(page.contains("HASIL TIDAK PASTI") && page.contains("synthetic failure"));
-    assert!(!page.contains("<form") && !page.contains("Tidak ada file yang dipindahkan"));
-    assert_eq!(a.calls(), 1);
-
-    // The move worked, but the helper did not say so: no count is claimed.
-    let a = Approval::new();
-    a.mode("lost");
-    assert_eq!(a.send(&a.plan, &a.full(&a.fresh(), &a.plan)).status, 303);
-    assert!(!a.file("a <b>.txt").exists());
-    let page = a.show(&a.plan).body;
-    assert!(page.contains("HASIL TIDAK PASTI") && page.contains("helper timed out"));
-    assert!(page.contains("<dt>File dipindahkan</dt><dd>tidak diketahui</dd>"));
-
-    // The same when the action code itself stops.
-    let a = Approval::new();
-    a.mode("panic");
-    let reply = a.send(&a.plan, &a.full(&a.fresh(), &a.plan));
-    assert!(reply.status == 500 && reply.body.contains("hasilnya tidak pasti"));
-    assert!(!reply.body.contains("<form") && !reply.body.contains("memindahkan file apa pun"));
-    assert!(a.approve_token(&a.plan).is_none());
-    assert_eq!(a.calls(), 1);
-
-    // The move worked, but its result could not be recorded.
-    let a = Approval::new();
-    a.mode("seal");
-    let reply = a.send(&a.plan, &a.full(&a.fresh(), &a.plan));
-    fs::set_permissions(&a.server.dir, fs::Permissions::from_mode(0o700))
-        .unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(reply.status, 500, "{}", reply.body);
-    assert!(
-        reply.body.contains("mungkin sudah terjadi") && reply.body.contains("trash/a &lt;b&gt;")
-    );
-    assert!(reply.body.contains("HASIL BELUM TERCATAT") && !reply.body.contains("<form"));
-    assert!(!reply.body.contains("ada file yang dipindahkan"));
-    assert!(a.approve_token(&a.plan).is_none());
-
-    // A journal that was lost is not "never attempted" either.
-    let a = Approval::new();
-    assert_eq!(a.send(&a.plan, &a.full(&a.fresh(), &a.plan)).status, 303);
-    let journal = a.server.dir.join(format!("{}.outcome.json", a.plan.id));
-    fs::remove_file(&journal).unwrap_or_else(|e| panic!("{e}"));
-    let page = a.show(&a.plan).body;
-    assert!(page.contains("Belum ada hasil yang tercatat") && !page.contains("<form"));
-    assert!(!page.contains("Belum ada file yang dipindahkan"));
-
-    // A journal that cannot be read is not "never attempted".
-    let a = Approval::new();
-    let token = a.fresh();
-    let journal = a.server.dir.join(format!("{}.outcome.json", a.plan.id));
-    fs::write(&journal, "{").unwrap_or_else(|e| panic!("{e}"));
-    fs::set_permissions(&journal, fs::Permissions::from_mode(0o600))
-        .unwrap_or_else(|e| panic!("{e}"));
-    let reply = a.send(&a.plan, &a.full(&token, &a.plan));
-    assert!(reply.status == 500 && reply.body.contains("tidak bisa dibaca"));
-    assert!(!reply.body.contains("<form") && a.approve_token(&a.plan).is_none());
-    assert_eq!(a.calls(), 0);
+/// The single-use token of a confirmation page, or nothing if it has none.
+fn approval(page: &str) -> String {
+    page.split(r#"name="approve" value=""#)
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// Waits up to 20 seconds.
@@ -1505,96 +960,414 @@ fn until(done: impl Fn() -> bool) -> bool {
 }
 
 #[test]
-fn a_late_wrong_approval_never_says_that_nothing_moved() {
-    let a = Approval::new();
-    a.mode("hold");
-    let (during, after) = (a.fresh(), a.fresh());
-    let wrong = |token: &str| {
-        format!(
-            "token={}&approve_token={token}&backup=yes&code=nope",
-            a.token
-        )
-    };
-    let body = a.full(&a.fresh(), &a.plan);
-    std::thread::scope(|s| {
-        let moving = s.spawn(|| a.send(&a.plan, &body));
-        assert!(until(|| a.calls() == 1));
-        let reply = a.send(&a.plan, &wrong(&during));
-        assert_eq!(reply.status, 422);
-        assert!(reply.body.contains("HASIL BELUM TERCATAT"));
-        assert!(!reply.body.contains("ada file yang dipindahkan"));
-        a.release();
-        assert_eq!(moving.join().map(|r| r.status).unwrap_or_default(), 303);
-    });
-    let reply = a.send(&a.plan, &wrong(&after));
-    assert!(reply.status == 422 && reply.body.contains("SELESAI"));
-    assert!(
-        reply
-            .body
-            .contains("Permintaan ini tidak memindahkan file apa pun")
-    );
-    assert!(!reply.body.contains("ada file yang dipindahkan") && !reply.body.contains("<form"));
-    assert_eq!(a.calls(), 1);
+fn nothing_can_be_deleted_without_enable_actions() {
+    let server = start();
+    let cookie = sign_in(&server);
+    let token = form_token(&server, &cookie);
+    let (tree, session) = scanned(&server, &cookie, &token);
+    let origin = format!("Origin: http://{}", server.addr);
+    let signed = [cookie.as_str(), FORM, origin.as_str()];
+    let page = get(&server, &session, &[&cookie]).body;
+    assert!(page.contains("one.tmp") && page.contains("--enable-actions"));
+    assert!(!page.contains("checkbox") && !page.contains("/clean"));
+    let body = format!("token={token}&what=all&approve=x");
+    for path in [&format!("{session}/clean"), "/clean/go", "/clean/stop"] {
+        assert_eq!(post(&server, path, &signed, &body).status, 404, "{path}");
+    }
+    assert_eq!(get(&server, "/clean", &[&cookie]).status, 404);
+    assert_eq!(list(&tree).len(), FILES.len() + 1);
 }
 
 #[test]
-fn double_clicks_and_closed_browsers_still_move_once() {
-    // Two open forms sent together: one native call, and no false claim.
-    let a = Approval::new();
-    a.mode("hold");
-    let bodies = [a.full(&a.fresh(), &a.plan), a.full(&a.fresh(), &a.plan)];
-    let replies: Vec<Reply> = std::thread::scope(|s| {
-        let sent: Vec<_> = bodies
-            .iter()
-            .map(|b| s.spawn(|| a.send(&a.plan, b)))
-            .collect();
-        // The one that lost answers while the other still moves the file.
-        let lost = until(|| a.calls() == 1 && sent.iter().any(|t| t.is_finished()));
-        a.release();
-        assert!(lost);
-        sent.into_iter()
-            .map(|t| t.join().unwrap_or_else(|_| panic!("request failed")))
-            .collect()
-    });
-    let mut statuses: Vec<u16> = replies.iter().map(|r| r.status).collect();
-    statuses.sort_unstable();
-    assert_eq!(statuses, [303, 500]);
-    for reply in replies.iter().filter(|r| r.status == 500) {
-        assert!(
-            !reply.body.contains("ada file yang dipindahkan"),
-            "{}",
-            reply.body
-        );
-        assert!(!reply.body.contains("<form"));
-    }
-    assert_eq!(a.calls(), 1);
+fn files_move_only_after_the_confirmation_and_only_once() {
+    let c = Cleaning::new();
+    let path = format!("{}/clean", c.session);
+    let before = c.results();
+    assert!(before.contains("4 file bisa dihapus") && before.contains("a &lt;b&gt;.tmp"));
 
-    // The browser goes away during the move: it still ends in the journal, and the
-    // server keeps answering meanwhile.
-    let a = Approval::new();
-    a.mode("hold");
-    let body = a.full(&a.fresh(), &a.plan);
-    let mut stream = TcpStream::connect(a.server.addr).unwrap_or_else(|e| panic!("{e}"));
-    let request = format!(
-        "POST /plans/{}/apply HTTP/1.1\r\nHost: {}\r\n{}\r\n{}\r\n{FORM}\r\nContent-Length: {}\r\n\r\n{body}",
-        a.plan.id,
-        a.server.addr,
-        a.cookie,
-        a.origin,
-        body.len()
+    // The four checks of every POST, on both routes.
+    let foreign = "Origin: http://evil.example";
+    let cross = "Sec-Fetch-Site: cross-site";
+    let all = format!("token={}&what=all", c.token);
+    for path in [path.as_str(), "/clean/go", "/clean/stop"] {
+        for (extra, status) in [
+            (vec![c.cookie.as_str(), FORM], 403),
+            (vec![c.cookie.as_str(), FORM, foreign], 403),
+            (vec![c.cookie.as_str(), FORM, c.origin.as_str(), cross], 403),
+            (vec![FORM, c.origin.as_str()], 401),
+        ] {
+            assert_eq!(post(&c.server, path, &extra, &all).status, status);
+        }
+        let signed = [c.cookie.as_str(), FORM, c.origin.as_str()];
+        let stale = all.replace(&c.token, &"0".repeat(64));
+        assert_eq!(post(&c.server, path, &signed, &stale).status, 403);
+        assert_eq!(
+            get(&c.server, &format!("{path}?{all}"), &[&c.cookie]).status,
+            405
+        );
+    }
+    // Nothing chosen, or nothing that the report offers.
+    for rest in [
+        "what=picked",
+        "what=picked&pick=J-999999&pick=/etc/hosts",
+        "",
+    ] {
+        let reply = c.post(&path, rest);
+        let back = format!("{}?note=none", c.session);
+        assert_eq!(reply.header("location"), Some(back.as_str()), "{rest}");
+    }
+    assert_eq!(get(&c.server, "/clean", &[&c.cookie]).status, 303);
+
+    // The confirmation lists every exact file. Showing it moves nothing.
+    let page = c.choose("what=all");
+    assert!(page.contains("Hapus 4 file?"), "{page}");
+    for name in ["b.tmp", "c.tmp", "one.tmp", "two.tmp"] {
+        assert!(page.contains(&format!("/tree/{name}")), "{name}");
+    }
+    let approve = approval(&page);
+    assert_eq!(approve.len(), 64);
+    let zeros = "0".repeat(64);
+    for wrong in ["", "x", c.token.as_str(), zeros.as_str()] {
+        assert_eq!(c.go(wrong).status, 403, "{wrong}");
+    }
+    // A newer choice replaces the older confirmation.
+    let newer = approval(&c.choose("what=all"));
+    assert_eq!(c.go(&approve).status, 403);
+    assert_eq!((c.calls(), c.left().len()), (0, FILES.len()));
+
+    assert_eq!(c.go(&newer).status, 303);
+    let page = c.settled();
+    assert!(page.contains("Beres. 4 file dihapus"), "{page}");
+    assert_eq!((c.calls(), c.left()), (4, vec!["a <b>.tmp".to_owned()]));
+    // Every file has its own finished journal.
+    let journals = list(&c.server.dir)
+        .iter()
+        .filter(|(name, _)| name.ends_with(".outcome.json"))
+        .count();
+    assert_eq!(journals, 4);
+    // Sending the confirmation again moves nothing more.
+    assert_eq!(c.go(&newer).header("location"), Some("/clean"));
+    assert_eq!(c.calls(), 4);
+    // The copy that stayed is old too, but this scan never offers the last one.
+    let key = page_keys(&before).find(|key| key.starts_with("D-") && key.ends_with(".0"));
+    let page = c.results();
+    assert!(page.contains("Tidak ada yang perlu dibersihkan"), "{page}");
+    assert!(page.contains("salinan lainnya sudah tidak ada: 1 file"));
+    assert_eq!(c.refused("what=all"), "?note=none");
+    let pick = format!("what=picked&pick={}", key.unwrap_or_default());
+    assert_eq!(c.refused(&pick), "?note=outdated");
+    assert_eq!(c.calls(), 4);
+}
+
+#[test]
+fn one_copy_stays_even_when_every_copy_is_ticked() {
+    let c = Cleaning::new();
+    let page = get(&c.server, &c.session, &[&c.cookie]).body;
+    let copies: String = page_keys(&page)
+        .filter(|key| key.starts_with("D-"))
+        .map(|key| format!("&pick={key}"))
+        .collect();
+    assert_eq!(copies.matches("pick").count(), 3);
+    let page = c.choose(&format!("what=picked{copies}"));
+    assert!(page.contains("Hapus 2 file?") && page.contains("tree/a &lt;b&gt;.tmp"));
+    assert_eq!(c.go(&approval(&page)).status, 303);
+    assert!(c.settled().contains("Beres. 2 file dihapus"));
+    assert_eq!(c.left(), ["a <b>.tmp", "one.tmp", "two.tmp"]);
+}
+
+#[test]
+fn files_changed_after_the_confirmation_stay() {
+    let c = Cleaning::new();
+    let page = c.choose("what=all");
+    fs::write(c.tree.join("one.tmp"), "edited since then").unwrap_or_else(|e| panic!("{e}"));
+    // The kept copy changed too, so no other copy may go.
+    fs::write(c.tree.join("a <b>.tmp"), "edited copy").unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(c.go(&approval(&page)).status, 303);
+    let page = c.settled();
+    assert!(page.contains("Beres. 1 file dihapus"), "{page}");
+    assert!(page.contains("Tidak disentuh (3)") && page.contains("sudah berubah"));
+    assert_eq!(c.left(), ["a <b>.tmp", "b.tmp", "c.tmp", "one.tmp"]);
+    assert_eq!(c.calls(), 1);
+}
+
+#[test]
+fn nothing_follows_an_unclear_result() {
+    for mode in ["error", "lost", "panic", "seal"] {
+        let c = Cleaning::new();
+        c.mode(mode);
+        let page = c.choose("what=all");
+        assert_eq!(c.go(&approval(&page)).status, 303, "{mode}");
+        assert!(until(|| !c.show().contains("http-equiv")), "{mode}");
+        let page = c.show();
+        fs::set_permissions(&c.server.dir, fs::Permissions::from_mode(0o700))
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(page.contains("perlu kamu cek"), "{mode}: {page}");
+        assert!(page.contains("Tidak disentuh: 3 file"), "{mode}: {page}");
+        assert!(
+            !page.contains("Beres.") && !page.contains("<form"),
+            "{mode}"
+        );
+        assert_eq!(c.calls(), 1, "{mode}");
+    }
+}
+
+#[test]
+fn stop_and_double_clicks_work_during_a_move() {
+    let c = Cleaning::new();
+    c.mode("hold");
+    let approve = approval(&c.choose("what=all"));
+    // The answer comes while the first file is still moving.
+    assert_eq!(c.go(&approve).header("location"), Some("/clean"));
+    assert!(until(|| c.calls() == 1));
+    assert!(c.show().contains("Memindahkan ke Trash"));
+    // A second click, another choice and the start page all lead to this move.
+    assert_eq!(c.go(&approve).header("location"), Some("/clean"));
+    let again = c.post(&format!("{}/clean", c.session), "what=all");
+    assert_eq!(again.header("location"), Some("/clean"));
+    let home = get(&c.server, "/", &[&c.cookie]);
+    assert_eq!(home.header("location"), Some("/clean"));
+
+    assert_eq!(c.post("/clean/stop", "").status, 303);
+    assert!(c.show().contains("Menghentikan"));
+    c.release();
+    let page = c.settled();
+    assert!(page.contains("Tidak disentuh: 3 file"), "{page}");
+    assert_eq!(c.calls(), 1);
+}
+
+#[test]
+fn an_unclear_file_does_not_block_the_others() {
+    let c = Cleaning::new();
+    c.mode("error");
+    let first = approval(&c.choose("what=all"));
+    assert_eq!(c.go(&first).status, 303);
+    assert!(c.settled().contains("perlu kamu cek"));
+    c.mode("");
+    // The start page and the results ask to look at it; "delete all" goes past it.
+    let home = get(&c.server, "/", &[&c.cookie]).body;
+    let results = c.results();
+    for page in [&home, &results] {
+        assert!(page.contains("Belum pasti") && page.contains("tree/one.tmp"));
+    }
+    let page = c.choose("what=all");
+    assert!(page.contains("Hapus 3 file?") && !page.contains("tree/one.tmp"));
+    assert_eq!(c.go(&approval(&page)).status, 303);
+    assert!(c.settled().contains("Beres. 3 file dihapus"));
+    assert_eq!(c.left(), ["a <b>.tmp", "one.tmp"]);
+}
+
+#[test]
+fn a_lock_stops_before_the_move_and_says_so() {
+    let c = Cleaning::new();
+    let page = c.choose("what=all");
+    let lock = c.server.dir.join(".lock-action-execution");
+    fs::write(&lock, "").unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(c.go(&approval(&page)).status, 303);
+    let page = c.settled();
+    assert!(page.contains("Berhenti karena") && page.contains(".lock-action-execution"));
+    assert!(page.contains("Tidak ada yang dihapus") && page.contains("Tidak disentuh: 4 file"));
+    assert!(!page.contains("pasti") && c.calls() == 0, "{page}");
+    // Nothing was tried, so everything is offered again.
+    fs::remove_file(&lock).unwrap_or_else(|e| panic!("{e}"));
+    assert!(c.results().contains("4 file bisa dihapus"));
+}
+
+fn many(prefix: &str, n: usize) -> Vec<(String, String)> {
+    (0..n)
+        .map(|i| {
+            (
+                format!("{prefix}-{i:03}.tmp"),
+                format!("synthetic number {i:04} {prefix:>60}"),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn refused_files_do_not_hide_the_others() {
+    // Larger than every other file, so they all come first.
+    let c = Cleaning::with(prepare_anywhere, with_fake_trash, &many("big", 501));
+    assert!(c.results().contains("505 file bisa dihapus"));
+    let page = c.choose("what=all");
+    assert!(page.contains("Hapus 4 file?"), "{page}");
+    assert!(page.contains("Tidak disentuh (501)") && page.contains("synthetic refusal"));
+}
+
+/// Says that the move worked, without one.
+fn pretend(
+    _: &SessionStore,
+    _: &Environment,
+    plan: &str,
+    _: &str,
+    _: &Cancel,
+) -> Result<Applied, Refusal> {
+    finished(plan, "COMPLETED")
+}
+
+fn never_sent(
+    _: &SessionStore,
+    _: &Environment,
+    plan: &str,
+    _: &str,
+    _: &Cancel,
+) -> Result<Applied, Refusal> {
+    finished(plan, "NOT_DISPATCHED")
+}
+
+fn finished(plan: &str, status: &str) -> Result<Applied, Refusal> {
+    let outcome = ActionOutcome {
+        plan_id: plan.into(),
+        status: status.into(),
+        message: "synthetic message".into(),
+        ..ActionOutcome::default()
+    };
+    Ok(Applied {
+        outcome,
+        replayed: false,
+    })
+}
+
+#[test]
+fn more_files_than_one_part_holds_come_later() {
+    let c = Cleaning::with(prepare_anywhere, pretend, &many("small", 499));
+    let page = c.choose("what=all");
+    assert!(page.contains("Hapus 500 file?") && page.contains("Masih ada 3 file lagi"));
+    assert_eq!(c.go(&approval(&page)).status, 303);
+    let page = c.settled();
+    assert!(page.contains("Beres. 500 file dihapus") && page.contains("Masih ada 3 file lagi"));
+    assert!(!page.contains("Berhenti") && !page.contains("Tidak disentuh"));
+}
+
+#[test]
+fn a_move_that_never_started_is_not_a_deleted_file() {
+    let c = Cleaning::with(prepare_anywhere, never_sent, &[]);
+    assert_eq!(c.go(&approval(&c.choose("what=all"))).status, 303);
+    let page = c.settled();
+    assert!(page.contains("Tidak ada yang dihapus") && page.contains("Tidak disentuh (4)"));
+    assert!(page.contains("synthetic message") && !page.contains("Beres."));
+}
+
+/// A plan whose 15 minutes are over.
+fn prepare_expired(
+    store: &SessionStore,
+    env: &Environment,
+    scan: &str,
+    finding: &str,
+    options: &Options,
+    cancel: &Cancel,
+) -> Result<Plan, Refusal> {
+    let mut plan = prepare_anywhere(store, env, scan, finding, options, cancel)?;
+    plan.expires = plan.created;
+    Ok(plan)
+}
+
+#[test]
+fn an_expired_confirmation_leads_back_to_the_results() {
+    let c = Cleaning::with(prepare_expired, with_fake_trash, &[]);
+    assert_eq!(c.refused("what=all"), "/clean");
+    let expired = || {
+        let reply = get(&c.server, "/clean", &[&c.cookie]);
+        reply.header("location").map(str::to_owned)
+    };
+    assert!(until(
+        || expired() == Some(format!("{}?note=expired", c.session))
+    ));
+    assert_eq!(c.calls(), 0);
+}
+
+/// Waits until Stop, at most 20 seconds, and then still has a plan.
+fn prepare_slowly(
+    store: &SessionStore,
+    env: &Environment,
+    scan: &str,
+    finding: &str,
+    options: &Options,
+    cancel: &Cancel,
+) -> Result<Plan, Refusal> {
+    until(|| cancel.is_done());
+    prepare_anywhere(store, env, scan, finding, options, &Cancel::new())
+}
+
+fn prepare_badly(
+    _: &SessionStore,
+    _: &Environment,
+    _: &str,
+    _: &str,
+    _: &Options,
+    _: &Cancel,
+) -> Result<Plan, Refusal> {
+    panic!("synthetic panic")
+}
+
+#[test]
+fn stopped_and_failed_checks_never_ask_for_a_confirmation() {
+    let c = Cleaning::with(prepare_slowly, with_fake_trash, &[]);
+    assert_eq!(c.refused("what=all"), "/clean");
+    assert!(c.show().contains("Memeriksa file"));
+    assert_eq!(c.post("/clean/stop", "").status, 303);
+    let location = || {
+        let reply = get(&c.server, "/clean", &[&c.cookie]);
+        reply.header("location").map(str::to_owned)
+    };
+    assert!(until(|| location().as_deref() == Some("/")));
+
+    let c = Cleaning::with(prepare_badly, with_fake_trash, &[]);
+    let page = c.choose("what=all");
+    assert!(page.contains("tidak bisa dihapus dari sini") && !page.contains("<form"));
+    assert!(page.contains("Tidak disentuh (4)") && page.contains("berhenti tiba-tiba"));
+}
+
+#[test]
+fn refused_places_are_counted_or_explained() {
+    let project = [(
+        "src/old.tmp".to_owned(),
+        "synthetic project file".to_owned(),
+    )];
+    let c = Cleaning::with(prepare_anywhere, with_fake_trash, &project);
+    let page = c.results();
+    assert!(page.contains("4 file bisa dihapus") && !page.contains("old.tmp"));
+    assert!(
+        page.contains("Dilindungi dan tidak disentuh: 1 file"),
+        "{page}"
     );
-    stream
-        .write_all(request.as_bytes())
+    // A folder that others can change is refused by the plan, with its real reason.
+    fs::set_permissions(&c.tree, fs::Permissions::from_mode(0o770))
         .unwrap_or_else(|e| panic!("{e}"));
-    assert!(until(|| a.calls() == 1));
-    drop(stream);
-    assert!(a.show(&a.plan).body.contains("HASIL BELUM TERCATAT"));
-    a.release();
-    assert!(until(|| a
-        .outcome()
-        .is_some_and(|o| o.status == "COMPLETED")));
-    assert!(a.show(&a.plan).body.contains("SELESAI"));
-    assert_eq!(a.calls(), 1);
+    let page = c.choose("what=all");
+    assert!(
+        page.contains("Foldernya bisa diubah pengguna lain"),
+        "{page}"
+    );
+    assert!(!page.contains("<form") && !page.contains("Bukan file milikmu"));
+}
+
+#[test]
+fn closed_and_old_scans_offer_nothing_to_delete() {
+    let nothing = |c: &Cleaning| {
+        let page = c.results();
+        assert!(page.contains("one.tmp") && page.contains("Pindai lagi"));
+        assert!(!page.contains("checkbox") && !page.contains("/clean"));
+        // Nor does a page that was open before.
+        assert_eq!(c.refused("what=all"), "");
+        assert_eq!(get(&c.server, "/clean", &[&c.cookie]).status, 303);
+    };
+    let c = Cleaning::new();
+    let id = c.session.trim_start_matches("/s/");
+    SessionStore::new(&c.server.dir)
+        .cancel(id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    nothing(&c);
+
+    let c = Cleaning::new();
+    let id = c.session.trim_start_matches("/s/");
+    let mut report = SessionStore::new(&c.server.dir)
+        .load(id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    report.timestamp =
+        Timestamp::from_system_time(SystemTime::now() - Duration::from_secs(25 * 3600));
+    let text = serde_json::to_string(&report).unwrap_or_else(|e| panic!("{e}"));
+    fs::write(c.server.dir.join(format!("{id}.json")), text).unwrap_or_else(|e| panic!("{e}"));
+    nothing(&c);
 }
 
 #[test]
@@ -1602,7 +1375,7 @@ fn pages_are_english_until_the_reader_switches() {
     let server = start();
     let cookie = sign_in_only(&server);
     let english = get(&server, "/s/scan-a", &[&cookie]);
-    assert!(english.body.contains(r#"<html lang="en">"#) && english.body.contains("SUMMARY"));
+    assert!(english.body.contains(r#"<html lang="en">"#) && english.body.contains("Full report"));
 
     // The links of the header: remember the choice, then show the same page.
     let reply = get(&server, "/s/scan-a?lang=id", &[&cookie]);
@@ -1615,7 +1388,7 @@ fn pages_are_english_until_the_reader_switches() {
     );
     let both = format!("{cookie}; ad_lang=id");
     let page = get(&server, "/s/scan-a", &[&both]).body;
-    assert!(page.contains(r#"<html lang="id">"#) && page.contains("RINGKASAN"));
+    assert!(page.contains(r#"<html lang="id">"#) && page.contains("Laporan lengkap"));
     let back = get(&server, "/?lang=en", &[&both]);
     assert!(
         back.header("set-cookie")
@@ -1626,16 +1399,13 @@ fn pages_are_english_until_the_reader_switches() {
     // A refused form is shown at its own address; the link leads to its page.
     let origin = format!("Origin: http://{}", server.addr);
     let signed = [cookie.as_str(), FORM, origin.as_str()];
-    let path = "/s/scan-a/cancel";
-    let refused = post(
-        &server,
-        path,
-        &signed,
-        &format!("token={}", form_token(&server, &cookie)),
-    );
-    assert!(refused.status == 400 && refused.body.contains("Tick the confirmation first"));
-    let reply = get(&server, &format!("{path}?lang=id"), &[&cookie]);
-    assert_eq!(reply.header("location"), Some("/s/scan-a"));
+    let body = scan_body(&form_token(&server, &cookie), "");
+    let refused = post(&server, "/scan", &signed, &body);
+    assert!(refused.status == 400 && refused.body.contains("Choose a folder first"));
+    for (path, page) in [("/scan", "/scan"), ("/s/scan-a/clean", "/s/scan-a")] {
+        let reply = get(&server, &format!("{path}?lang=id"), &[&cookie]);
+        assert_eq!(reply.header("location"), Some(page));
+    }
 
     // Anything else is no choice: unknown values, other cookies, other addresses.
     for path in ["/?lang=fr", "/?lang=", "/?lang=id%0d%0aX:y"] {

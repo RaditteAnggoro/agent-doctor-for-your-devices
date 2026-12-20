@@ -1480,6 +1480,7 @@ pub const SENTENCES: &[(&str, &str)] = &[
         "Pratinjau terminal: 20 pertama dari {} temuan. Pakai report/export untuk inventaris lengkap yang tersimpan, atau arahkan keluaran scan ke file.",
     ),
     // The UI server.
+    ("it stopped unexpectedly", "berhenti tiba-tiba"),
     ("session not found", "sesi tidak ditemukan"),
     (
         "the scan finished but could not be saved: {}",

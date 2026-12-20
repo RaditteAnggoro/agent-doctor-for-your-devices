@@ -118,8 +118,12 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 
 ## Remaining
 
-- UI: persist theme/CRT choice (preference cookie); optional bundled OFL fonts
-  only with the user's consent to download them.
+- UI: optional bundled OFL fonts, only with the user's consent to download them.
+
+- Simple UI done (user request, 2026-12-20, [ADR 0009](../../../docs/adr/0009-simple-clean-up-flow.md)):
+  scan, checklist or delete all, one confirmation, result; desktop layout. It replaces the
+  technical pages of U2–U4. Still one plan, hash, check and journal per file. Review
+  decisions are made in the CLI only.
 
 - UI track U1–U4 is planned in `plan.md`; ADR 0005 is Accepted. U0–U4 are done.
   - **U0 done:** port 7878 with fallback; the browser opens automatically, and
@@ -144,6 +148,7 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 
 ## Next action
 
-Phase 6. The UI and Markdown reports are in two languages, English by default and
+Phase 6. The `AGENTS.md` rule "fresh per-plan user approval" has no wording yet for one
+confirmation that covers a displayed list of plans: ask the user. The UI and Markdown reports are in two languages, English by default and
 Indonesian as an option (user request, 2026-12-20; ADR 0008). Open decisions for the user: a signal crate, so
 Ctrl+C releases the lock files, and the number of the first Rust release.

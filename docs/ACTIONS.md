@@ -8,8 +8,9 @@ fallback exists. Scans remain read-only regardless of action availability.
 
 > This guide describes the Go CLI. The Rust build (`agent-doctor-rs`, and
 > `agent-doctor-ui --enable-actions`) follows the same or stricter rules. `agent-doctor-rs`
-> has the same `plan`, `apply` and `action-status` commands; the UI can plan and move one
-> file, not an app. The two builds do not accept each other's plans
+> has the same `plan`, `apply` and `action-status` commands; the UI moves the files
+> you tick after one confirmation of the whole list, with one plan per file, and no apps
+> ([ADR 0009](adr/0009-simple-clean-up-flow.md)). The two builds do not accept each other's plans
 > ([ADR 0007](adr/0007-action-plans.md)).
 
 ## Capability

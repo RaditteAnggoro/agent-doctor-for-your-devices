@@ -91,7 +91,7 @@ adalah `~/Library/Application Support/agent-doctor/sessions`. Tambahkan
 `--data-dir <folder>` hanya kalau saat memindai kamu memakai `--data-dir`
 dengan folder yang sama.
 
-Tampilannya berbahasa Inggris. Untuk bahasa Indonesia, klik **ID** di kanan atas; pilihan
+Tampilannya berbahasa Inggris. Untuk bahasa Indonesia, klik **Indonesia** di kanan atas; pilihan
 ini diingat di browser itu. Nama tombol di bawah ini memakai versi Indonesia. Di CLI versi
 Rust (`agent-doctor-rs`), tambahkan `--lang id` untuk laporan Markdown dan mode ngobrol.
 
@@ -103,44 +103,42 @@ sekali). Setelah masuk, cukup buka `http://127.0.0.1:7878/` lagi di browser
 yang sama selama server masih jalan. Pakai `--no-open` kalau tidak mau browser
 dibuka otomatis, misalnya di komputer yang dipakai bersama.
 
-**Memindai dari browser:** klik **Pindai folder** (atau F9), centang yang mau
-dicek, lalu **Mulai pindai**. Sampah dan Duplikat butuh folder: tulis path-nya atau
-pilih Downloads/Desktop/Dokumen. Aplikasi dan Performa tidak butuh folder. Halaman progres memperbarui diri tiap 2 detik dan punya tombol
-**Hentikan pindaian**. Setelah selesai, kamu langsung dibawa ke ringkasan hasil.
-Hasilnya tersimpan sebagai sesi pribadi, sama seperti `scan --store`, jadi CLI
-juga bisa membacanya.
+**Cara pakainya:**
 
-**Mencatat keputusan dari browser:**
+1. **Pilih folder.** Klik **Downloads**, **Desktop** atau **Dokumen**. Untuk folder lain,
+   tulis lokasinya lalu klik **Pindai**. Pindaian mencari sisa file lama dan file dobel.
+2. **Lihat hasilnya.** File yang paling besar ada di atas, lengkap dengan tempat, umur dan
+   ukurannya. Tidak ada yang dicentang otomatis.
+3. **Pilih yang mau dihapus.** Centang beberapa file lalu klik **Hapus yang dipilih**, atau
+   langsung klik **Hapus semua**.
+4. **Konfirmasi.** Kamu melihat daftar file persisnya. Klik **Ya, hapus** kalau sudah benar,
+   atau **Batal**.
 
-- Buka sebuah temuan. Di bagian **Pilihan tercatat**, pilih salah satu:
-  - **Simpan** (`keep`)
-  - **Tinjau nanti** (`review-later`)
-  - **Lewati** (`skip`)
-  - **Sudah ditinjau** (`mark-reviewed`)
+Dari file yang isinya sama, satu salinan selalu disimpan, walaupun semuanya kamu centang.
 
-  Tambahkan catatan kalau perlu, lalu klik **Simpan keputusan**. Keputusan
-  tersimpan di sesi yang sama dengan `agent-doctor review`, jadi CLI melihat
-  hal yang sama.
-- Di halaman Sampah/Duplikat, saring temuan menurut keputusanmu, misalnya
-  **Belum** untuk melihat temuan yang belum diputuskan.
-- Kalau sudah selesai meninjau, buka ringkasan lalu pilih **Tutup sesi
-  tinjauan**. Setelah ditutup, keputusan tidak bisa diubah lagi, tapi laporannya
-  tetap bisa dibaca.
+**Tombol hapus hanya muncul kalau kamu mengaktifkannya** (eksperimental, khusus macOS):
 
-Mencatat keputusan tidak menghapus atau memindahkan file apa pun.
+```sh
+cargo run -p ad-server --bin agent-doctor-ui -- --enable-actions
+```
 
-**Membuat rencana pindah ke Trash (eksperimental, khusus macOS):** jalankan UI dengan
-`--enable-actions`, lalu salin link yang dicetak di terminal ke browser. Di halaman
-temuan Sampah atau Duplikat akan muncul bagian **Rencana pindah ke Trash**. Untuk
-duplikat, pilih salinan yang dipindah dan salinan yang tetap disimpan. Rencananya
-menampilkan file persisnya, akibatnya, dan cara memulihkannya, lalu kedaluwarsa dalam
-15 menit. Sampai di sini belum ada file yang dipindahkan.
+Dengan pilihan ini browser tidak terbuka sendiri. Salin link yang dicetak di terminal.
 
-Kalau isinya sudah benar, centang bahwa kamu sudah membacanya, ketik 8 karakter pertama
-hash yang tampil, lalu pilih **Pindahkan ke Trash**. Halaman yang sama lalu menampilkan
-hasilnya dan lokasi file di Trash. Untuk memulihkan, pindahkan lagi file itu dari Trash
-ke lokasi asalnya. Kalau hasilnya **tidak pasti**, periksa kedua lokasi dulu dan jangan
-diulang.
+File yang dihapus masuk ke **Trash**, tidak langsung hilang. Untuk mengembalikannya,
+keluarkan lagi dari Trash. Ruang penyimpanan baru lega setelah Trash kamu kosongkan. File
+yang berubah sejak dipindai, dilindungi, atau bagian dari sebuah proyek tidak disentuh, dan
+alasannya ditampilkan. Kalau ada hasil yang **belum pasti**, cek dulu folder asalnya dan
+Trash sebelum mencoba lagi.
+
+Kalau muncul pesan bahwa ada file `.lock-…`, biasanya aplikasinya pernah ditutup saat masih
+menghapus. Pastikan tidak ada Agent Doctor lain yang berjalan, hapus file yang disebut di
+pesan itu, lalu coba lagi.
+
+**Aplikasi dan performa:** klik **Aplikasi besar dan jarang dipakai** atau **Kenapa
+lambat?** di halaman awal. Bagian ini hanya menampilkan informasi.
+
+Rincian teknis ada di **Laporan lengkap** di bawah halaman hasil. Mencatat keputusan seperti
+`keep` atau `review-later` sekarang lewat CLI: `agent-doctor review`.
 
 Terminal akan tampak diam selama server berjalan. Itu normal. Tekan Ctrl+C
 kalau sudah selesai. Server hanya mendengarkan di `127.0.0.1`. Pindaian hanya

@@ -1,16 +1,17 @@
-//! Scan routes (UI stage U1, ADR 0005): a form to choose a folder, one scan at
-//! a time on a worker thread, a self-refreshing progress page and a cancel
+//! Start page and scan routes: one press on a folder starts a scan, one at a
+//! time on a worker thread, with a self-refreshing progress page and a Stop
 //! button. The scan uses the same pipeline as the CLI (`ad_features::run`) and
 //! only reads; its report is saved as a new private session.
 
 use std::path::PathBuf;
 use std::sync::{Arc, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use ad_features::run::{self, Request as ScanRequest};
 use ad_lang::Lang;
+use ad_model::Timestamp;
 use ad_scan::Cancel;
-use ad_web::{QuickRoot, ScanForm, ScanProgress};
+use ad_web::{Earlier, Home, QuickRoot, Work};
 use axum::Extension;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
@@ -18,13 +19,18 @@ use axum::response::Response;
 
 use crate::{Shared, form, html, html_error, redirect};
 
+/// Enough for a large Downloads folder. The Stop button ends a scan sooner and
+/// keeps what was found.
+const MAX_FILES: i64 = 100_000;
+const MAX_DEPTH: i64 = 32;
+const MAX_BYTES: i64 = 16 << 30;
+const TIME_LIMIT: Duration = Duration::from_secs(300);
+
 #[derive(Debug)]
 pub(crate) struct Job {
     cancel: Cancel,
     started: Instant,
     roots: Vec<String>,
-    features: Vec<String>,
-    timeout: Duration,
     cancelling: bool,
     /// `Ok(scan_id)` once saved, `Err(message)` if it could not be.
     outcome: Option<Result<String, String>>,
@@ -60,41 +66,80 @@ fn quick_roots(lang: Lang) -> Vec<QuickRoot> {
     .collect()
 }
 
-fn form_html(
+/// Saved scans, newest first.
+fn earlier(shared: &Shared) -> Result<Vec<Earlier>, ad_session::SessionError> {
+    let store = &shared.store;
+    let mut list: Vec<Earlier> = store
+        .list()?
+        .into_iter()
+        .map(|id| match store.load(&id) {
+            Ok(report) => Earlier {
+                id,
+                when: report.timestamp,
+                roots: report.scope.roots.to_vec(),
+                features: report.selected_features.to_vec(),
+                error: None,
+            },
+            Err(e) => Earlier {
+                id,
+                error: Some(e.to_string()),
+                ..Earlier::default()
+            },
+        })
+        .collect();
+    list.sort_by(|a, b| b.when.nanos_since(&a.when).cmp(&0));
+    Ok(list)
+}
+
+fn home_html(
     lang: Lang,
     shared: &Shared,
     status: StatusCode,
-    form: &ScanForm,
+    root: &str,
     error: Option<&str>,
 ) -> Response {
+    let earlier = match earlier(shared) {
+        Ok(earlier) => earlier,
+        Err(e) => {
+            return html_error(lang, StatusCode::INTERNAL_SERVER_ERROR, &e.to_string());
+        }
+    };
+    let unsettled = crate::unsettled(shared);
+    let unsure: Vec<&str> = unsettled.iter().map(|o| o.target.as_str()).collect();
+    let home = Home {
+        unsure: &unsure,
+        quick: &quick_roots(lang),
+        earlier: &earlier,
+        root,
+        error,
+    };
+    let now = Timestamp::from_system_time(SystemTime::now());
     html(
         status,
-        ad_web::scan_page(lang, form, &quick_roots(lang), &shared.form_token, error),
+        ad_web::home_page(lang, &home, &now, &shared.form_token),
     )
 }
 
-/// `GET /scan`: the form, or the running scan if there is one.
-pub(crate) async fn form_page(
-    State(shared): State<Arc<Shared>>,
-    Extension(lang): Extension<Lang>,
-    request: Request,
-) -> Response {
-    if job(&shared).as_ref().is_some_and(|j| j.outcome.is_none()) {
-        return redirect("/scan/status");
-    }
-    let query = request.uri().query().unwrap_or_default();
-    let mut form = ScanForm::default();
-    if let Some(pairs) = form::pairs(query)
-        && let Some(root) = form::first(&pairs, "root")
-    {
-        form.root = root.to_owned();
-    }
-    form_html(lang, &shared, StatusCode::OK, &form, None)
+fn running(shared: &Shared) -> bool {
+    job(shared).as_ref().is_some_and(|j| j.outcome.is_none())
 }
 
-/// Reads and checks a POST form: urlencoded, bounded, carrying the form token.
-fn number(value: &str) -> Option<i64> {
-    value.trim().parse().ok()
+/// `GET /`: the start page, or whatever is running now.
+pub(crate) async fn home(
+    State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
+) -> Response {
+    if running(&shared) {
+        return redirect("/scan/status");
+    }
+    if shared
+        .actions
+        .as_ref()
+        .is_some_and(crate::clean::Actions::busy)
+    {
+        return redirect("/clean");
+    }
+    home_html(lang, &shared, StatusCode::OK, "", None)
 }
 
 /// `POST /scan`: check the choice exactly as the CLI does, then start.
@@ -107,55 +152,33 @@ pub(crate) async fn start(
         Ok(pairs) => pairs,
         Err(refusal) => return refusal,
     };
-    let features: Vec<String> = pairs
+    let mut features: Vec<String> = pairs
         .iter()
         .filter(|(k, _)| k == "feature")
         .map(|(_, v)| v.clone())
         .collect();
-    let field = |name: &str| form::first(&pairs, name).unwrap_or_default().to_owned();
-    let form = ScanForm {
-        root: field("root").trim().to_owned(),
-        features: features.clone(),
-        max_files: field("max_files"),
-        max_depth: field("max_depth"),
-        max_mib: field("max_mib"),
-        timeout_secs: field("timeout_secs"),
-    };
-    let refuse =
-        |message: &str| form_html(lang, &shared, StatusCode::BAD_REQUEST, &form, Some(message));
     if features.is_empty() {
-        return refuse(lang.pick(
-            "choose at least one check",
-            "pilih minimal satu pemeriksaan",
-        ));
+        features = vec!["junk".into(), "duplicates".into()];
     }
-    if form.root.is_empty() && features.iter().any(|f| run::needs_scope(f)) {
-        return refuse(lang.pick(
-            "type the path of the folder to scan for Junk or Duplicates",
-            "tulis path folder yang mau dipindai untuk Sampah atau Duplikat",
-        ));
+    let root = form::first(&pairs, "root")
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
+    let refuse =
+        |message: &str| home_html(lang, &shared, StatusCode::BAD_REQUEST, &root, Some(message));
+    if root.is_empty() && features.iter().any(|f| run::needs_scope(f)) {
+        return refuse(lang.pick("Choose a folder first.", "Pilih dulu foldernya."));
     }
-    let (Some(max_files), Some(max_depth), Some(max_mib), Some(timeout)) = (
-        number(&form.max_files),
-        number(&form.max_depth),
-        number(&form.max_mib),
-        number(&form.timeout_secs),
-    ) else {
-        return refuse(lang.pick(
-            "the scan limits must be whole numbers",
-            "batas pindaian harus berupa angka bulat",
-        ));
-    };
     let request = ScanRequest {
-        roots: Some(form.root.clone())
+        roots: Some(root.clone())
             .filter(|r| !r.is_empty())
             .into_iter()
             .collect(),
         features,
-        max_files,
-        max_depth,
-        max_bytes: max_mib.saturating_mul(1 << 20),
-        timeout: Duration::from_secs(u64::try_from(timeout).unwrap_or(0)),
+        max_files: MAX_FILES,
+        max_depth: MAX_DEPTH,
+        max_bytes: MAX_BYTES,
+        timeout: TIME_LIMIT,
         ..ScanRequest::default()
     };
     let env = shared.env.get_or_init(ad_platform::detect).clone();
@@ -178,22 +201,12 @@ pub(crate) async fn start(
     {
         let mut slot = job(&shared);
         if slot.as_ref().is_some_and(|j| j.outcome.is_none()) {
-            drop(slot);
-            return html_error(
-                lang,
-                StatusCode::CONFLICT,
-                lang.pick(
-                    "a scan is already running; wait for it or cancel it at /scan/status",
-                    "masih ada pindaian yang berjalan; tunggu atau hentikan di /scan/status",
-                ),
-            );
+            return redirect("/scan/status");
         }
         *slot = Some(Job {
             cancel: cancel.clone(),
             started: Instant::now(),
             roots: checked.scope.roots.to_vec(),
-            features: checked.features.clone(),
-            timeout: checked.timeout,
             cancelling: false,
             outcome: None,
         });
@@ -227,6 +240,7 @@ pub(crate) async fn start(
             ),
         );
     }
+    crate::settle(|| !running(&shared)).await;
     redirect("/scan/status")
 }
 
@@ -241,17 +255,18 @@ pub(crate) async fn status(
     };
     match &current.outcome {
         None => {
-            let progress = ScanProgress {
-                roots: current.roots.clone(),
-                features: current.features.clone(),
-                elapsed_secs: current.started.elapsed().as_secs(),
-                timeout_secs: current.timeout.as_secs(),
-                cancelling: current.cancelling,
+            let subject = if current.roots.is_empty() {
+                vec![lang.pick("This device", "Perangkat ini").to_owned()]
+            } else {
+                current.roots.clone()
             };
+            let secs = current.started.elapsed().as_secs();
+            let stopping = current.cancelling;
             drop(slot);
+            let work = Work::Scanning { subject, secs };
             html(
                 StatusCode::OK,
-                ad_web::scan_running_page(lang, &progress, &shared.form_token),
+                ad_web::working_page(lang, &work, stopping, &shared.form_token),
             )
         }
         Some(Ok(id)) => {
@@ -260,9 +275,9 @@ pub(crate) async fn status(
             redirect(&to)
         }
         Some(Err(message)) => {
-            let page = ad_web::scan_failed_page(lang, message);
+            let page = html_error(lang, StatusCode::INTERNAL_SERVER_ERROR, message);
             *slot = None;
-            html(StatusCode::INTERNAL_SERVER_ERROR, page)
+            page
         }
     }
 }
@@ -279,6 +294,7 @@ pub(crate) async fn cancel(State(shared): State<Arc<Shared>>, request: Request) 
         job.cancel.cancel();
         job.cancelling = true;
     }
+    crate::settle(|| !running(&shared)).await;
     redirect("/scan/status")
 }
 

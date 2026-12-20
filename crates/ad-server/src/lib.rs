@@ -9,39 +9,39 @@
 //! - **DNS rebinding and cross-site requests.** `Host` must name this server's
 //!   loopback address and port; a present `Origin` must be this server; a present
 //!   `Sec-Fetch-Site` must be `same-origin` or `none`.
-//! - **Scans only read; reviews only write review state.** `GET` and `HEAD`
-//!   everywhere; `POST` only on the scan routes (stage U1) and the review routes
-//!   (stage U2, ADR 0005), and only with this server's `Origin`, a same-origin
-//!   `Sec-Fetch-Site` when present, the cookie and the form token. A scan reads
-//!   the chosen folder and saves one new private session; a review writes that
-//!   session's review state. Without `--enable-actions` no endpoint can change,
-//!   move or delete a file, app or process.
-//! - **Actions are opt-in.** Only after [`Ui::enable_actions`] (`--enable-actions`)
-//!   can a form save an action plan (stage U3) or carry out one saved plan (stage
-//!   U4); otherwise those routes do not exist. Each form has a single-use token of
-//!   its own. Approving needs a token bound to the plan's full hash, the typed
-//!   start of that hash and a tick, and can only move that one file to the Trash.
+//! - **Scans only read.** `GET` and `HEAD` everywhere; `POST` only on the scan
+//!   routes and, with `--enable-actions`, the delete routes, and only with this
+//!   server's `Origin`, a same-origin `Sec-Fetch-Site` when present, the cookie and
+//!   the form token. A scan reads the chosen folder and saves one new private
+//!   session. Without `--enable-actions` no endpoint can change, move or delete a
+//!   file, app or process.
+//! - **Deleting is opt-in.** Only after [`Ui::enable_actions`] (`--enable-actions`)
+//!   can picked files move to the Trash (ADR 0009); otherwise those routes do not
+//!   exist. A confirmation page lists every exact file and holds a single-use token
+//!   for exactly those plans.
 //! - **Strict headers.** CSP refusing all scripts and allowing only this server's
 //!   own stylesheet; no CORS headers; no caching, framing, sniffing or referrer.
 //!
 //! All action rules live in `ad-actions`, shared with the CLI.
 
-mod approve;
 mod assets;
 mod browser;
+mod clean;
 mod form;
 mod language;
-mod plan;
-mod review;
 mod scan;
 
+use std::collections::HashSet;
 use std::fmt;
 use std::io;
 use std::net::{IpAddr, SocketAddr, TcpListener};
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant, SystemTime};
 
 use ad_lang::Lang;
+use ad_model::Timestamp;
 use ad_session::{SessionError, SessionStore, valid_id};
+use ad_web::{Choices, Note, Offer};
 use axum::body::Body;
 use axum::extract::{Path, Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
@@ -53,7 +53,7 @@ use serde::Serialize;
 
 pub use assets::{ASSETS, Asset};
 pub use browser::{open_browser, opener};
-pub use plan::Apply;
+pub use clean::{Apply, Prepare};
 
 /// The port `agent-doctor-ui` tries first, so the address stays the same between runs.
 pub const DEFAULT_PORT: u16 = 7878;
@@ -67,13 +67,7 @@ fn post_allowed(path: &str) -> bool {
     if matches!(path, "/scan" | "/scan/cancel") {
         return true;
     }
-    let parts: Vec<&str> = path.split('/').collect();
-    match parts.as_slice() {
-        ["", "s", id, "cancel"] => valid_id(id),
-        ["", "s", id, "d", finding, "review" | "plan"] => valid_id(id) && valid_id(finding),
-        ["", "plans", id, "apply"] => valid_id(id),
-        _ => false,
-    }
+    clean::posts(path)
 }
 
 #[derive(Debug)]
@@ -113,7 +107,7 @@ pub(crate) struct Shared {
     /// Detected once, on the first scan request.
     env: OnceLock<ad_model::Environment>,
     /// Present only with `--enable-actions`.
-    actions: Option<plan::Actions>,
+    actions: Option<clean::Actions>,
     hosts: [String; 2],
     origins: [String; 2],
     launch_token: Mutex<Option<String>>,
@@ -212,24 +206,20 @@ fn from_listener(listener: TcpListener, store: SessionStore) -> Result<Ui, Serve
 }
 
 impl Ui {
-    /// Adds the plan and approval forms. The caller checks that actions are
+    /// Adds the delete buttons. The caller checks that actions are
     /// supported.
     #[must_use]
     pub fn enable_actions(self) -> Self {
-        self.enable_actions_with(ad_actions::apply)
+        self.enable_actions_with(ad_actions::prepare, ad_actions::apply)
     }
 
     /// For tests: the same routes with another way to reach the Trash.
     #[doc(hidden)]
     #[must_use]
-    pub fn enable_actions_with(mut self, apply: Apply) -> Self {
+    pub fn enable_actions_with(mut self, prepare: Prepare, apply: Apply) -> Self {
         // The only other owner would be a running server, which consumes `self`.
         if let Some(shared) = Arc::get_mut(&mut self.shared) {
-            shared.actions = Some(plan::Actions {
-                plans: plan::Tokens::default(),
-                approvals: plan::Tokens::default(),
-                apply,
-            });
+            shared.actions = Some(clean::Actions::new(prepare, apply));
         }
         self
     }
@@ -260,19 +250,17 @@ fn router(shared: Arc<Shared>) -> Router {
     let mut router = Router::new();
     if shared.actions.is_some() {
         router = router
-            .route("/s/{id}/d/{finding}/plan", post(plan::create))
-            .route("/plans/{id}", get(approve::show))
-            .route("/plans/{id}/apply", post(approve::apply));
+            .route("/s/{id}/clean", post(clean::start))
+            .route("/clean", get(clean::show))
+            .route("/clean/go", post(clean::go))
+            .route("/clean/stop", post(clean::stop));
     }
     router
-        .route("/", get(sessions_page))
-        .route("/s/{id}", get(summary_page))
-        .route("/s/{id}/f/{feature}", get(feature_page))
-        .route("/s/{id}/d/{finding}", get(finding_page))
-        .route("/s/{id}/d/{finding}/review", post(review::save))
-        .route("/s/{id}/cancel", post(review::close))
+        .route("/", get(scan::home))
+        .route("/s/{id}", get(results_page))
+        .route("/s/{id}/report", get(full_report))
         .route("/assets/{name}", get(asset))
-        .route("/scan", get(scan::form_page).post(scan::start))
+        .route("/scan", get(scan::home).post(scan::start))
         .route("/scan/status", get(scan::status))
         .route("/scan/cancel", post(scan::cancel))
         .route("/auth", get(auth))
@@ -437,50 +425,15 @@ pub(crate) fn html(status: StatusCode, body: String) -> Response {
 
 pub(crate) fn html_error(lang: Lang, status: StatusCode, message: &str) -> Response {
     let title = match status {
-        StatusCode::NOT_FOUND => lang.pick("NOT FOUND", "TIDAK DITEMUKAN"),
-        StatusCode::BAD_REQUEST => lang.pick("INVALID REQUEST", "PERMINTAAN TIDAK VALID"),
-        _ => lang.pick("ERROR", "GALAT"),
+        StatusCode::NOT_FOUND => lang.pick("Not found", "Tidak ditemukan"),
+        StatusCode::BAD_REQUEST => lang.pick("That did not work", "Belum berhasil"),
+        _ => lang.pick("Something went wrong", "Ada masalah"),
     };
     html(status, ad_web::error_page(lang, title, message))
 }
 
-fn rows(store: &SessionStore) -> Result<Vec<ad_web::SessionRow>, SessionError> {
-    Ok(store
-        .list()?
-        .into_iter()
-        .map(|id| match store.load(&id) {
-            Ok(report) => ad_web::SessionRow {
-                timestamp: Some(report.timestamp.to_rfc3339_utc()),
-                features: report.selected_features.to_vec(),
-                findings: Some(report.results.iter().map(|r| r.findings.len()).sum()),
-                status: Some(match store.state(&id) {
-                    Ok(state) => state.status,
-                    Err(e) => format!("UNREADABLE: {e}"),
-                }),
-                error: None,
-                id,
-            },
-            Err(e) => ad_web::SessionRow {
-                id,
-                error: Some(e.to_string()),
-                ..ad_web::SessionRow::default()
-            },
-        })
-        .collect())
-}
-
-async fn sessions_page(
-    State(shared): State<Arc<Shared>>,
-    Extension(lang): Extension<Lang>,
-) -> Response {
-    match rows(&shared.store) {
-        Ok(rows) => html(StatusCode::OK, ad_web::sessions_page(lang, &rows)),
-        Err(e) => html_error(lang, StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
-    }
-}
-
 /// Loads a session for an HTML page, or the error page to show instead.
-fn load_for_page(
+pub(crate) fn load_for_page(
     lang: Lang,
     shared: &Shared,
     id: &str,
@@ -505,79 +458,99 @@ fn load_for_page(
     })
 }
 
-async fn summary_page(
+/// Moves of the last day without a certain result, from the journals.
+pub(crate) fn unsettled(shared: &Shared) -> Vec<ad_model::ActionOutcome> {
+    if shared.actions.is_none() {
+        return Vec::new();
+    }
+    let now = Timestamp::from_system_time(SystemTime::now());
+    let mut list = ad_actions::unsettled(&shared.store);
+    list.retain(|outcome| now.nanos_since(&outcome.started) < DAY);
+    list
+}
+
+/// What a report offers to delete, looking at every file as it is now.
+pub(crate) fn choices<'a>(shared: &Shared, report: &'a ad_model::Report) -> Choices<'a> {
+    // Tried since this scan, without a certain result: never offered again from it.
+    let unsettled: HashSet<String> = unsettled(shared)
+        .into_iter()
+        .filter(|outcome| outcome.started.is_after(&report.timestamp))
+        .map(|outcome| outcome.target)
+        .collect();
+    Choices::new(report, &|file| {
+        if unsettled.contains(&file.path) {
+            ad_web::State::Unsure
+        } else if !std::fs::symlink_metadata(&file.path).is_ok_and(|m| m.is_file()) {
+            ad_web::State::Gone
+        } else if ad_actions::accepts_place(&file.path) {
+            ad_web::State::Here
+        } else {
+            ad_web::State::Protected
+        }
+    })
+}
+
+const DAY: i64 = 24 * 3600 * 1_000_000_000;
+
+/// Plans need a scan of the last 24 hours and an open review session.
+pub(crate) fn offer(
+    shared: &Shared,
+    report: &ad_model::Report,
+    review: &ad_model::ReviewState,
+) -> Offer {
+    let age = Timestamp::from_system_time(SystemTime::now()).nanos_since(&report.timestamp);
+    if shared.actions.is_none() {
+        Offer::Off
+    } else if review.status == "CANCELLED" || !(0..DAY).contains(&age) {
+        Offer::Old
+    } else {
+        Offer::Delete
+    }
+}
+
+async fn results_page(
+    State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
+    Path(id): Path<String>,
+    request: Request,
+) -> Response {
+    let note = Note::from_query(request.uri().query().unwrap_or_default());
+    match load_for_page(lang, &shared, &id) {
+        Ok((report, review)) => {
+            let now = Timestamp::from_system_time(SystemTime::now());
+            let offer = offer(&shared, &report, &review);
+            let choices = choices(&shared, &report);
+            let token = &shared.form_token;
+            html(
+                StatusCode::OK,
+                ad_web::results_page(lang, &report, &choices, offer, note, &now, token),
+            )
+        }
+        Err(response) => response,
+    }
+}
+
+/// The complete Markdown report with all evidence, as plain text.
+async fn full_report(
     State(shared): State<Arc<Shared>>,
     Extension(lang): Extension<Lang>,
     Path(id): Path<String>,
 ) -> Response {
-    match load_for_page(lang, &shared, &id) {
-        Ok((report, review)) => html(
-            StatusCode::OK,
-            ad_web::summary_page(lang, &report, &review, Some(&shared.form_token)),
-        ),
-        Err(response) => response,
-    }
-}
-
-async fn feature_page(
-    State(shared): State<Arc<Shared>>,
-    Extension(lang): Extension<Lang>,
-    Path((id, feature)): Path<(String, String)>,
-    request: Request,
-) -> Response {
-    let filter = ad_web::Filter::from_query(request.uri().query().unwrap_or_default());
-    match load_for_page(lang, &shared, &id) {
-        Ok((report, review)) => {
-            match ad_web::feature_page(lang, &report, &review, &feature, filter) {
-                Some(page) => html(StatusCode::OK, page),
-                None => html_error(
-                    lang,
-                    StatusCode::NOT_FOUND,
-                    lang.pick(
-                        "feature not in this session",
-                        "fitur ini tidak ada di sesi ini",
-                    ),
-                ),
-            }
-        }
-        Err(response) => response,
-    }
-}
-
-async fn finding_page(
-    State(shared): State<Arc<Shared>>,
-    Extension(lang): Extension<Lang>,
-    Path((id, finding)): Path<(String, String)>,
-    request: Request,
-) -> Response {
-    let saved = request
-        .uri()
-        .query()
-        .is_some_and(|q| q.split('&').any(|p| p == "saved=1"));
-    let plan_token = shared
-        .actions
-        .as_ref()
-        .and_then(|actions| actions.plans.issue(&id, &finding));
-    let form = ad_web::ReviewForm {
-        token: &shared.form_token,
-        saved,
-        plan_token: plan_token.as_deref(),
+    let report = match load_for_page(lang, &shared, &id) {
+        Ok((report, _)) => report,
+        Err(response) => return response,
     };
-    match load_for_page(lang, &shared, &id) {
-        Ok((report, review)) => {
-            match ad_web::finding_page(lang, &report, &review, &finding, Some(form)) {
-                Some(page) => html(StatusCode::OK, page),
-                None => html_error(
-                    lang,
-                    StatusCode::NOT_FOUND,
-                    lang.pick(
-                        "finding not in this session",
-                        "temuan ini tidak ada di sesi ini",
-                    ),
-                ),
-            }
-        }
-        Err(response) => response,
+    match ad_report::render_in(lang, &report, "markdown", "", false) {
+        Ok(report) => text(StatusCode::OK, &report),
+        Err(e) => html_error(lang, StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    }
+}
+
+/// Waits a moment for short work, so that most people never see a progress page.
+pub(crate) async fn settle(done: impl Fn() -> bool) {
+    let end = Instant::now() + clean::SETTLE;
+    while !done() && Instant::now() < end {
+        tokio::time::sleep(Duration::from_millis(20)).await;
     }
 }
 
@@ -654,7 +627,7 @@ async fn session(State(shared): State<Arc<Shared>>, Path(id): Path<String>) -> R
     }
 }
 
-async fn not_found() -> Response {
+pub(crate) async fn not_found() -> Response {
     text(StatusCode::NOT_FOUND, "not found")
 }
 

@@ -29,13 +29,13 @@ version.
 
 | Place | Choice |
 | --- | --- |
-| `agent-doctor-ui` | `EN` / `ID` in the header; a cookie of this server remembers it for a year. Default English. |
+| `agent-doctor-ui` | `English` / `Indonesia` in the header; a cookie of this server remembers it for a year. Default English. |
 | `agent-doctor-rs` | `--lang en\|id`, default `en`: Markdown reports, `report --summary`, `plan` and `scan --interactive` |
 
 The language of the operating system is not read: the same command gives the same output
 on every machine.
 
-The `EN`/`ID` links are `GET` requests that set only this cookie and return to one of the
+The two links are `GET` requests that set only this cookie and return to one of the
 server's own pages. They need the sign-in like every other page.
 
 ### What stays English

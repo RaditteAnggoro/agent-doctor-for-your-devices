@@ -352,6 +352,22 @@ impl SessionStore {
         read_json(&self.open()?, &format!("{id}.outcome.json"))
     }
 
+    /// IDs of the plans that have a journal entry, sorted.
+    pub fn outcomes(&self) -> Result<Vec<String>, SessionError> {
+        let dir = match self.open() {
+            Err(e) if e.is_not_found() => return Ok(Vec::new()),
+            other => other?,
+        };
+        let mut ids = Vec::new();
+        for entry in dir.entries()? {
+            let name = entry?.file_name();
+            let id = name.to_str().and_then(|n| n.strip_suffix(".outcome.json"));
+            ids.extend(id.filter(|id| valid_id(id)).map(str::to_owned));
+        }
+        ids.sort();
+        Ok(ids)
+    }
+
     /// Writes or replaces the journal entry of a plan (Go `SaveActionOutcome`).
     /// The caller holds [`SessionStore::lock_actions`].
     pub fn save_outcome<T: Serialize>(&self, id: &str, outcome: &T) -> Result<(), SessionError> {

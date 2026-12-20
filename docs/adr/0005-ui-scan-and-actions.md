@@ -4,6 +4,9 @@
   accepted by the user on 2026-12-20). Stages U1 (scan), U2 (review), U3 (plans) and
   U4 (Trash) are implemented; the evidence for each is below. They are in the
   [migration plan](../../.agents/artifacts/rust-migration/plan.md#ui-track-stages-u1u4).
+- Since 2026-12-20 [ADR 0009](0009-simple-clean-up-flow.md) replaces the pages of U2 to
+  U4, the form for one file, the typed code and the separate tick. The sections below
+  describe what was built first.
 - Context: [ADR 0003](0003-read-only-ui.md) made `agent-doctor-ui` a read-only
   viewer. The user wants to use the UI as the main way to work: choose a folder,
   scan, review findings, decide what to keep, move selected files to Trash, and
@@ -310,7 +313,7 @@ Limits:
 
 ## Not decided here
 
-- Selecting several findings and approving them in one batch. That is a new
-  power; the CLI has one target per plan.
+- Selecting several findings and approving them together: decided in
+  [ADR 0009](0009-simple-clean-up-flow.md). The CLI still takes one plan at a time.
 - Restore from Trash, or emptying Trash. Neither exists in the CLI.
 - Actions on Windows or Linux.

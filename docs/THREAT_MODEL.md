@@ -35,16 +35,15 @@ races. Read legacy v1 restrictions above as scan behavior; they do not describe 
 new separately approved action boundary. Windows/Linux action execution remains
 unsupported. Never use personal reports or real app data as development fixtures.
 
-The Rust UI can save action plans only when started with `--enable-actions`
-([ADR 0005](adr/0005-ui-scan-and-actions.md)). A page on another site cannot submit the
-form: it needs the cookie, the exact Origin, the form token and a single-use token for
-that finding. A local process running as the same user remains trusted, as with the
-CLI. Moving a file also needs
-a single-use token bound to the plan's full hash and the typed start of that hash.
+The Rust UI can delete files only when started with `--enable-actions`
+([ADR 0009](adr/0009-simple-clean-up-flow.md)). A page on another site cannot submit its
+forms: they need the cookie, the exact Origin and the form token. Moving files also needs
+the single-use token of the confirmation page, which is valid only for the files listed
+there. A local process running as the same user remains trusted, as with the CLI.
 
 Browsers do not tie a cookie to a port. While the UI is signed in, another server on
 `127.0.0.1` that you open in the same browser receives its cookie too. If another account
 on a shared computer runs that server, it could use the cookie to read your sessions and,
-with `--enable-actions`, approve a plan. On a shared computer, do not open other local
+with `--enable-actions`, delete files. On a shared computer, do not open other local
 addresses in that browser, and stop the UI when you are done; a new start uses a new
 cookie. A website on the internet cannot receive this cookie.

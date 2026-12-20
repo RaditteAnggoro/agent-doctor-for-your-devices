@@ -44,9 +44,10 @@ pub(crate) fn switch(request: &Request) -> Option<Response> {
 /// anywhere else. A refused form is shown at its `POST` address, which has no
 /// page of its own; its parent does.
 fn page_at(path: &str) -> Option<&str> {
-    let known = matches!(path, "/" | "/scan" | "/scan/status" | "/scan/cancel")
-        || path.starts_with("/s/")
-        || path.starts_with("/plans/");
+    let known = matches!(
+        path,
+        "/" | "/scan" | "/scan/status" | "/scan/cancel" | "/clean" | "/clean/go" | "/clean/stop"
+    ) || path.starts_with("/s/");
     if !known {
         return None;
     }
@@ -66,10 +67,10 @@ mod tests {
             ("/", Some("/")),
             ("/scan", Some("/scan")),
             ("/scan/cancel", Some("/scan")),
-            ("/s/a/f/junk", Some("/s/a/f/junk")),
-            ("/s/a/cancel", Some("/s/a")),
-            ("/s/a/d/J-1/review", Some("/s/a/d/J-1")),
-            ("/plans/p-1/apply", Some("/plans/p-1")),
+            ("/s/a", Some("/s/a")),
+            ("/s/a/clean", Some("/s/a")),
+            ("/clean", Some("/clean")),
+            ("/clean/go", Some("/clean")),
             ("//invalid.test/", None),
             ("/auth", None),
             ("/api/sessions", None),

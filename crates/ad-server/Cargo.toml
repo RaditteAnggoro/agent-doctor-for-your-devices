@@ -16,6 +16,7 @@ ad-features = { path = "../ad-features" }
 ad-lang = { path = "../ad-lang" }
 ad-model = { path = "../ad-model" }
 ad-platform = { path = "../ad-platform" }
+ad-report = { path = "../ad-report" }
 ad-scan = { path = "../ad-scan" }
 ad-session = { path = "../ad-session" }
 ad-web = { path = "../ad-web" }

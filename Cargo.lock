@@ -120,6 +120,7 @@ dependencies = [
  "ad-lang",
  "ad-model",
  "ad-platform",
+ "ad-report",
  "ad-scan",
  "ad-session",
  "ad-web",

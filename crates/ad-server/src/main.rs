@@ -1,31 +1,29 @@
-//! `agent-doctor-ui`: browser view of saved Agent Doctor sessions that can also
-//! start a read-only scan of a folder the user chooses (stage U1) and record
-//! review decisions (stage U2, ADR 0005). With `--enable-actions` it can also
-//! save action plans (stage U3) and move the one file of an approved plan to the
-//! Trash (stage U4). Without that flag it changes no file, app, setting or process.
+//! `agent-doctor-ui`: scan a folder in the browser and see what could be deleted.
+//! Scans only read. With `--enable-actions` the files the user picks and confirms
+//! move to the Trash (ADR 0009). Without that flag it changes no file, app,
+//! setting or process.
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 const HELP: &str = "\
-agent-doctor-ui: scan folders and review Agent Doctor sessions in your browser
+agent-doctor-ui: find old and duplicate files in your browser
 
 Usage: agent-doctor-ui [--data-dir PATH] [--port N] [--no-open] [--enable-actions]
 
   --data-dir PATH  session folder (default: the Go CLI's session folder)
   --port N         loopback port (default: 7878, or a free port if it is taken)
   --no-open        only print the link; do not open the browser
-  --enable-actions experimental, macOS only: also prepare a plan to move one exact
-                   file to Trash, and carry it out after you approve that plan.
-                   The browser is not opened for you, so the sign-in link stays
-                   in this terminal.
+  --enable-actions experimental, macOS only: also delete the files you pick, after
+                   you confirm the list. They go to the Trash. The browser is
+                   not opened for you, so the sign-in link stays in this
+                   terminal.
 
 The server listens on 127.0.0.1 only, opens your browser with a one-time
 sign-in link and prints the same link. A scan reads only the folder you choose
-in the page and saves its report as a private session; review decisions are
-saved in that session. Without --enable-actions nothing changes any file, app,
-setting or process. Nothing is ever deleted permanently. Press Ctrl+C to stop.
+in the page and saves its report as a private session. Without
+--enable-actions nothing changes any file, app, setting or process. Nothing is ever deleted permanently. Press Ctrl+C to stop.
 ";
 
 fn main() -> ExitCode {
@@ -83,7 +81,7 @@ fn main() -> ExitCode {
         .map(|a| format!("http://{a}/"))
         .unwrap_or_default();
     let scope = if actions {
-        "scans only read; a file moves to Trash only after you approve its plan"
+        "scans only read; files move to the Trash only after you confirm"
     } else {
         "scans only read; nothing is deleted"
     };

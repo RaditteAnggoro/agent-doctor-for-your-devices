@@ -1,4 +1,4 @@
-//! The built `agent-doctor-ui`: plans exist only with `--enable-actions`, and that
+//! The built `agent-doctor-ui`: deleting exists only with `--enable-actions`, and that
 //! flag never hands the sign-in link to another program.
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -62,8 +62,8 @@ fn get(host: &str, path: &str, cookie: &str) -> String {
     reply
 }
 
-/// What a signed-in browser gets at the address of a plan that does not exist.
-fn plan_route(link: &str) -> String {
+/// What a signed-in browser gets at the address of the confirmation.
+fn clean_route(link: &str) -> String {
     let (host, path) = link.split_once('/').unwrap_or_default();
     let reply = get(host, &format!("/{path}"), "");
     let cookie = reply
@@ -71,19 +71,15 @@ fn plan_route(link: &str) -> String {
         .find_map(|line| line.strip_prefix("set-cookie: "))
         .and_then(|line| line.split(';').next())
         .unwrap_or_else(|| panic!("no cookie in {reply}"));
-    get(
-        host,
-        "/plans/plan-000000000000000000000000",
-        &format!("Cookie: {cookie}\r\n"),
-    )
+    get(host, "/clean", &format!("Cookie: {cookie}\r\n"))
 }
 
 #[test]
-fn plans_do_not_exist_without_the_flag() {
+fn deleting_does_not_exist_without_the_flag() {
     let mut program = run("off", &["--no-open"]);
     let (printed, link) = started(&mut program);
     assert!(printed.contains("nothing is deleted"), "{printed}");
-    let reply = plan_route(&link);
+    let reply = clean_route(&link);
     assert!(reply.ends_with("\r\n\r\nnot found"), "{reply}");
 }
 
@@ -101,9 +97,9 @@ fn the_flag_needs_a_native_trash_and_opens_no_browser() {
         printed.contains("Open this one-time link") && !printed.contains("is opening"),
         "{printed}"
     );
-    let reply = plan_route(&link);
+    let reply = clean_route(&link);
     assert!(
-        reply.starts_with("HTTP/1.1 404") && reply.contains("<!DOCTYPE html>"),
+        reply.starts_with("HTTP/1.1 303") && reply.contains("location: /\r\n"),
         "{reply}"
     );
 }

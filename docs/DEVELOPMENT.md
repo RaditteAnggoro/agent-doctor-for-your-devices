@@ -62,23 +62,22 @@ Every text a person reads exists in English and Indonesian
 (`lang.pick("…", "…")`). Sentences stored in reports, plans and sessions are written in
 English; add their Indonesian version to `crates/ad-lang/src/catalog.rs`, or a test fails.
 
-`agent-doctor-ui` shows sessions saved with `agent-doctor scan … --store`
-([ADR 0003](adr/0003-read-only-ui.md)). Since UI stage U1 it can start a
-read-only scan from `/scan`; all four features are available. Since U2 it can
-record review decisions and close a session's review, in Go's `*.review.json`
-format ([ADR 0005](adr/0005-ui-scan-and-actions.md)):
+`agent-doctor-ui` is the browser UI: choose a folder, see what could be deleted, tick
+files or take all of them, confirm once
+([ADR 0009](adr/0009-simple-clean-up-flow.md)). It also shows sessions saved with
+`agent-doctor scan … --store`:
 
 ```sh
 cargo run -p ad-server --bin agent-doctor-ui                 # default session folder
 cargo run -p ad-server --bin agent-doctor-ui -- --data-dir DIR --no-open
-cargo run -p ad-server --bin agent-doctor-ui -- --enable-actions   # macOS: plan and move one file (U3, U4)
+cargo run -p ad-server --bin agent-doctor-ui -- --enable-actions   # macOS: can move files to the Trash
 ```
 
 It listens on 127.0.0.1 only, on port 7878 unless that is taken (then a free
 port; `--port N` never falls back). It opens the default browser with the
 one-time sign-in link (`--no-open` and `--enable-actions` only print it). The only `POST` routes are
-`/scan`, `/scan/cancel`, `/s/{id}/d/{finding}/review` and `/s/{id}/cancel`, plus
-`/s/{id}/d/{finding}/plan` and `/plans/{id}/apply` with `--enable-actions`. They
+`/scan` and `/scan/cancel`, plus `/s/{id}/clean`, `/clean/go` and `/clean/stop` with
+`--enable-actions`. They
 need the server's `Origin`, the cookie and a form token. A scan uses the same pipeline as the CLI (`ad_features::run`), only reads,
 and saves a new private session; nothing changes files, apps or processes. Compare the Rust builds with the Go reference using the
 [parity harness](../tools/parity/README.md); it scans only generated synthetic files.
