@@ -16,7 +16,7 @@ Usage: agent-doctor-ui [--data-dir PATH] [--port N] [--no-open] [--enable-action
   --port N         loopback port (default: 7878, or a free port if it is taken)
   --no-open        only print the link; do not open the browser
   --enable-actions experimental, macOS only: also prepare plans to move one exact
-                   file to Trash. Plans cannot be applied yet. The browser is not
+                   file to Trash. The page cannot apply them. The browser is not
                    opened for you, so the sign-in link stays in this terminal.
 
 The server listens on 127.0.0.1 only, opens your browser with a one-time

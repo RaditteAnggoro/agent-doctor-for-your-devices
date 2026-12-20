@@ -49,8 +49,8 @@ cargo deny --locked check        # needs: cargo install --locked cargo-deny
 `agent-doctor-rs` has every command and flag of the Go CLI, with the same output and
 exit codes ([ADR 0006](adr/0006-reports-and-cli.md) lists the intended differences).
 `plan` saves a plan and moves nothing ([ADR 0007](adr/0007-action-plans.md)); `action-status`
-reads the journal of an attempted plan. `apply` is written but closed
-(`ad_actions::apply_availability`):
+reads the journal of an attempted plan. `apply` moves the one item of an approved plan to
+the macOS Trash; never try it on anything but synthetic files during development:
 
 ```sh
 cargo run -p ad-cli -- scan --interactive
@@ -82,7 +82,7 @@ synthetic items to the real macOS Trash and puts them back at once; run it only 
 purpose:
 
 ```sh
-AGENT_DOCTOR_NATIVE_TRASH_TEST=1 cargo test -p ad-actions -- --ignored
+AGENT_DOCTOR_NATIVE_TRASH_TEST=1 cargo test -p ad-actions -p ad-cli -- --ignored
 ```
 
 ## Version 0.2 decision evidence and actions

@@ -273,7 +273,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
             ..case("review-after-cancel", &[])
         },
     ];
-    // Plans read the fixture and save private metadata; `apply` is never run.
+    // Plans read the fixture and save private metadata; none is applied.
     let (cancel, after) = session_cases.split_at(session_cases.len() - 2);
     for c in cancel
         .iter()
@@ -313,7 +313,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
         results.push((c.name.to_owned(), execute(bin, fx, c)?));
     }
 
-    // The journal of an action that never happened: `apply` is not run here.
+    // The journal of an action that never happened.
     fx.save_private(&format!("{JOURNALED}.outcome.json"), OUTCOME)
         .map_err(|e| format!("write journal: {e}"))?;
     for (name, id) in [
@@ -322,6 +322,16 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
     ] {
         let c = case(name, &["action-status", "--plan", id, "--data-dir", &data]);
         results.push((c.name.to_owned(), execute(bin, fx, &c)?));
+    }
+    // Only refusals: neither can name a plan.
+    let none = "0".repeat(64);
+    let bad_id = ["--plan", "../x", "--approve", &none];
+    for (name, rest) in [
+        ("apply-without-plan", &[][..]),
+        ("apply-bad-plan-id", &bad_id[..]),
+    ] {
+        let args = [&["apply", "--enable-actions", "--data-dir", &data], rest].concat();
+        results.push((name.to_owned(), execute(bin, fx, &case(name, &args))?));
     }
     Ok(results)
 }

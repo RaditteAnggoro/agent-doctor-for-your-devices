@@ -232,7 +232,7 @@ fn nothing_is_saved_without_store() {
 }
 
 #[test]
-fn actions_need_opt_in_and_apply_stays_refused() {
+fn actions_need_opt_in_and_apply_needs_a_saved_plan() {
     let store = Temp::new();
     let sessions = store.path();
     for command in ["plan", "apply"] {
@@ -240,11 +240,13 @@ fn actions_need_opt_in_and_apply_stays_refused() {
         assert_eq!(code, 64);
         assert!(err.contains("enable-actions"), "{err}");
     }
-    // Even with a plan and an approval, nothing can be applied.
-    let apply = ["apply", "--enable-actions", "--plan", "p", "--approve", "h"];
-    let (code, out, err) = run("", &[&apply[..], &["--data-dir", &sessions]].concat());
-    assert_eq!((code, out.as_str()), (3, ""));
-    assert!(err.contains("no file or app was changed"), "{err}");
+    let apply = ["apply", "--enable-actions", "--data-dir", &sessions];
+    let (code, out, err) = run("", &apply);
+    assert_eq!((code, out.as_str()), (64, ""));
+    assert!(err.contains("exact --approve"), "{err}");
+    let unknown = [&apply[..], &["--plan", "p", "--approve", "h"]].concat();
+    let (code, out, _) = run("", &unknown);
+    assert_eq!((code, out.as_str()), (1, ""));
     let status = ["action-status", "--plan", "p", "--data-dir", &sessions];
     assert_eq!(run("", &status).0, 1, "no journal");
     let (code, out, _) = run("", &["plan", "--enable-actions", "--data-dir", &sessions]);
@@ -253,14 +255,117 @@ fn actions_need_opt_in_and_apply_stays_refused() {
     assert!(code == 64 && err.contains("private targets"));
 }
 
+/// Go's `TestNativeCLIActionJournalAndReplay`: scan, plan, apply, restore, replay.
+/// Moves one synthetic file to the real Trash and puts it back. Run only on purpose:
+/// `AGENT_DOCTOR_NATIVE_TRASH_TEST=1 cargo test -p ad-cli -- --ignored`
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "uses the real macOS Trash"]
+fn native_apply_journals_and_replays() {
+    use ad_model::{ActionOutcome, Plan};
+
+    if std::env::var("AGENT_DOCTOR_NATIVE_TRASH_TEST").as_deref() != Ok("1") {
+        return;
+    }
+    let (dir, store) = (Temp::new(), Temp::new());
+    let (root, sessions) = (dir.path(), store.at("sessions"));
+    let name = "agent-doctor-native-cli-synthetic.tmp";
+    dir.file(name, "synthetic CLI Trash fixture");
+    let path = dir.at(name);
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(60 * 86400);
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .and_then(|f| f.set_modified(old))
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let scan = [
+        "scan",
+        "--feature",
+        "junk",
+        "--scope",
+        &root,
+        "--store",
+        "--data-dir",
+        &sessions,
+        "--format",
+        "json",
+        "--confirm-environment",
+    ];
+    let (code, out, err) = run("", &scan);
+    assert_eq!(code, 0, "{err}");
+    let report: Report = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}"));
+    let plan = [
+        "plan",
+        "--enable-actions",
+        "--scan",
+        &report.scan_id,
+        "--finding",
+        "J-000001",
+        "--action",
+        "trash",
+        "--target",
+        &path,
+        "--backup-reviewed",
+        "--data-dir",
+        &sessions,
+        "--format",
+        "json",
+    ];
+    let (code, out, err) = run("", &plan);
+    assert_eq!(code, 0, "{err}");
+    let plan: Plan = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}"));
+    let apply = |hash: &str| {
+        let id = plan.id.as_str();
+        let args = ["apply", "--enable-actions", "--plan", id, "--approve", hash];
+        run("", &[&args[..], &["--data-dir", &sessions]].concat())
+    };
+
+    let (code, out, _) = apply(&"0".repeat(64));
+    assert_eq!((code, out.as_str()), (64, ""));
+    assert!(std::path::Path::new(&path).exists());
+
+    let (code, out, err) = apply(&plan.approval_hash);
+    let done: ActionOutcome =
+        serde_json::from_str(&out).unwrap_or_else(|e| panic!("{code} {e}: {out} {err}"));
+    let gone = !std::path::Path::new(&path).exists();
+    // Restore exactly this item before any other check; never list or empty the Trash.
+    if gone {
+        std::fs::rename(&done.trash_location, &path)
+            .unwrap_or_else(|e| panic!("restore {:?} to {path:?}: {e}", done.trash_location));
+    }
+    assert!(gone && code == 0, "{code} {out} {err}");
+    assert_eq!(
+        (
+            done.status.as_str(),
+            done.files_trashed,
+            done.permanent_deletions
+        ),
+        ("COMPLETED", 1, 0)
+    );
+
+    let (code, again, err) = apply(&plan.approval_hash);
+    assert_eq!((code, &again), (0, &out));
+    assert!(err.contains("no new native action"), "{err}");
+    assert!(
+        std::path::Path::new(&path).exists(),
+        "replay moved it again"
+    );
+    let status = ["action-status", "--plan", &plan.id, "--data-dir", &sessions];
+    assert_eq!(run("", &status).1, out);
+    let left = std::fs::read_dir(&sessions).unwrap_or_else(|e| panic!("{e}"));
+    let locks = left
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with(".lock-"));
+    assert_eq!(locks.count(), 0);
+}
+
 #[test]
 fn help_version_and_bad_flags() {
     for args in [&[][..], &["--help"], &["help"], &["scan", "-h"]] {
         let (code, out, _) = run("", args);
         assert!(
-            code == 0
-                && out.contains("Exit codes")
-                && out.contains("apply is refused in this build")
+            code == 0 && out.contains("Exit codes") && out.contains("refuse each other's plans")
         );
     }
     assert_eq!(run("", &["version"]).1.trim(), VERSION);

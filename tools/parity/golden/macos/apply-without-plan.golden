@@ -1,0 +1,6 @@
+# case: apply-without-plan
+# args: apply --enable-actions --data-dir <DATA>
+exit: 64
+--- stdout
+--- stderr
+Error: apply requires the reviewed --plan ID and its exact --approve SHA-256 hash

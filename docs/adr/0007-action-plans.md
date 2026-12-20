@@ -1,11 +1,10 @@
 # ADR 0007: Action plans and apply in Rust
 
-- Status: Accepted (2026-12-20), Phase 5. `apply` is written but closed.
+- Status: Accepted (2026-12-20), Phase 5. `apply` opened in the CLI by the user the same day.
 - Context: [ADR 0001](0001-rust-migration.md) left actions for last.
   [ADR 0005](0005-ui-scan-and-actions.md) splits them in the UI into a plan (U3) and
-  the move to Trash (U4). This record covers both halves in `ad-actions`. No command
-  or page can move a file yet: `ad_actions::apply_availability` refuses (exit 3)
-  until the user opens it.
+  the move to Trash (U4). This record covers both halves in `ad-actions`. Only
+  `agent-doctor-rs apply` can move an item; no page can.
 
 ## Decisions
 
@@ -45,7 +44,6 @@ anything unclear is `UNKNOWN`, never retried.
 | A `.git` entry that cannot be inspected refuses the plan | Go treats it as "no repository". |
 | Every folder between the approved root and the target is opened by handle, and a link refuses the plan | Go checks paths, which can change between two checks. |
 | The digest of an app bundle prefixes each part with its length and includes link targets | Two different bundles cannot produce the same input. |
-| The Markdown output ends by saying this build cannot apply the plan | Go prints the `apply` command. |
 | A file already in a Trash folder is neither a target nor the copy that stays, and a scan does not suggest keeping it | Emptying the Trash would remove the last copy. |
 | Target and kept copy get a last check of identity, size and time after the journal entry | Hashing a large copy can take minutes. |
 | `COMPLETED` needs the planned identity at the reported Trash location; only a refused permission to read the Trash is excused, and the message says so | Go checks only that the original path is gone. |
@@ -68,9 +66,10 @@ because `unsafe` code is forbidden.
   changed, linked and replaced files, shared parent folders, read budget, retained
   copies, protected and repository paths, app policy. The hash is checked against a
   value computed separately in Python.
-- `parity cli-diff` runs 22 new cases (85 in total) with both command lines, including
-  `action-status` on a made-up journal. The harness maps the schema version, the hash
-  and the last line; the rest is identical. No case runs `apply`.
+- `parity cli-diff` runs 24 new cases (87 in total) with both command lines, including
+  `action-status` on a made-up journal. Two `apply` cases only
+  check refusals. The harness maps the schema version, the hash and the program name in
+  the last lines; the rest is identical.
 - Apply is tested with a fake Trash: exact approval, changes before and after the
   journal entry, lost copies, expiry, unclear results, replay, interruption, locks,
   journal failures, and the uninstall branch under a synthetic `HOME`. The native
@@ -82,5 +81,7 @@ because `unsafe` code is forbidden.
 - The opt-in native test moved one synthetic file and one synthetic bundle to the real
   macOS Trash and restored both with the same identity. macOS refused to let the program
   read the Trash back, so a normal `COMPLETED` carries the note that says so.
+- The same opt-in switch runs the whole CLI cycle on one synthetic file: scan, plan, a
+  refused wrong hash, apply, restore, and a replay that moves nothing.
 - App uninstalls are tested on synthetic bundles only. They were not compared
   with Go on real applications, because that needs a scan of the device.

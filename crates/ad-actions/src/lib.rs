@@ -7,8 +7,7 @@
 //! permanently, retries, or asks for more privileges. The CLI and
 //! `agent-doctor-ui` both go through these functions, so they cannot differ.
 //!
-//! [`apply`] is closed: [`apply_availability`] refuses until the code has been
-//! reviewed independently and the user opens it (ADR 0005, ADR 0007).
+//! Only the CLI calls [`apply`]; the UI cannot until stage U4 (ADR 0005, ADR 0007).
 
 mod execute;
 mod fingerprint;
@@ -63,15 +62,6 @@ pub fn native_trash() -> Result<(), Refusal> {
     ))
 }
 
-/// Whether a plan can be carried out. Always refuses in this build.
-pub fn apply_availability() -> Result<(), Refusal> {
-    Err(Refusal::Unsupported(
-        "applying a plan is not available in the Rust implementation yet (migration phase 5, after an independent review); \
-         no file or app was changed."
-            .into(),
-    ))
-}
-
 /// Actions are for the device in front of the user.
 fn local(env: &Environment) -> Result<(), Refusal> {
     if env.kind != "native" || env.remote {
@@ -99,7 +89,6 @@ pub fn apply(
     approval: &str,
     cancel: &Cancel,
 ) -> Result<Applied, Refusal> {
-    apply_availability()?;
     execute::apply_with(&native::Native, store, env, plan_id, approval, cancel)
 }
 

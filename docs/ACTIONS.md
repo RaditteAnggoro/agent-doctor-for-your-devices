@@ -7,8 +7,9 @@ never changes the selected target. No permanent deletion or privilege escalation
 fallback exists. Scans remain read-only regardless of action availability.
 
 > This guide describes the Go CLI. The Rust build (`agent-doctor-rs`, and
-> `agent-doctor-ui --enable-actions`) can prepare a plan with the same or stricter rules
-> and read a journal with `action-status`, but `apply` is still closed there. The two do not accept each other's plans
+> `agent-doctor-ui --enable-actions`) follows the same or stricter rules. `agent-doctor-rs`
+> has the same `plan`, `apply` and `action-status` commands; the UI can only prepare a
+> plan. The two builds do not accept each other's plans
 > ([ADR 0007](adr/0007-action-plans.md)).
 
 ## Capability

@@ -88,14 +88,16 @@
   check 83/83, cli-diff 83/83, scan-diff 12/12, report-diff 672/672. No Go file changed.
 - Not verified: app uninstall plans against Go on real applications.
 
-## Completed (Phase 5, apply half, closed)
+## Completed (Phase 5, apply half)
 
 - `ad_actions::apply` and `status`, journal, marker and locks in `ad-session`, native
-  Trash in `ad-actions/src/native.rs`. `action-status` works; `apply` refuses (exit 3).
+  Trash in `ad-actions/src/native.rs`. `action-status` works. The user opened
+  `apply` in the CLI on 2026-12-20, for files and app bundles; no UI route reaches it.
 - Reviewed by a separate AI agent; findings fixed (see ADR 0007).
-- Checks: 196 Rust tests; cli-diff 85/85, scan-diff 12/12, report-diff 672/672;
-  24 of 24 mutations caught; opt-in native Trash-and-restore test passed on macOS arm64.
-- Not verified: a full `apply` command on the real Trash, real applications, external or
+- Checks: 196 Rust tests; cli-diff 87/87, scan-diff 12/12, report-diff 672/672;
+  24 of 24 mutations caught; opt-in native tests passed on macOS arm64:
+  Trash and restore, and the whole CLI cycle with a replay, on synthetic items.
+- Not verified: `apply` on a real application or in `~/Applications`, external or
   network volumes, iCloud-synced folders.
 
 ## Verification of Phase 0 (local macOS arm64, Rust 1.100.1, Go 1.27.3 from `.tools/go`)
@@ -142,9 +144,6 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 
 ## Next action
 
-The user decides whether to open `apply` in the Rust CLI. To open it: remove the refusal
-in `ad_actions::apply_availability`; change the texts that say it is closed
-(`ad-cli/src/main.rs` module doc, `HELP_NOTE`, the last line of a plan,
-`ad-actions/src/lib.rs`, `docs/ACTIONS.md`, ADR 0007, the parity mapping of the last
-line); add a native CLI cycle test like Go's `TestNativeCLIActionJournalAndReplay`.
-Decide first whether to add a signal crate for Ctrl+C. After that: UI stage U4.
+UI stage U4: approve and carry out one plan in `agent-doctor-ui` (ADR 0005), with an
+independent review before it is opened. Open decision for the user: a signal crate, so
+Ctrl+C releases the lock files. After U4: Phase 6.

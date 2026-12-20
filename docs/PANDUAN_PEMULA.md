@@ -1,7 +1,7 @@
 # Panduan untuk pengguna baru
 
 Panduan singkat ini memakai **CLI Go**, produk yang dipakai sekarang. Versi Rust
-(`agent-doctor-rs`) sudah punya perintah yang sama, kecuali `apply`,
+(`agent-doctor-rs`) sudah punya perintah yang sama,
 tapi masih dalam pengembangan. Rincian lengkap ada
 di [README](../README.md) dan [REPORTING](REPORTING.md).
 
@@ -130,7 +130,7 @@ Mencatat keputusan tidak menghapus atau memindahkan file apa pun.
 temuan Sampah atau Duplikat akan muncul bagian **Rencana pindah ke Trash**. Untuk
 duplikat, pilih salinan yang dipindah dan salinan yang tetap disimpan. Rencananya
 menampilkan file persisnya, akibatnya, dan cara memulihkannya, lalu kedaluwarsa dalam
-15 menit. **Versi ini baru bisa membuat rencana; belum ada file yang dipindahkan.**
+15 menit. **UI baru bisa membuat rencana; belum ada file yang dipindahkan.**
 
 Terminal akan tampak diam selama server berjalan. Itu normal. Tekan Ctrl+C
 kalau sudah selesai. Server hanya mendengarkan di `127.0.0.1`. Pindaian hanya

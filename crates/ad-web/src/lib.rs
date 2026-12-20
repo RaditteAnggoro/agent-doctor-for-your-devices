@@ -935,7 +935,7 @@ pub fn plan_page(plan: &Plan, expired: bool) -> String {
 <section class="panel"><h2>Yang perlu kamu baca</h2><h3>Akibat</h3>{}<h3>Cara memulihkan</h3><p>{}</p>
 <h3>Asal</h3><dl><dt>Pindaian</dt><dd>{}</dd><dt>Temuan</dt><dd><a href="{back}">{}</a></dd><dt>Folder yang disetujui</dt><dd><code>{}</code></dd><dt>Dibuat</dt><dd>{}</dd><dt>Cadangan sudah dicek</dt><dd>{}</dd><dt>Batas baca</dt><dd>{}</dd></dl>
 <h3>Hash rencana</h3><p><code class="digest">{}</code></p><p class="dim">Hash ini mewakili seluruh isi rencana. Kalau satu bagian saja berubah, hash-nya tidak cocok lagi.</p></section></div>
-<p class="notice">Versi ini baru bisa membuat rencana, belum bisa menjalankannya. Rencana yang tidak dipakai akan kedaluwarsa sendiri. <a href="{back}">Kembali ke temuan</a></p>"#,
+<p class="notice">Halaman ini baru bisa membuat rencana, belum bisa menjalankannya. Rencana yang tidak dipakai akan kedaluwarsa sendiri. <a href="{back}">Kembali ke temuan</a></p>"#,
         bullets(&plan.consequences),
         esc(&plan.recovery),
         esc(&plan.scan_id),

@@ -2,9 +2,10 @@
 //!
 //! Port of `internal/cli`: the same commands, flags, messages and exit codes as
 //! the Go CLI (`docs/REPORTING.md`). Scans only read. `plan` saves a private plan
-//! and changes no target; `apply` refuses until it has been reviewed
-//! (Phase 5); `action-status` reads its journal. Ctrl+C ends the process at once, so unlike Go an interrupted
-//! scan prints no partial report.
+//! and changes no target; `apply` moves the one item of an approved plan to the
+//! native Trash; `action-status` reads its journal. Ctrl+C ends the process at
+//! once, so unlike Go an interrupted scan prints no partial report and an
+//! interrupted action leaves its lock files.
 
 mod flags;
 mod onboarding;
@@ -69,8 +70,7 @@ Reveal provides containing-folder paths for manual navigation; it never launches
 Exit codes: 0 success, 1 internal/storage error, 2 partial, 3 unsupported,
 4 permission denied, 64 invalid arguments, 130 interrupted.
 ";
-const HELP_NOTE: &str =
-    "Rust migration build: run it as agent-doctor-rs; apply is refused in this build.\n";
+const HELP_NOTE: &str = "Rust migration build: run it as agent-doctor-rs; it and the Go build refuse each other's plans.\n";
 
 /// What ends a command early: the exit code and Go's error text (empty: none).
 #[derive(Debug)]
@@ -325,8 +325,8 @@ fn coverage_code(report: &Report) -> u8 {
     code
 }
 
-/// Action commands: `plan` selects and saves, and changes no target. `apply` goes
-/// to `ad_actions::apply`, which still refuses. `action-status` reads the journal.
+/// Action commands: `plan` selects and saves, and changes no target. `apply` needs
+/// that plan's hash. `action-status` reads the journal.
 fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -> Outcome {
     if flags.share_safe {
         return fail(
@@ -407,8 +407,8 @@ fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -
     }
     io.say(&format!("Recovery: {}", text(&plan.recovery)))?;
     io.say(&format!(
-        "No target changed. This Rust build cannot apply a plan yet, so this one only expires. Approval hash: {}",
-        plan.approval_hash
+        "No target changed. Review the entire plan, then explicitly approve its hash using:\nagent-doctor-rs apply --enable-actions --plan {} --approve {}\nUse the same --data-dir as this plan when overriding the default storage.",
+        plan.id, plan.approval_hash
     ))?;
     Ok(SUCCESS)
 }

@@ -957,8 +957,7 @@ fn interrupted_unknown_and_closed_sessions_are_not_retried() {
     assert!(ready.dir.0.join("old ; harmless.tmp").exists());
 }
 
-/// Never a correct approval here: once `apply` is open, this must still not reach
-/// the real Trash.
+/// Never a correct approval here: the public `apply` uses the real Trash.
 #[test]
 fn the_public_entry_point_refuses_a_wrong_approval() {
     let ready = Ready::new();
