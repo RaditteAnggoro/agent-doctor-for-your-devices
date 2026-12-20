@@ -9,11 +9,12 @@ use std::path::Path;
 pub type Graph = BTreeMap<String, Vec<String>>;
 
 /// Crates that do no I/O and may only depend on other pure crates.
-pub const PURE: &[&str] = &["ad-model", "ad-decision"];
+pub const PURE: &[&str] = &["ad-model", "ad-decision", "ad-lang"];
 /// Crates on the read-only scan path. They must never reach actions, the server or the UI.
 pub const SCAN_PATH: &[&str] = &[
     "ad-model",
     "ad-decision",
+    "ad-lang",
     "ad-platform",
     "ad-safety",
     "ad-scan",

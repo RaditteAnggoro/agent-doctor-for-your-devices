@@ -17,6 +17,7 @@ use std::process::ExitCode;
 
 use ad_actions::Refusal;
 use ad_features::run::{self, PRODUCT, Request, VERSION};
+use ad_lang::Lang;
 use ad_model::{Report, ReviewState, Timestamp};
 use ad_report::text;
 use ad_safety::{go_path_error, go_quote, no_symlink};
@@ -36,16 +37,13 @@ const PERMISSION_DENIED: u8 = 4;
 const INVALID: u8 = 64;
 const INTERRUPTED: u8 = 130;
 
-const STOPPED: &str =
-    "Oke, kita berhenti di sini. 0 file dihapus, 0 aplikasi di-uninstall, 0 proses dihentikan.";
-
-/// The Go CLI's help; the binary takes the name `agent-doctor` in Phase 6.
+/// The Go CLI's help, with its two Indonesian lines in English; the binary takes the name `agent-doctor` in Phase 6.
 const HELP: &str = "\
 Agent Doctor For Your Devices — Scan first. Understand everything. Decide yourself.
 Scans are read-only. Experimental action plans require separate exact-target approval.
 
-Mau mulai ngobrol? Jalankan agent-doctor scan --interactive.
-Nama panggilan dan keluhan boleh dilewati dengan Enter, skip, atau lewati.
+Want a guided start? Run agent-doctor scan --interactive.
+The name and symptom questions can be skipped with Enter or skip.
 
 agent-doctor doctor | version | about
 agent-doctor scan --interactive
@@ -70,7 +68,10 @@ Reveal provides containing-folder paths for manual navigation; it never launches
 Exit codes: 0 success, 1 internal/storage error, 2 partial, 3 unsupported,
 4 permission denied, 64 invalid arguments, 130 interrupted.
 ";
-const HELP_NOTE: &str = "Rust migration build: run it as agent-doctor-rs; it and the Go build refuse each other's plans.\n";
+const HELP_NOTE: &str = "\
+Language: --lang en|id (default en) for Markdown reports, plans and scan --interactive; JSON, CSV and errors stay in English.
+Rust migration build: run it as agent-doctor-rs; it and the Go build refuse each other's plans.
+";
 
 /// What ends a command early: the exit code and Go's error text (empty: none).
 #[derive(Debug)]
@@ -100,6 +101,8 @@ struct Io<'a> {
     err: &'a mut dyn Write,
     /// `out` is a terminal: long Markdown reports are previewed.
     terminal: bool,
+    /// For Markdown and the guided scan; set from `--lang`.
+    lang: Lang,
 }
 
 impl Io<'_> {
@@ -129,9 +132,9 @@ impl Io<'_> {
         code: u8,
     ) -> Result<(), Failure> {
         let preview = (self.terminal && format == "markdown").then(|| preview(report));
+        let report = preview.as_ref().unwrap_or(report);
         let rendered =
-            ad_report::render(preview.as_ref().unwrap_or(report), format, feature, share)
-                .or_fail(code)?;
+            ad_report::render_in(self.lang, report, format, feature, share).or_fail(code)?;
         self.out.write_all(rendered.as_bytes()).or_fail(code)
     }
 }
@@ -203,6 +206,10 @@ fn command(args: &[String], io: &mut Io<'_>) -> Outcome {
             return Ok(INVALID);
         }
     };
+    let Some(lang) = Lang::parse(&flags.lang) else {
+        return fail(INVALID, "--lang must be en or id");
+    };
+    io.lang = lang;
     if command == "scan" {
         return scan(&mut flags, io);
     }
@@ -225,7 +232,7 @@ fn scan(flags: &mut Flags, io: &mut Io<'_>) -> Outcome {
     }
     let env = ad_platform::detect();
     if flags.interactive
-        && let Err(stop) = onboarding::onboard(io.input, io.err, &env, flags)
+        && let Err(stop) = onboarding::onboard(io.lang, io.input, io.err, &env, flags)
     {
         return stopped(stop, io);
     }
@@ -257,7 +264,7 @@ fn scan(flags: &mut Flags, io: &mut Io<'_>) -> Outcome {
         return fail(INVALID, "CSV requires a single --feature");
     }
     if flags.interactive {
-        if let Err(stop) = onboarding::summary(io.err, &env, &checked, flags) {
+        if let Err(stop) = onboarding::summary(io.lang, io.err, &env, &checked, flags) {
             return stopped(stop, io);
         }
         if !onboarding::read_answer(io.input).is_ok_and(|a| onboarding::affirmative(&a)) {
@@ -268,7 +275,10 @@ fn scan(flags: &mut Flags, io: &mut Io<'_>) -> Outcome {
         return fail(FAILED, "the operating system random source failed");
     };
     io.note(if flags.interactive {
-        "Sip, aku mulai cek sesuai pilihan tadi. Hasilnya muncul setelah selesai."
+        io.lang.pick(
+            "Starting the check with those choices. The result appears when it is done.",
+            "Sip, aku mulai cek sesuai pilihan tadi. Hasilnya muncul setelah selesai.",
+        )
     } else {
         "Scanning the selected execution environment in read-only mode; limits and exclusions apply."
     });
@@ -300,7 +310,10 @@ fn scan(flags: &mut Flags, io: &mut Io<'_>) -> Outcome {
 fn stopped(stop: onboarding::Stop, io: &mut Io<'_>) -> Outcome {
     match stop {
         onboarding::Stop::Cancelled => {
-            io.note(STOPPED);
+            io.note(io.lang.pick(
+                "OK, we stop here. 0 files removed, 0 apps uninstalled, 0 processes stopped.",
+                "Oke, kita berhenti di sini. 0 file dihapus, 0 aplikasi di-uninstall, 0 proses dihentikan.",
+            ));
             Ok(INTERRUPTED)
         }
         onboarding::Stop::Refused(why) => fail(INVALID, why),
@@ -368,6 +381,7 @@ fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -
     if command == "apply" {
         return apply(store, flags, io, refused);
     }
+    let lang = io.lang;
     let options = ad_actions::Options {
         action: flags.action.clone(),
         target: flags.target.clone(),
@@ -390,25 +404,41 @@ fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -
         return Ok(SUCCESS);
     }
     io.say(&format!(
-        "Experimental action plan {}\nAction: {}\nExact target: {}\nSource finding: {} / {}\nLogical bytes: {} (physical recovery unknown)\nExpires: {}",
+        "{plan} {}\n{action}: {}\n{target}: {}\n{source}: {} / {}\n{size}: {} {physical}\n{expires}: {}",
         plan.id,
         plan.action,
         text(&plan.target.path),
         plan.scan_id,
         plan.finding_id,
         plan.target.logical_bytes,
-        plan.expires.to_rfc3339_utc(),
-    ))?;
+        plan.expires.to_rfc3339_utc(), plan = lang.pick("Experimental action plan", "Rencana tindakan eksperimental"), action = lang.pick("Action", "Tindakan"), target = lang.pick("Exact target", "Target persis"), source = lang.pick("Source finding", "Asal temuan"), size = lang.pick("Logical bytes", "Byte logis"), physical = lang.pick("(physical recovery unknown)", "(ruang fisik yang kembali tidak diketahui)"), expires = lang.pick("Expires", "Berlaku sampai")))?;
     if let Some(retain) = &plan.retain {
-        io.say(&format!("Retain: {}", text(&retain.path)))?;
+        io.say(&format!(
+            "{retain}: {}",
+            text(&retain.path),
+            retain = lang.pick("Retain", "Tetap disimpan")
+        ))?;
     }
     for consequence in &plan.consequences {
-        io.say(&format!("- {}", text(consequence)))?;
+        io.say(&format!("- {}", text(&lang.sentence(consequence))))?;
     }
-    io.say(&format!("Recovery: {}", text(&plan.recovery)))?;
     io.say(&format!(
-        "No target changed. Review the entire plan, then explicitly approve its hash using:\nagent-doctor-rs apply --enable-actions --plan {} --approve {}\nUse the same --data-dir as this plan when overriding the default storage.",
-        plan.id, plan.approval_hash
+        "{recovery}: {}",
+        text(&lang.sentence(&plan.recovery)),
+        recovery = lang.pick("Recovery", "Pemulihan")
+    ))?;
+    io.say(&format!(
+        "{review}\nagent-doctor-rs apply --enable-actions --plan {} --approve {}\n{same}",
+        plan.id,
+        plan.approval_hash,
+        review = lang.pick(
+            "No target changed. Review the entire plan, then explicitly approve its hash using:",
+            "Belum ada target yang berubah. Baca seluruh rencana, lalu setujui hash-nya dengan:"
+        ),
+        same = lang.pick(
+            "Use the same --data-dir as this plan when overriding the default storage.",
+            "Pakai --data-dir yang sama dengan rencana ini kalau memakai lokasi selain bawaan."
+        )
     ))?;
     Ok(SUCCESS)
 }
@@ -519,16 +549,22 @@ fn saved(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) ->
             for r in report.results.iter() {
                 if feature.is_empty() || r.feature == feature {
                     io.say(&format!(
-                        "{}: {}; support {}; {} findings; {} inaccessible",
-                        text(&r.feature),
-                        text(&r.coverage.status),
-                        text(&r.support),
+                        "{}: {}; {support} {}; {} {found}; {} {closed}",
+                        text(io.lang.status(&r.feature)),
+                        text(io.lang.status(&r.coverage.status)),
+                        text(io.lang.status(&r.support)),
                         r.findings.len(),
-                        r.coverage.inaccessible
+                        r.coverage.inaccessible,
+                        support = io.lang.pick("support", "dukungan"),
+                        found = io.lang.pick("findings", "temuan"),
+                        closed = io.lang.pick("inaccessible", "tidak bisa dibuka")
                     ))?;
                 }
             }
-            io.say("0 files removed, 0 apps uninstalled, 0 processes stopped.")?;
+            io.say(io.lang.pick(
+                "0 files removed, 0 apps uninstalled, 0 processes stopped.",
+                "0 file dihapus, 0 aplikasi dicopot, 0 proses dihentikan.",
+            ))?;
             Ok(SUCCESS)
         }
         "report" => {
@@ -540,7 +576,8 @@ fn saved(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) ->
                 return fail(INVALID, "export requires --output FILE");
             }
             // Rendered first, so an argument error cannot leave a file behind.
-            let body = ad_report::render(&report, &flags.format, feature, share).or_fail(FAILED)?;
+            let body = ad_report::render_in(io.lang, &report, &flags.format, feature, share)
+                .or_fail(FAILED)?;
             write_new(&flags.output, &body).or_fail(FAILED)?;
             io.say(&format!("Report exported to {}", text(&flags.output)))?;
             Ok(SUCCESS)
@@ -613,6 +650,7 @@ fn main() -> ExitCode {
             out: &mut stdout.lock(),
             err: &mut io::stderr(),
             terminal,
+            lang: Lang::En,
         },
     );
     ExitCode::from(code)

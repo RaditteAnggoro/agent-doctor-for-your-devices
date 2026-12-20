@@ -8,8 +8,10 @@ use std::sync::{Arc, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use ad_features::run::{self, Request as ScanRequest};
+use ad_lang::Lang;
 use ad_scan::Cancel;
 use ad_web::{QuickRoot, ScanForm, ScanProgress};
+use axum::Extension;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::response::Response;
@@ -33,7 +35,7 @@ fn job(shared: &Shared) -> MutexGuard<'_, Option<Job>> {
 }
 
 /// Downloads, Desktop and Documents in the home folder, when they are real folders.
-fn quick_roots() -> Vec<QuickRoot> {
+fn quick_roots(lang: Lang) -> Vec<QuickRoot> {
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
         .filter(|v| !v.is_empty())
         .map(PathBuf::from);
@@ -43,7 +45,7 @@ fn quick_roots() -> Vec<QuickRoot> {
     [
         ("Downloads", "Downloads"),
         ("Desktop", "Desktop"),
-        ("Dokumen", "Documents"),
+        (lang.pick("Documents", "Dokumen"), "Documents"),
     ]
     .into_iter()
     .filter_map(|(label, name)| {
@@ -59,6 +61,7 @@ fn quick_roots() -> Vec<QuickRoot> {
 }
 
 fn form_html(
+    lang: Lang,
     shared: &Shared,
     status: StatusCode,
     form: &ScanForm,
@@ -66,12 +69,16 @@ fn form_html(
 ) -> Response {
     html(
         status,
-        ad_web::scan_page(form, &quick_roots(), &shared.form_token, error),
+        ad_web::scan_page(lang, form, &quick_roots(lang), &shared.form_token, error),
     )
 }
 
 /// `GET /scan`: the form, or the running scan if there is one.
-pub(crate) async fn form_page(State(shared): State<Arc<Shared>>, request: Request) -> Response {
+pub(crate) async fn form_page(
+    State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
+    request: Request,
+) -> Response {
     if job(&shared).as_ref().is_some_and(|j| j.outcome.is_none()) {
         return redirect("/scan/status");
     }
@@ -82,7 +89,7 @@ pub(crate) async fn form_page(State(shared): State<Arc<Shared>>, request: Reques
     {
         form.root = root.to_owned();
     }
-    form_html(&shared, StatusCode::OK, &form, None)
+    form_html(lang, &shared, StatusCode::OK, &form, None)
 }
 
 /// Reads and checks a POST form: urlencoded, bounded, carrying the form token.
@@ -91,7 +98,11 @@ fn number(value: &str) -> Option<i64> {
 }
 
 /// `POST /scan`: check the choice exactly as the CLI does, then start.
-pub(crate) async fn start(State(shared): State<Arc<Shared>>, request: Request) -> Response {
+pub(crate) async fn start(
+    State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
+    request: Request,
+) -> Response {
     let pairs = match form::read(&shared, request, form::SMALL).await {
         Ok(pairs) => pairs,
         Err(refusal) => return refusal,
@@ -110,12 +121,19 @@ pub(crate) async fn start(State(shared): State<Arc<Shared>>, request: Request) -
         max_mib: field("max_mib"),
         timeout_secs: field("timeout_secs"),
     };
-    let refuse = |message: &str| form_html(&shared, StatusCode::BAD_REQUEST, &form, Some(message));
+    let refuse =
+        |message: &str| form_html(lang, &shared, StatusCode::BAD_REQUEST, &form, Some(message));
     if features.is_empty() {
-        return refuse("pilih minimal satu pemeriksaan");
+        return refuse(lang.pick(
+            "choose at least one check",
+            "pilih minimal satu pemeriksaan",
+        ));
     }
     if form.root.is_empty() && features.iter().any(|f| run::needs_scope(f)) {
-        return refuse("tulis path folder yang mau dipindai untuk Sampah atau Duplikat");
+        return refuse(lang.pick(
+            "type the path of the folder to scan for Junk or Duplicates",
+            "tulis path folder yang mau dipindai untuk Sampah atau Duplikat",
+        ));
     }
     let (Some(max_files), Some(max_depth), Some(max_mib), Some(timeout)) = (
         number(&form.max_files),
@@ -123,7 +141,10 @@ pub(crate) async fn start(State(shared): State<Arc<Shared>>, request: Request) -
         number(&form.max_mib),
         number(&form.timeout_secs),
     ) else {
-        return refuse("batas pindaian harus berupa angka bulat");
+        return refuse(lang.pick(
+            "the scan limits must be whole numbers",
+            "batas pindaian harus berupa angka bulat",
+        ));
     };
     let request = ScanRequest {
         roots: Some(form.root.clone())
@@ -140,7 +161,7 @@ pub(crate) async fn start(State(shared): State<Arc<Shared>>, request: Request) -
     let env = shared.env.get_or_init(ad_platform::detect).clone();
     if env.kind != "native" || env.remote {
         return refuse(
-            "ini bukan sesi lokal biasa (remote, container, atau subsystem); pakai CLI dengan --confirm-environment kalau memang lingkungan ini yang mau dicek",
+            lang.pick("this is not an ordinary local session (remote, container or subsystem); use the CLI with --confirm-environment if this is the environment you want to check", "ini bukan sesi lokal biasa (remote, container, atau subsystem); pakai CLI dengan --confirm-environment kalau memang lingkungan ini yang mau dicek"),
         );
     }
     let checked = match run::check(&request, &env) {
@@ -148,7 +169,10 @@ pub(crate) async fn start(State(shared): State<Arc<Shared>>, request: Request) -
         Err(message) => return refuse(&message),
     };
     let Some(scan_id) = run::new_scan_id() else {
-        return refuse("the operating system random source failed");
+        return refuse(lang.pick(
+            "the operating system random source failed",
+            "sumber angka acak sistem operasi gagal",
+        ));
     };
     let cancel = Cancel::with_timeout(checked.timeout);
     {
@@ -156,8 +180,12 @@ pub(crate) async fn start(State(shared): State<Arc<Shared>>, request: Request) -
         if slot.as_ref().is_some_and(|j| j.outcome.is_none()) {
             drop(slot);
             return html_error(
+                lang,
                 StatusCode::CONFLICT,
-                "a scan is already running; wait for it or cancel it at /scan/status",
+                lang.pick(
+                    "a scan is already running; wait for it or cancel it at /scan/status",
+                    "masih ada pindaian yang berjalan; tunggu atau hentikan di /scan/status",
+                ),
             );
         }
         *slot = Some(Job {
@@ -191,15 +219,22 @@ pub(crate) async fn start(State(shared): State<Arc<Shared>>, request: Request) -
     if let Err(e) = spawned {
         *job(&shared) = None;
         return html_error(
+            lang,
             StatusCode::INTERNAL_SERVER_ERROR,
-            &format!("could not start the scan: {e}"),
+            &format!(
+                "{failed} {e}",
+                failed = lang.pick("could not start the scan:", "pindaian tidak bisa dimulai:")
+            ),
         );
     }
     redirect("/scan/status")
 }
 
 /// `GET /scan/status`: progress while running; the saved session when done.
-pub(crate) async fn status(State(shared): State<Arc<Shared>>) -> Response {
+pub(crate) async fn status(
+    State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
+) -> Response {
     let mut slot = job(&shared);
     let Some(current) = slot.as_ref() else {
         return redirect("/scan");
@@ -216,7 +251,7 @@ pub(crate) async fn status(State(shared): State<Arc<Shared>>) -> Response {
             drop(slot);
             html(
                 StatusCode::OK,
-                ad_web::scan_running_page(&progress, &shared.form_token),
+                ad_web::scan_running_page(lang, &progress, &shared.form_token),
             )
         }
         Some(Ok(id)) => {
@@ -225,7 +260,7 @@ pub(crate) async fn status(State(shared): State<Arc<Shared>>) -> Response {
             redirect(&to)
         }
         Some(Err(message)) => {
-            let page = ad_web::scan_failed_page(message);
+            let page = ad_web::scan_failed_page(lang, message);
             *slot = None;
             html(StatusCode::INTERNAL_SERVER_ERROR, page)
         }

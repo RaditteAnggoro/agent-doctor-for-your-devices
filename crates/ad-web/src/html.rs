@@ -5,6 +5,7 @@
 
 use std::fmt::Write;
 
+use ad_lang::Lang;
 use ad_model::is_format;
 
 /// Escapes text for HTML element content and double- or single-quoted attributes.
@@ -63,8 +64,26 @@ pub fn bytes(n: i64) -> String {
 }
 
 /// A measured number, or the honest word for a missing one.
-pub fn known<T: std::fmt::Display>(value: Option<T>) -> String {
-    value.map_or_else(|| "tidak diketahui".to_owned(), |v| esc(&v.to_string()))
+pub fn known<T: std::fmt::Display>(lang: Lang, value: Option<T>) -> String {
+    value.map_or_else(
+        || lang.pick("unknown", "tidak diketahui").to_owned(),
+        |v| esc(&v.to_string()),
+    )
+}
+
+/// A sentence this tool wrote, in the reader's language and escaped. Names and
+/// paths go through [`esc`] alone.
+pub fn say(lang: Lang, text: &str) -> String {
+    esc(&lang.sentence(text))
+}
+
+/// A fixed code such as `MODERATE`, in the reader's language and escaped.
+pub fn code(lang: Lang, text: &str) -> String {
+    let shown = lang.status(text);
+    if shown.bytes().all(|b| b.is_ascii_uppercase() || b == b'_') {
+        return shown.replace('_', " ");
+    }
+    esc(shown)
 }
 
 #[cfg(test)]

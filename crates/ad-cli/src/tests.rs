@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use ad_lang::Lang;
 use ad_model::{Environment, Finding, Report};
 
 use super::flags::Flags;
@@ -57,6 +58,7 @@ fn run_on(terminal: bool, input: &str, args: &[&str]) -> (u8, String, String) {
             out: &mut out,
             err: &mut err,
             terminal,
+            lang: Lang::En,
         },
     );
     let text = |bytes| String::from_utf8(bytes).unwrap_or_else(|e| panic!("{e}"));
@@ -407,9 +409,14 @@ fn device() -> Environment {
     }
 }
 
+/// The conversation in Indonesian, the wording of the Go CLI.
 fn talk(input: &str, flags: &mut Flags) -> (Result<(), onboarding::Stop>, String) {
+    talk_in(Lang::Id, input, flags)
+}
+
+fn talk_in(lang: Lang, input: &str, flags: &mut Flags) -> (Result<(), onboarding::Stop>, String) {
     let mut out = Vec::new();
-    let result = onboarding::onboard(&mut input.as_bytes(), &mut out, &device(), flags);
+    let result = onboarding::onboard(lang, &mut input.as_bytes(), &mut out, &device(), flags);
     (result, String::from_utf8_lossy(&out).into_owned())
 }
 
@@ -472,6 +479,8 @@ fn introduction_stays_out_of_the_saved_report() {
     let args = [
         "scan",
         "--interactive",
+        "--lang",
+        "id",
         "--store",
         "--data-dir",
         &store.at("sessions"),
@@ -497,4 +506,46 @@ fn introduction_stays_out_of_the_saved_report() {
         assert!(!body.contains(name) && !body.contains(issue));
     }
     assert!(!out.contains(name) && !out.contains(issue));
+}
+
+#[test]
+fn the_conversation_is_english_unless_asked() {
+    let dir = Temp::new();
+    let input = format!("\n\n5\nyes\n1\n1\n{}\n", dir.path());
+    let (mut english, mut indonesian) = (Flags::default(), Flags::default());
+    let (result, text) = talk_in(Lang::En, &input, &mut english);
+    assert_eq!(result, Ok(()));
+    assert!(text.contains("welcome to Agent Doctor") && !text.contains("Hai"));
+    let (result, text) = talk(&input, &mut indonesian);
+    assert_eq!(result, Ok(()));
+    assert!(text.contains("selamat datang di Agent Doctor"));
+    // The language changes the words, never the choices.
+    assert_eq!(english, indonesian);
+    let (code, _, err) = run("\n\n5\nno\n", &["scan", "--interactive"]);
+    assert_eq!(code, 130);
+    assert!(err.contains("OK, we stop here. 0 files removed"), "{err}");
+}
+
+#[test]
+fn language_changes_markdown_but_not_json() {
+    let dir = Temp::new();
+    dir.file("a.tmp", "synthetic");
+    let scan = |extra: &[&str]| {
+        let root = dir.path();
+        let mut args = vec!["scan", "--feature", "junk", "--scope", &root];
+        args.push("--confirm-environment");
+        args.extend(extra);
+        run("", &args)
+    };
+    assert!(scan(&[]).1.contains("Review report"));
+    assert!(scan(&["--lang", "en"]).1.contains("Review report"));
+    assert!(scan(&["--lang", "id"]).1.contains("Laporan tinjauan"));
+    let (code, out, _) = scan(&["--lang", "id", "--format", "json"]);
+    assert_eq!(code, 0);
+    let report: Report = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}"));
+    let statuses: Vec<_> = report.results.iter().map(|r| &r.coverage.status).collect();
+    assert_eq!(statuses, ["COMPLETED"]);
+    let (code, out, err) = scan(&["--lang", "fr"]);
+    assert_eq!((code, out.as_str()), (64, ""));
+    assert!(err.contains("--lang must be en or id"));
 }

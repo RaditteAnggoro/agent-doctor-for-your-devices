@@ -91,15 +91,19 @@ a:hover { color: var(--bg); background: var(--fg); text-shadow: none; }
 .badge { border: 1px solid var(--amber); color: var(--amber); padding: 0 0.4rem; font-size: 0.85rem; }
 .crumbs { color: var(--dim); overflow-wrap: anywhere; }
 .switches { margin-left: auto; display: flex; gap: 0.5rem; }
-.switches label {
+.langs { margin-left: 0; }
+.switches label,
+.switches a {
   cursor: pointer;
   border: 1px solid var(--line);
   padding: 0.1rem 0.5rem;
   font-size: 0.85rem;
   user-select: none;
+  text-decoration: none;
 }
 #fx:checked ~ .screen label[for="fx"],
-#light:checked ~ .screen label[for="light"] { background: var(--fg); color: var(--bg); text-shadow: none; }
+#light:checked ~ .screen label[for="light"],
+.langs a[aria-current] { background: var(--fg); color: var(--bg); text-shadow: none; }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.6rem 1.2rem 0; }
 .tabs a, .chips a {

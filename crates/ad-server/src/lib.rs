@@ -30,6 +30,7 @@ mod approve;
 mod assets;
 mod browser;
 mod form;
+mod language;
 mod plan;
 mod review;
 mod scan;
@@ -39,14 +40,15 @@ use std::io;
 use std::net::{IpAddr, SocketAddr, TcpListener};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use ad_lang::Lang;
 use ad_session::{SessionError, SessionStore, valid_id};
-use axum::Router;
 use axum::body::Body;
 use axum::extract::{Path, Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::Response;
 use axum::routing::{get, post};
+use axum::{Extension, Router};
 use serde::Serialize;
 
 pub use assets::{ASSETS, Asset};
@@ -281,9 +283,16 @@ fn router(shared: Arc<Shared>) -> Router {
         .with_state(shared)
 }
 
-async fn guard(State(shared): State<Arc<Shared>>, request: Request, next: Next) -> Response {
+async fn guard(State(shared): State<Arc<Shared>>, mut request: Request, next: Next) -> Response {
     let response = match check(&shared, &request) {
-        Ok(()) => next.run(request).await,
+        Ok(()) => match language::switch(&request) {
+            Some(response) => response,
+            None => {
+                let lang = language::chosen(request.headers());
+                request.extensions_mut().insert(lang);
+                next.run(request).await
+            }
+        },
         Err(refusal) => refusal,
     };
     secure(response)
@@ -324,13 +333,8 @@ fn check(shared: &Shared, request: &Request) -> Result<(), Response> {
     if request.uri().path() == "/auth" {
         return Ok(());
     }
-    let has_cookie = headers
-        .get_all(header::COOKIE)
-        .iter()
-        .filter_map(|v| v.to_str().ok())
-        .flat_map(|v| v.split(';'))
-        .filter_map(|pair| pair.trim().strip_prefix(COOKIE)?.strip_prefix('='))
-        .any(|value| constant_time_eq(value, &shared.cookie_secret));
+    let has_cookie =
+        cookies(headers, COOKIE).any(|value| constant_time_eq(value, &shared.cookie_secret));
     if has_cookie {
         Ok(())
     } else {
@@ -339,6 +343,16 @@ fn check(shared: &Shared, request: &Request) -> Result<(), Response> {
             "open the link printed by agent-doctor-ui to use this page",
         ))
     }
+}
+
+/// Every value sent for the cookie `name`.
+fn cookies<'a>(headers: &'a HeaderMap, name: &'a str) -> impl Iterator<Item = &'a str> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .filter_map(move |pair| pair.trim().strip_prefix(name)?.strip_prefix('='))
 }
 
 /// The value of a header that must appear exactly once.
@@ -421,13 +435,13 @@ pub(crate) fn html(status: StatusCode, body: String) -> Response {
     bytes_owned(status, "text/html; charset=utf-8", body.into_bytes())
 }
 
-pub(crate) fn html_error(status: StatusCode, message: &str) -> Response {
+pub(crate) fn html_error(lang: Lang, status: StatusCode, message: &str) -> Response {
     let title = match status {
-        StatusCode::NOT_FOUND => "TIDAK DITEMUKAN",
-        StatusCode::BAD_REQUEST => "PERMINTAAN TIDAK VALID",
-        _ => "GALAT",
+        StatusCode::NOT_FOUND => lang.pick("NOT FOUND", "TIDAK DITEMUKAN"),
+        StatusCode::BAD_REQUEST => lang.pick("INVALID REQUEST", "PERMINTAAN TIDAK VALID"),
+        _ => lang.pick("ERROR", "GALAT"),
     };
-    html(status, ad_web::error_page(title, message))
+    html(status, ad_web::error_page(lang, title, message))
 }
 
 fn rows(store: &SessionStore) -> Result<Vec<ad_web::SessionRow>, SessionError> {
@@ -455,20 +469,25 @@ fn rows(store: &SessionStore) -> Result<Vec<ad_web::SessionRow>, SessionError> {
         .collect())
 }
 
-async fn sessions_page(State(shared): State<Arc<Shared>>) -> Response {
+async fn sessions_page(
+    State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
+) -> Response {
     match rows(&shared.store) {
-        Ok(rows) => html(StatusCode::OK, ad_web::sessions_page(&rows)),
-        Err(e) => html_error(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+        Ok(rows) => html(StatusCode::OK, ad_web::sessions_page(lang, &rows)),
+        Err(e) => html_error(lang, StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
     }
 }
 
 /// Loads a session for an HTML page, or the error page to show instead.
 fn load_for_page(
+    lang: Lang,
     shared: &Shared,
     id: &str,
 ) -> Result<(ad_model::Report, ad_model::ReviewState), Response> {
     if !valid_id(id) {
         return Err(html_error(
+            lang,
             StatusCode::BAD_REQUEST,
             "invalid scan or finding ID",
         ));
@@ -479,18 +498,22 @@ fn load_for_page(
         .and_then(|report| Ok((report, shared.store.state(id)?)));
     loaded.map_err(|e| {
         if e.is_not_found() {
-            html_error(StatusCode::NOT_FOUND, "session not found")
+            html_error(lang, StatusCode::NOT_FOUND, "session not found")
         } else {
-            html_error(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string())
+            html_error(lang, StatusCode::INTERNAL_SERVER_ERROR, &e.to_string())
         }
     })
 }
 
-async fn summary_page(State(shared): State<Arc<Shared>>, Path(id): Path<String>) -> Response {
-    match load_for_page(&shared, &id) {
+async fn summary_page(
+    State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
+    Path(id): Path<String>,
+) -> Response {
+    match load_for_page(lang, &shared, &id) {
         Ok((report, review)) => html(
             StatusCode::OK,
-            ad_web::summary_page(&report, &review, Some(&shared.form_token)),
+            ad_web::summary_page(lang, &report, &review, Some(&shared.form_token)),
         ),
         Err(response) => response,
     }
@@ -498,21 +521,32 @@ async fn summary_page(State(shared): State<Arc<Shared>>, Path(id): Path<String>)
 
 async fn feature_page(
     State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
     Path((id, feature)): Path<(String, String)>,
     request: Request,
 ) -> Response {
     let filter = ad_web::Filter::from_query(request.uri().query().unwrap_or_default());
-    match load_for_page(&shared, &id) {
-        Ok((report, review)) => match ad_web::feature_page(&report, &review, &feature, filter) {
-            Some(page) => html(StatusCode::OK, page),
-            None => html_error(StatusCode::NOT_FOUND, "feature not in this session"),
-        },
+    match load_for_page(lang, &shared, &id) {
+        Ok((report, review)) => {
+            match ad_web::feature_page(lang, &report, &review, &feature, filter) {
+                Some(page) => html(StatusCode::OK, page),
+                None => html_error(
+                    lang,
+                    StatusCode::NOT_FOUND,
+                    lang.pick(
+                        "feature not in this session",
+                        "fitur ini tidak ada di sesi ini",
+                    ),
+                ),
+            }
+        }
         Err(response) => response,
     }
 }
 
 async fn finding_page(
     State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
     Path((id, finding)): Path<(String, String)>,
     request: Request,
 ) -> Response {
@@ -529,11 +563,18 @@ async fn finding_page(
         saved,
         plan_token: plan_token.as_deref(),
     };
-    match load_for_page(&shared, &id) {
+    match load_for_page(lang, &shared, &id) {
         Ok((report, review)) => {
-            match ad_web::finding_page(&report, &review, &finding, Some(form)) {
+            match ad_web::finding_page(lang, &report, &review, &finding, Some(form)) {
                 Some(page) => html(StatusCode::OK, page),
-                None => html_error(StatusCode::NOT_FOUND, "finding not in this session"),
+                None => html_error(
+                    lang,
+                    StatusCode::NOT_FOUND,
+                    lang.pick(
+                        "finding not in this session",
+                        "temuan ini tidak ada di sesi ini",
+                    ),
+                ),
             }
         }
         Err(response) => response,

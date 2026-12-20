@@ -144,6 +144,6 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 
 ## Next action
 
-UI and Markdown reports in two languages, English by default and Indonesian as an option
-(user request, 2026-12-20). Then Phase 6. Open decisions for the user: a signal crate, so
+Phase 6. The UI and Markdown reports are in two languages, English by default and
+Indonesian as an option (user request, 2026-12-20; ADR 0008). Open decisions for the user: a signal crate, so
 Ctrl+C releases the lock files, and the number of the first Rust release.

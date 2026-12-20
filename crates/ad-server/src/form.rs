@@ -2,6 +2,7 @@
 //! strict: bounded size, valid percent escapes and UTF-8, the server's form
 //! token, or the form is refused.
 
+use ad_lang::Lang;
 use axum::extract::Request;
 use axum::http::{StatusCode, header};
 use axum::response::Response;
@@ -17,6 +18,11 @@ pub(crate) async fn read(
     request: Request,
     limit: usize,
 ) -> Result<Vec<(String, String)>, Response> {
+    let lang = request
+        .extensions()
+        .get::<Lang>()
+        .copied()
+        .unwrap_or_default();
     let urlencoded = request
         .headers()
         .get(header::CONTENT_TYPE)
@@ -34,12 +40,19 @@ pub(crate) async fn read(
     let pairs = std::str::from_utf8(&body)
         .ok()
         .and_then(pairs)
-        .ok_or_else(|| html_error(StatusCode::BAD_REQUEST, "malformed form"))?;
+        .ok_or_else(|| {
+            html_error(
+                lang,
+                StatusCode::BAD_REQUEST,
+                lang.pick("malformed form", "isi formulir tidak bisa dibaca"),
+            )
+        })?;
     let token = first(&pairs, "token").unwrap_or_default();
     if !constant_time_eq(token, &shared.form_token) {
         return Err(html_error(
+            lang,
             StatusCode::FORBIDDEN,
-            "this form has expired (the UI was restarted); reload the page and try again",
+            lang.pick("this form has expired (the UI was restarted); reload the page and try again", "formulir ini kedaluwarsa (UI sudah dimulai ulang); muat ulang halamannya lalu coba lagi"),
         ));
     }
     Ok(pairs)

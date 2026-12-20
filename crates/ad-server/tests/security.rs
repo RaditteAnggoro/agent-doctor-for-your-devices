@@ -148,8 +148,13 @@ fn get(server: &Running, path: &str, extra: &[&str]) -> Reply {
     send(server.addr, &lines)
 }
 
-/// Uses the one-time link and returns the `Cookie:` header line it granted.
+/// Signs in and reads pages in Indonesian, the language most checks here look for.
 fn sign_in(server: &Running) -> String {
+    format!("{}; ad_lang=id", sign_in_only(server))
+}
+
+/// Uses the one-time link and returns the `Cookie:` header line it granted.
+fn sign_in_only(server: &Running) -> String {
     let reply = get(server, &format!("/auth?t={}", server.token), &[]);
     assert_eq!(reply.status, 303, "{}", reply.head);
     let cookie = reply.header("set-cookie").unwrap_or_default();
@@ -549,7 +554,7 @@ fn post_needs_own_origin_cookie_token_and_form() {
         &scan_body("0".repeat(64).as_str(), "/tmp"),
     );
     assert_eq!(wrong.status, 403);
-    assert!(wrong.body.contains("expired"));
+    assert!(wrong.body.contains("kedaluwarsa"));
     let malformed = post(&server, "/scan", &[&cookie, FORM, &origin], "token=%zz");
     assert_eq!(malformed.status, 400);
     let huge = post(
@@ -597,13 +602,13 @@ fn scan_choices_are_checked_like_the_cli() {
     let cases = [
         (
             scan_body(&token, "/"),
-            "protected or whole-volume scope rejected",
+            "folder yang dilindungi atau seluruh volume ditolak",
         ),
         (
             scan_body(&token, "/nonexistent-agent-doctor-test"),
             "no such file",
         ),
-        (scan_body(&token, "../x"), "parent traversal rejected"),
+        (scan_body(&token, "../x"), "path dengan .. ditolak"),
         (scan_body(&token, ""), "tulis path folder"),
         (
             format!(
@@ -614,7 +619,7 @@ fn scan_choices_are_checked_like_the_cli() {
         ),
         (
             scan_body(&token, &tree).replace("max_files=100", "max_files=0"),
-            "invalid resource limits",
+            "batas pindaian tidak valid: file 1..100000, kedalaman 0..64, byte 0..64GiB, waktu 0..10m",
         ),
         (
             scan_body(&token, &tree).replace("timeout_secs=20", "timeout_secs=abc"),
@@ -767,7 +772,7 @@ fn review_form_saves_go_review_state_and_nothing_else() {
     assert_eq!(saved.status, 303, "{}", saved.body);
     assert_eq!(
         saved.header("location"),
-        Some("/s/scan-a/d/J-000001?saved=1#keputusan")
+        Some("/s/scan-a/d/J-000001?saved=1#decision")
     );
     let file = server.dir.join("scan-a.review.json");
     assert_eq!(mode(&file), 0o600);
@@ -795,19 +800,19 @@ fn review_form_saves_go_review_state_and_nothing_else() {
             path,
             format!("token={token}&decision=delete"),
             400,
-            "decision must be keep",
+            "keputusan harus keep, re",
         ),
         (
             path,
             format!("token={token}&decision=keep&note={}", "x".repeat(8193)),
             400,
-            "review note exceeds 8192 bytes",
+            "catatan tinjauan lebih dari 8192 byte",
         ),
         (
             "/s/scan-a/d/J-999999/review",
             format!("token={token}&decision=keep"),
             404,
-            "finding is not in this scan",
+            "temuan tidak ada di pindaian ini",
         ),
         (
             "/s/scan-none/d/J-000001/review",
@@ -861,7 +866,7 @@ fn review_form_saves_go_review_state_and_nothing_else() {
     assert_eq!(closed.header("location"), Some("/s/scan-a"));
     let refused = post(&server, path, &[&cookie, FORM, &origin], &body);
     assert_eq!(refused.status, 409);
-    assert!(refused.body.contains("session is cancelled"));
+    assert!(refused.body.contains("sesi sudah ditutup"));
     let summary = get(&server, "/s/scan-a", &[&cookie]);
     assert!(
         summary.body.contains("Ditutup.") && !summary.body.contains(r#"action="/s/scan-a/cancel""#)
@@ -1037,7 +1042,7 @@ fn a_plan_names_one_exact_file_and_changes_nothing() {
     let closed = post(&server, &format!("{session}/cancel"), &signed, &confirm);
     assert_eq!(closed.status, 303);
     let late = post(&server, &path, &signed, &body(&fresh, full));
-    assert!(late.status == 422 && late.body.contains("cancelled review session"));
+    assert!(late.status == 422 && late.body.contains("sesi tinjauan yang sudah ditutup"));
     for bad in ["/plans/x", "/plans/..%2Fscan-a"] {
         assert_eq!(get(&server, bad, &[&cookie]).status, 404, "{bad}");
     }
@@ -1423,7 +1428,7 @@ fn stale_plans_cannot_be_approved() {
     );
     assert_eq!(closed.status, 303);
     let reply = a.send(&a.plan, &a.full(&token, &a.plan));
-    assert!(reply.status == 422 && reply.body.contains("review session cancelled"));
+    assert!(reply.status == 422 && reply.body.contains("sesi tinjauan sudah ditutup"));
     a.assert_untouched("closed review");
 }
 
@@ -1462,7 +1467,9 @@ fn unclear_results_say_so_and_offer_no_retry() {
     fs::set_permissions(&a.server.dir, fs::Permissions::from_mode(0o700))
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(reply.status, 500, "{}", reply.body);
-    assert!(reply.body.contains("may have occurred") && reply.body.contains("trash/a &lt;b&gt;"));
+    assert!(
+        reply.body.contains("mungkin sudah terjadi") && reply.body.contains("trash/a &lt;b&gt;")
+    );
     assert!(reply.body.contains("HASIL BELUM TERCATAT") && !reply.body.contains("<form"));
     assert!(!reply.body.contains("ada file yang dipindahkan"));
     assert!(a.approve_token(&a.plan).is_none());
@@ -1588,4 +1595,70 @@ fn double_clicks_and_closed_browsers_still_move_once() {
         .is_some_and(|o| o.status == "COMPLETED")));
     assert!(a.show(&a.plan).body.contains("SELESAI"));
     assert_eq!(a.calls(), 1);
+}
+
+#[test]
+fn pages_are_english_until_the_reader_switches() {
+    let server = start();
+    let cookie = sign_in_only(&server);
+    let english = get(&server, "/s/scan-a", &[&cookie]);
+    assert!(english.body.contains(r#"<html lang="en">"#) && english.body.contains("SUMMARY"));
+
+    // The links of the header: remember the choice, then show the same page.
+    let reply = get(&server, "/s/scan-a?lang=id", &[&cookie]);
+    assert_eq!(reply.status, 303);
+    assert_eq!(reply.header("location"), Some("/s/scan-a"));
+    let set = reply.header("set-cookie").unwrap_or_default();
+    assert!(
+        set.starts_with("ad_lang=id; HttpOnly; SameSite=Strict; Path=/;"),
+        "{set}"
+    );
+    let both = format!("{cookie}; ad_lang=id");
+    let page = get(&server, "/s/scan-a", &[&both]).body;
+    assert!(page.contains(r#"<html lang="id">"#) && page.contains("RINGKASAN"));
+    let back = get(&server, "/?lang=en", &[&both]);
+    assert!(
+        back.header("set-cookie")
+            .unwrap_or_default()
+            .starts_with("ad_lang=en;")
+    );
+
+    // A refused form is shown at its own address; the link leads to its page.
+    let origin = format!("Origin: http://{}", server.addr);
+    let signed = [cookie.as_str(), FORM, origin.as_str()];
+    let path = "/s/scan-a/cancel";
+    let refused = post(
+        &server,
+        path,
+        &signed,
+        &format!("token={}", form_token(&server, &cookie)),
+    );
+    assert!(refused.status == 400 && refused.body.contains("Tick the confirmation first"));
+    let reply = get(&server, &format!("{path}?lang=id"), &[&cookie]);
+    assert_eq!(reply.header("location"), Some("/s/scan-a"));
+
+    // Anything else is no choice: unknown values, other cookies, other addresses.
+    for path in ["/?lang=fr", "/?lang=", "/?lang=id%0d%0aX:y"] {
+        let reply = get(&server, path, &[&cookie]);
+        assert_eq!(reply.status, 200, "{path}");
+        assert!(reply.header("set-cookie").is_none(), "{path}");
+        assert!(reply.body.contains(r#"<html lang="en">"#), "{path}");
+    }
+    let odd = format!("{cookie}; ad_lang=<b>");
+    assert!(
+        get(&server, "/", &[&odd])
+            .body
+            .contains(r#"<html lang="en">"#)
+    );
+    for path in ["//evil.example/?lang=id", "/nothing?lang=id"] {
+        let reply = get(&server, path, &[&cookie]);
+        assert!(reply.header("location").is_none(), "{path}");
+    }
+    // It gives no access: the switch needs the sign-in too, and JSON never changes.
+    let reply = get(&server, "/?lang=id", &["Cookie: ad_lang=id"]);
+    assert!(reply.status == 401 && reply.header("set-cookie").is_none());
+    assert_eq!(
+        get(&server, "/api/sessions/scan-a", &[&cookie]).body,
+        get(&server, "/api/sessions/scan-a", &[&both]).body
+    );
 }

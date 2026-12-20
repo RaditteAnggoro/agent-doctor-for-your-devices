@@ -54,7 +54,13 @@ the macOS Trash; never try it on anything but synthetic files during development
 
 ```sh
 cargo run -p ad-cli -- scan --interactive
+cargo run -p ad-cli -- scan --interactive --lang id
 ```
+
+Every text a person reads exists in English and Indonesian
+([ADR 0008](adr/0008-two-languages.md)). UI and CLI texts are pairs in the code
+(`lang.pick("…", "…")`). Sentences stored in reports, plans and sessions are written in
+English; add their Indonesian version to `crates/ad-lang/src/catalog.rs`, or a test fails.
 
 `agent-doctor-ui` shows sessions saved with `agent-doctor scan … --store`
 ([ADR 0003](adr/0003-read-only-ui.md)). Since UI stage U1 it can start a

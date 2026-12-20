@@ -91,6 +91,10 @@ adalah `~/Library/Application Support/agent-doctor/sessions`. Tambahkan
 `--data-dir <folder>` hanya kalau saat memindai kamu memakai `--data-dir`
 dengan folder yang sama.
 
+Tampilannya berbahasa Inggris. Untuk bahasa Indonesia, klik **ID** di kanan atas; pilihan
+ini diingat di browser itu. Nama tombol di bawah ini memakai versi Indonesia. Di CLI versi
+Rust (`agent-doctor-rs`), tambahkan `--lang id` untuk laporan Markdown dan mode ngobrol.
+
 Browser akan terbuka sendiri dan langsung masuk. Alamat UI selalu
 **http://127.0.0.1:7878/**; kalau port 7878 sedang dipakai (misalnya UI lama
 masih jalan), terminal memberi tahu port pengganti. Kalau browser tidak
@@ -120,7 +124,7 @@ juga bisa membacanya.
 - Di halaman Sampah/Duplikat, saring temuan menurut keputusanmu, misalnya
   **Belum** untuk melihat temuan yang belum diputuskan.
 - Kalau sudah selesai meninjau, buka ringkasan lalu pilih **Tutup sesi
-  review**. Setelah ditutup, keputusan tidak bisa diubah lagi, tapi laporannya
+  tinjauan**. Setelah ditutup, keputusan tidak bisa diubah lagi, tapi laporannya
   tetap bisa dibaca.
 
 Mencatat keputusan tidak menghapus atau memindahkan file apa pun.

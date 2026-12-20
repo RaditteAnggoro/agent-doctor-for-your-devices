@@ -8,9 +8,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use ad_actions::{Applied, Options, Refusal};
+use ad_lang::Lang;
 use ad_model::{Environment, Report};
 use ad_scan::Cancel;
 use ad_session::SessionStore;
+use axum::Extension;
 use axum::extract::{Path, Request, State};
 use axum::http::StatusCode;
 use axum::response::Response;
@@ -67,20 +69,25 @@ impl Tokens {
     }
 }
 
-fn refused(status: StatusCode, why: &str) -> Response {
+fn refused(lang: Lang, status: StatusCode, why: &str) -> Response {
     html_error(
+        lang,
         status,
-        &format!("Rencana tidak dibuat: {why}. Tidak ada file yang diubah."),
+        &format!(
+            "{not_created} {why}. {unchanged}",
+            not_created = lang.pick("Plan not created:", "Rencana tidak dibuat:"),
+            unchanged = lang.pick("No file was changed.", "Tidak ada file yang diubah.")
+        ),
     )
 }
 
-fn refusal(e: &Refusal) -> Response {
+fn refusal(lang: Lang, e: &Refusal) -> Response {
     let status = match e {
         Refusal::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
         Refusal::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
         Refusal::Unsupported(_) => StatusCode::NOT_IMPLEMENTED,
     };
-    refused(status, &e.to_string())
+    refused(lang, status, &lang.sentence(&e.to_string()))
 }
 
 /// The exact target and retained paths. The form sends positions in the saved
@@ -107,6 +114,7 @@ fn chosen(
 /// `POST /s/{id}/d/{finding}/plan`: save a plan, then show it.
 pub(crate) async fn create(
     State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
     Path((id, finding)): Path<(String, String)>,
     request: Request,
 ) -> Response {
@@ -121,8 +129,12 @@ pub(crate) async fn create(
         .is_some_and(|actions| actions.plans.take(&id, &finding, token))
     {
         return refused(
+            lang,
             StatusCode::FORBIDDEN,
-            "formulir ini sudah dipakai atau kedaluwarsa; buka lagi halaman temuannya",
+            lang.pick(
+                "this form was already used or has expired; open the finding again",
+                "formulir ini sudah dipakai atau kedaluwarsa; buka lagi halaman temuannya",
+            ),
         );
     }
     let index = |name: &str| form::first(&pairs, name).and_then(|v| v.parse().ok());
@@ -135,7 +147,11 @@ pub(crate) async fn create(
             .map_err(|e| Refusal::Storage(e.to_string()))?;
         let Some((target, retain)) = chosen(&report, &finding, target, keep) else {
             return Err(Refusal::Invalid(
-                "pilih satu salinan yang dipindah dan satu salinan lain yang tetap disimpan".into(),
+                lang.pick(
+                    "choose one copy to move and another copy to keep",
+                    "pilih satu salinan yang dipindah dan satu salinan lain yang tetap disimpan",
+                )
+                .into(),
             ));
         };
         let options = Options {
@@ -158,10 +174,11 @@ pub(crate) async fn create(
     // Hashing up to 1 GiB must not hold up the other pages.
     match tokio::task::spawn_blocking(work).await {
         Ok(Ok(plan)) => redirect(&format!("/plans/{}", plan.id)),
-        Ok(Err(e)) => refusal(&e),
+        Ok(Err(e)) => refusal(lang, &e),
         Err(_) => refused(
+            lang,
             StatusCode::INTERNAL_SERVER_ERROR,
-            "pembuatannya berhenti tiba-tiba",
+            lang.pick("it stopped unexpectedly", "pembuatannya berhenti tiba-tiba"),
         ),
     }
 }

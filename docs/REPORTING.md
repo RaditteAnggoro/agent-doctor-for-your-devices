@@ -24,6 +24,18 @@ Mixed messages keep the established language when the choice is unclear; a fresh
 chat defaults to English only when no language is apparent. This does not translate
 the CLI's fixed prompts or change commands, paths, IDs, hashes or report-schema fields.
 
+The Rust builds write Markdown reports, summaries and the guided scan in English, or in
+Indonesian with `--lang id`; the browser UI has an `EN`/`ID` switch
+([ADR 0008](adr/0008-two-languages.md)):
+
+```sh
+agent-doctor-rs report --scan ID --lang id
+agent-doctor-rs export --scan ID --format markdown --lang id --output laporan.md
+```
+
+Only text written by this tool is translated. Names, paths and notes stay as recorded, and
+JSON and CSV are the same in both languages.
+
 Findings use `J-`, `P-`, `A-` and `D-` identifiers. Junk explains category, age and
 consequences. Performance records observed metrics and sampling semantics.
 Applications record inventory provenance and unknown usage. Duplicates record a

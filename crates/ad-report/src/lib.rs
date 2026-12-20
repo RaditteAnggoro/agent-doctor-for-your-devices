@@ -4,6 +4,10 @@
 //! gives the same text as the Go CLI (checked by `parity report-diff`). The only
 //! addition is that a share-safe report keeps this build's own version string.
 //!
+//! Markdown can also be written in Indonesian ([`render_in`]). English stays the
+//! default and the text compared with Go; JSON and CSV are data for other programs
+//! and keep their English fields in both languages.
+//!
 //! Everything in a report is untrusted text. [`text`] makes control and invisible
 //! format characters visible for a terminal, Markdown and CSV cells are escaped
 //! for their readers, and JSON keeps exact values behind `\uXXXX` escapes.
@@ -15,6 +19,7 @@ mod redact;
 
 use std::fmt::{self, Write as _};
 
+use ad_lang::Lang;
 use ad_model::{FEATURES, FeatureResult, List, Report, is_format};
 use ad_safety::go_quote;
 use serde_json::Value;
@@ -92,11 +97,22 @@ pub fn render(
     feature: &str,
     share_safe: bool,
 ) -> Result<String, ReportError> {
+    render_in(Lang::En, report, format, feature, share_safe)
+}
+
+/// [`render`], with Markdown in the given language.
+pub fn render_in(
+    lang: Lang,
+    report: &Report,
+    format: &str,
+    feature: &str,
+    share_safe: bool,
+) -> Result<String, ReportError> {
     // Go checks the feature, then the format, then renders.
     let value = value(report, feature, share_safe)?;
     match format {
         "json" => Ok(json(&value)?),
-        "markdown" => Ok(markdown::render(&value)),
+        "markdown" => Ok(markdown::render(lang, &value)),
         "csv" if feature.is_empty() => Err(ReportError("CSV requires --feature junk|performance|applications|duplicates; export each feature separately".into())),
         "csv" => Ok(csv::render(&value, feature)),
         _ => Err(ReportError("format must be markdown, json, or csv".into())),

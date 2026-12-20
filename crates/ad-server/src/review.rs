@@ -5,7 +5,9 @@
 
 use std::sync::Arc;
 
+use ad_lang::Lang;
 use ad_session::SessionError;
+use axum::Extension;
 use axum::extract::{Path, Request, State};
 use axum::http::StatusCode;
 use axum::response::Response;
@@ -15,7 +17,7 @@ use crate::{Shared, form, html_error, redirect};
 /// A note may be 8192 bytes; percent-encoding can triple that.
 const MAX_REVIEW_FORM_BYTES: usize = 64 * 1024;
 
-fn refusal(e: &SessionError) -> Response {
+fn refusal(lang: Lang, e: &SessionError) -> Response {
     let status = match e {
         SessionError::InvalidId | SessionError::InvalidDecision | SessionError::NoteTooLong => {
             StatusCode::BAD_REQUEST
@@ -25,12 +27,21 @@ fn refusal(e: &SessionError) -> Response {
         e if e.is_not_found() => StatusCode::NOT_FOUND,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
-    html_error(status, &format!("Keputusan tidak disimpan: {e}"))
+    let e = lang.sentence(&e.to_string()).into_owned();
+    html_error(
+        lang,
+        status,
+        &format!(
+            "{unsaved} {e}",
+            unsaved = lang.pick("Decision not saved:", "Keputusan tidak disimpan:")
+        ),
+    )
 }
 
 /// `POST /s/{id}/d/{finding}/review`: save the decision, then show the finding.
 pub(crate) async fn save(
     State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
     Path((id, finding)): Path<(String, String)>,
     request: Request,
 ) -> Response {
@@ -44,14 +55,15 @@ pub(crate) async fn save(
         .unwrap_or_default()
         .replace("\r\n", "\n");
     match shared.store.review(&id, &finding, decision, &note) {
-        Ok(()) => redirect(&format!("/s/{id}/d/{finding}?saved=1#keputusan")),
-        Err(e) => refusal(&e),
+        Ok(()) => redirect(&format!("/s/{id}/d/{finding}?saved=1#decision")),
+        Err(e) => refusal(lang, &e),
     }
 }
 
 /// `POST /s/{id}/cancel`: close the session's review (Go `session cancel`).
 pub(crate) async fn close(
     State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
     Path(id): Path<String>,
     request: Request,
 ) -> Response {
@@ -61,12 +73,16 @@ pub(crate) async fn close(
     };
     if form::first(&pairs, "confirm") != Some("yes") {
         return html_error(
+            lang,
             StatusCode::BAD_REQUEST,
-            "Centang konfirmasi dulu untuk menutup sesi review.",
+            lang.pick(
+                "Tick the confirmation first to close the review session.",
+                "Centang konfirmasi dulu untuk menutup sesi tinjauan.",
+            ),
         );
     }
     match shared.store.cancel(&id) {
         Ok(()) => redirect(&format!("/s/{id}")),
-        Err(e) => refusal(&e),
+        Err(e) => refusal(lang, &e),
     }
 }

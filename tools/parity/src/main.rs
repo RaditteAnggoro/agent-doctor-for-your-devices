@@ -168,12 +168,22 @@ fn run(mode: &str, bin: &Path) -> Result<bool, String> {
 }
 
 /// Removes the deliberate differences of a Rust build from its output: its
-/// version, the help line that names the build, the plan schema and its own name
+/// version, the help lines about the build and its languages, the plan schema and its own name
 /// in the last lines of a plan. Go output has none of them.
 fn as_go(text: &str) -> String {
     text.split_inclusive('\n')
-        .filter(|line| !line.starts_with("Rust migration build: "))
+        .filter(|line| {
+            !line.starts_with("Rust migration build: ") && !line.starts_with("Language: --lang ")
+        })
         .collect::<String>()
+        .replace(
+            "Want a guided start? Run agent-doctor",
+            "Mau mulai ngobrol? Jalankan agent-doctor",
+        )
+        .replace(
+            "The name and symptom questions can be skipped with Enter or skip.",
+            "Nama panggilan dan keluhan boleh dilewati dengan Enter, skip, atau lewati.",
+        )
         .replace("0.3.0-rust", "0.3.0")
         .replace("agent-doctor-rs apply ", "agent-doctor apply ")
         .replace("\"schema_version\": \"2.0\"", "\"schema_version\": \"1.0\"")

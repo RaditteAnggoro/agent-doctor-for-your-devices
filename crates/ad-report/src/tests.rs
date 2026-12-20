@@ -3,7 +3,9 @@
 use ad_model::{Changes, FeatureResult, File, Finding, Junk, Report, Timestamp};
 use serde_json::Value;
 
-use super::{csv::cell, render, text};
+use ad_lang::Lang;
+
+use super::{csv::cell, render, render_in, text};
 
 fn synthetic() -> Report {
     let stamp = Timestamp::parse("2026-01-01T00:00:00Z").unwrap_or_default();
@@ -111,4 +113,128 @@ fn refuses_unknown_choices_with_go_messages() {
     assert_eq!(refuse("json", "x\ny"), r#"unknown feature "x\\u{000a}y""#);
     assert_eq!(refuse("html", ""), "format must be markdown, json, or csv");
     assert!(refuse("csv", "").starts_with("CSV requires --feature"));
+}
+
+fn sample() -> Report {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/sample-findings.json"
+    );
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn written(lang: Lang, report: &Report, format: &str, feature: &str, share: bool) -> String {
+    render_in(lang, report, format, feature, share).unwrap_or_else(|e| panic!("{e}"))
+}
+
+#[test]
+fn indonesian_markdown_has_the_same_shape_as_english() {
+    let report = sample();
+    let en = written(Lang::En, &report, "markdown", "", false);
+    let id = written(Lang::Id, &report, "markdown", "", false);
+    assert!(id.starts_with("# Agent Doctor For Your Devices — Laporan tinjauan\n"));
+    assert_eq!(
+        en,
+        render(&report, "markdown", "", false).unwrap_or_default()
+    );
+    let shape = |text: &str| {
+        text.lines()
+            .map(|line| {
+                let start: String = line.chars().take_while(|c| "#|-* ".contains(*c)).collect();
+                (start, line.matches('|').count())
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(shape(&en), shape(&id));
+    // What was recorded is in both: IDs and paths.
+    for finding in report.results.iter().flat_map(|r| r.findings.iter()) {
+        assert!(id.contains(&finding.id) && en.contains(&finding.id));
+    }
+    // JSON and CSV are data and stay the same.
+    for (format, feature) in [("json", ""), ("csv", "junk"), ("csv", "applications")] {
+        assert_eq!(
+            written(Lang::Id, &report, format, feature, true),
+            written(Lang::En, &report, format, feature, true)
+        );
+    }
+}
+
+#[test]
+fn indonesian_markdown_leaves_no_english_sentence() {
+    let id = written(Lang::Id, &sample(), "markdown", "", false);
+    let words = [
+        " the ", " is ", " are ", " and ", " not ", " of ", " before ", " unknown", "UNKNOWN",
+        "NEEDS", "Yes", "PARTIAL",
+    ];
+    // Sentences invented for the sample, so not in the catalog.
+    let made_up = [
+        "Synthetic category and age",
+        "Loss of wanted data",
+        "Use the OS interface",
+        "Illustrative open metadata",
+        "SYNTHETIC: not actual",
+    ];
+    let left: Vec<&str> = id
+        .lines()
+        .filter(|line| words.iter().any(|word| line.contains(word)))
+        .filter(|line| !made_up.iter().any(|text| line.contains(text)))
+        .collect();
+    assert!(left.is_empty(), "{}", left.join("\n"));
+}
+
+#[test]
+fn names_that_look_like_codes_are_not_translated() {
+    let mut report = sample();
+    for result in report.results.iter_mut() {
+        for finding in result.findings.iter_mut() {
+            if let Some(application) = finding.application.as_mut() {
+                finding.title = "Exact content group".into();
+                application.name = "UNKNOWN".into();
+                application.version = Some("PARTIAL".into());
+            }
+            finding.paths = vec!["protected path".to_owned()].into();
+        }
+    }
+    let id = written(Lang::Id, &report, "markdown", "applications", false);
+    for name in [
+        "— Exact content group",
+        "| UNKNOWN |",
+        "| PARTIAL |",
+        "- protected path",
+    ] {
+        assert!(id.contains(name), "{name}");
+    }
+}
+
+#[test]
+fn every_recorded_field_has_an_indonesian_name() {
+    fn keys(value: &Value, out: &mut Vec<String>) {
+        match value {
+            Value::Object(map) => {
+                for (key, value) in map {
+                    out.push(key.replace('_', " "));
+                    keys(value, out);
+                }
+            }
+            Value::Array(list) => list.iter().for_each(|value| keys(value, out)),
+            _ => {}
+        }
+    }
+    let report = sample();
+    let mut all = Vec::new();
+    keys(&serde_json::to_value(&report).unwrap_or_default(), &mut all);
+    let id = written(Lang::Id, &report, "markdown", "", false);
+    // Labels of nested fields are joined with " / ".
+    let shown: Vec<&str> = id
+        .lines()
+        .filter_map(|line| line.strip_prefix("| ")?.split(" | ").next())
+        .flat_map(|label| label.split(" / "))
+        .collect();
+    let left: Vec<&String> = all
+        .iter()
+        .filter(|key| key.contains(' ') && shown.contains(&key.as_str()))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+    assert!(!id.contains("| false |") && !id.contains("| true |"));
 }

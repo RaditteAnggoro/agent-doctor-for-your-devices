@@ -50,7 +50,8 @@ flowchart TD
 
 The language-aware chat comes from the [agent skill](#use-with-an-agent).
 The standalone CLI provides fixed interactive menus; its current prompts are in
-Bahasa Indonesia. Both routes use the same local evidence collectors. Scan consent
+Bahasa Indonesia. The Rust preview (CLI, browser UI and Markdown reports) is in English,
+with Indonesian as an option ([ADR 0008](docs/adr/0008-two-languages.md)). Both routes use the same local evidence collectors. Scan consent
 and a later action-plan approval are separate decisions.
 
 <details>

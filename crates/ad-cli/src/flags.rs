@@ -6,12 +6,15 @@ use std::time::Duration;
 
 use ad_safety::go_quote;
 
-/// Every flag of every command, as in the Go CLI: one flag set for all.
+/// Every flag of every command, as in the Go CLI: one flag set for all. `lang` is
+/// the only addition.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Flags {
     pub scan: String,
     pub data_dir: String,
     pub format: String,
+    /// `en` or `id`, checked by the caller.
+    pub lang: String,
     pub feature: String,
     pub all: bool,
     pub interactive: bool,
@@ -50,6 +53,7 @@ impl Default for Flags {
             scan: text(),
             data_dir: text(),
             format: "markdown".into(),
+            lang: "en".into(),
             feature: text(),
             all: false,
             interactive: false,
@@ -103,6 +107,7 @@ impl Flags {
             "scan" => Slot::Text(&mut self.scan),
             "data-dir" => Slot::Text(&mut self.data_dir),
             "format" => Slot::Text(&mut self.format),
+            "lang" => Slot::Text(&mut self.lang),
             "feature" => Slot::Text(&mut self.feature),
             "output" => Slot::Text(&mut self.output),
             "decision" => Slot::Text(&mut self.decision),

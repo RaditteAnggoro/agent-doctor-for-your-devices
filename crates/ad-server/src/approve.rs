@@ -7,9 +7,11 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use ad_actions::Refusal;
+use ad_lang::Lang;
 use ad_model::Plan;
 use ad_scan::Cancel;
 use ad_web::PlanState;
+use axum::Extension;
 use axum::extract::{Path, Request, State};
 use axum::http::StatusCode;
 use axum::response::Response;
@@ -25,15 +27,23 @@ enum Offer {
     Nothing,
 }
 
-fn load(shared: &Shared, id: &str) -> Result<Plan, Response> {
+fn load(lang: Lang, shared: &Shared, id: &str) -> Result<Plan, Response> {
     ad_actions::load(&shared.store, id).map_err(|e| match e {
-        Refusal::Storage(_) => html_error(StatusCode::NOT_FOUND, "plan not found or unreadable"),
-        e => html_error(StatusCode::UNPROCESSABLE_ENTITY, &e.to_string()),
+        Refusal::Storage(_) => html_error(
+            lang,
+            StatusCode::NOT_FOUND,
+            lang.pick(
+                "plan not found or unreadable",
+                "rencana tidak ada atau tidak bisa dibaca",
+            ),
+        ),
+        e => html_error(lang, StatusCode::UNPROCESSABLE_ENTITY, &e.to_string()),
     })
 }
 
 /// The plan with what is recorded about it now.
 fn page(
+    lang: Lang,
     shared: &Shared,
     plan: &Plan,
     status: StatusCode,
@@ -67,13 +77,17 @@ fn page(
             }
         }
     };
-    html(status, ad_web::plan_page(plan, &state, problem))
+    html(status, ad_web::plan_page(lang, plan, &state, problem))
 }
 
 /// `GET /plans/{id}`: the complete saved plan, and its result once attempted.
-pub(crate) async fn show(State(shared): State<Arc<Shared>>, Path(id): Path<String>) -> Response {
-    match load(&shared, &id) {
-        Ok(plan) => page(&shared, &plan, StatusCode::OK, None, Offer::Form),
+pub(crate) async fn show(
+    State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
+    Path(id): Path<String>,
+) -> Response {
+    match load(lang, &shared, &id) {
+        Ok(plan) => page(lang, &shared, &plan, StatusCode::OK, None, Offer::Form),
         Err(response) => response,
     }
 }
@@ -82,6 +96,7 @@ pub(crate) async fn show(State(shared): State<Arc<Shared>>, Path(id): Path<Strin
 /// journal entry.
 pub(crate) async fn apply(
     State(shared): State<Arc<Shared>>,
+    Extension(lang): Extension<Lang>,
     Path(id): Path<String>,
     request: Request,
 ) -> Response {
@@ -89,7 +104,7 @@ pub(crate) async fn apply(
         Ok(pairs) => pairs,
         Err(refusal) => return refusal,
     };
-    let plan = match load(&shared, &id) {
+    let plan = match load(lang, &shared, &id) {
         Ok(plan) => plan,
         Err(response) => return response,
     };
@@ -100,8 +115,9 @@ pub(crate) async fn apply(
         .filter(|a| a.approvals.take(&plan.id, &plan.approval_hash, token))
     else {
         // Also the second half of a double click, so it says nothing about files.
-        let why = "Formulir ini sudah dipakai atau kedaluwarsa, jadi permintaan ini tidak menjalankan apa pun.";
+        let why = lang.pick("This form was already used or has expired, so this request ran nothing.", "Formulir ini sudah dipakai atau kedaluwarsa, jadi permintaan ini tidak menjalankan apa pun.");
         return page(
+            lang,
             &shared,
             &plan,
             StatusCode::FORBIDDEN,
@@ -111,20 +127,35 @@ pub(crate) async fn apply(
     };
     // About this request only: another tab may have carried the plan out already.
     let refused = |why: &str| {
-        let why = format!("Permintaan ini tidak memindahkan file apa pun: {why}.");
+        let why = format!(
+            "{unmoved} {why}.",
+            unmoved = lang.pick(
+                "This request moved no file:",
+                "Permintaan ini tidak memindahkan file apa pun:"
+            )
+        );
         let status = StatusCode::UNPROCESSABLE_ENTITY;
-        page(&shared, &plan, status, Some(&why), Offer::Form)
+        page(lang, &shared, &plan, status, Some(&why), Offer::Form)
     };
     if plan.action != "TRASH_FILE" {
-        return refused("rencana ini hanya bisa dijalankan lewat CLI");
+        return refused(lang.pick(
+            "this plan can only be run from the CLI",
+            "rencana ini hanya bisa dijalankan lewat CLI",
+        ));
     }
     if form::first(&pairs, "backup") != Some("yes") {
-        return refused("centang dulu bahwa cadangannya sudah dicek");
+        return refused(lang.pick(
+            "tick first that you checked your backups",
+            "centang dulu bahwa cadangannya sudah dicek",
+        ));
     }
     let code = form::first(&pairs, "code").unwrap_or_default().trim();
     let wanted = ad_web::approval_code(&plan);
     if wanted.is_empty() || !code.eq_ignore_ascii_case(wanted) {
-        return refused("kode yang diketik tidak cocok dengan awal hash rencana ini");
+        return refused(lang.pick(
+            "the typed code does not match the start of this plan's hash",
+            "kode yang diketik tidak cocok dengan awal hash rencana ini",
+        ));
     }
 
     let run = actions.apply;
@@ -144,16 +175,27 @@ pub(crate) async fn apply(
         Ok(Ok(_)) => return redirect(&format!("/plans/{}", plan.id)),
         // `Invalid` and `Unsupported` always come before anything is dispatched.
         Ok(Err(e @ (Refusal::Invalid(_) | Refusal::Unsupported(_)))) => {
-            return refused(&e.to_string());
+            return refused(&lang.sentence(&e.to_string()));
         }
         Ok(Err(Refusal::Storage(why))) => (
             StatusCode::INTERNAL_SERVER_ERROR,
-            format!("Berhenti karena catatan sesi bermasalah: {why}"),
+            format!(
+                "{stopped} {}",
+                lang.sentence(&why),
+                stopped = lang.pick(
+                    "Stopped because of a problem with the session records:",
+                    "Berhenti karena catatan sesi bermasalah:"
+                )
+            ),
         ),
         Err(_) => (
             StatusCode::INTERNAL_SERVER_ERROR,
-            "Prosesnya berhenti tiba-tiba, jadi hasilnya tidak pasti.".to_owned(),
+            lang.pick(
+                "The process stopped unexpectedly, so the result is uncertain.",
+                "Prosesnya berhenti tiba-tiba, jadi hasilnya tidak pasti.",
+            )
+            .to_owned(),
         ),
     };
-    page(&shared, &plan, status, Some(&why), Offer::Nothing)
+    page(lang, &shared, &plan, status, Some(&why), Offer::Nothing)
 }

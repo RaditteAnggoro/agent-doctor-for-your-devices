@@ -1,11 +1,12 @@
-//! The optional Indonesian conversation before an interactive scan (Go's
-//! `onboarding.go`). Names and symptoms stay here: only explicit device, feature
+//! The optional conversation before an interactive scan, in English or, with
+//! `--lang id`, in Go's Indonesian wording (`onboarding.go`). Names and symptoms stay here: only explicit device, feature
 //! and folder answers reach the scan, and neither is ever a report field.
 
 use std::io::{self, BufRead, Read, Write};
 use std::time::Duration;
 
 use ad_features::run::{Checked, needs_scope};
+use ad_lang::Lang;
 use ad_model::{Environment, FEATURES};
 use ad_report::text;
 
@@ -116,62 +117,78 @@ fn feature_choices(answer: &str) -> Option<Vec<&'static str>> {
     Some(if all { FEATURES.to_vec() } else { chosen })
 }
 
-fn os_label(os: &str) -> String {
+fn os_label(lang: Lang, os: &str) -> String {
     match os {
         "darwin" => "macOS".into(),
         "windows" => "Windows".into(),
         "linux" => "Linux".into(),
         "chromeos" => "ChromeOS".into(),
-        "unknown" | "" => "belum diketahui".into(),
+        "unknown" | "" => lang.pick("not known", "belum diketahui").into(),
         other => text(other),
     }
 }
 
-fn yes_no(yes: bool) -> &'static str {
-    if yes { "ya" } else { "tidak" }
+fn yes_no(lang: Lang, yes: bool) -> &'static str {
+    if yes {
+        lang.pick("yes", "ya")
+    } else {
+        lang.pick("no", "tidak")
+    }
 }
 
-fn feature_label(feature: &str) -> String {
+fn feature_label(lang: Lang, feature: &str) -> String {
     match feature {
-        "junk" => "file sisa".into(),
-        "performance" => "performa".into(),
-        "applications" => "aplikasi".into(),
-        "duplicates" => "duplikat".into(),
+        "junk" => lang.pick("junk files", "file sisa").into(),
+        "performance" => lang.pick("performance", "performa").into(),
+        "applications" => lang.pick("applications", "aplikasi").into(),
+        "duplicates" => lang.pick("duplicates", "duplikat").into(),
         other => text(other),
     }
 }
 
 /// Asks the questions and stores the explicit answers in `flags`.
 pub fn onboard(
+    lang: Lang,
     input: &mut dyn BufRead,
     out: &mut dyn Write,
     env: &Environment,
     flags: &mut Flags,
 ) -> Result<(), Stop> {
-    writeln!(out, "Hai, selamat datang di Agent Doctor!")?;
     writeln!(
         out,
-        "Aku bantu kamu cek kondisi perangkat, dari storage sampai performa, lalu pilih langkah yang cocok. Kita mulai pelan-pelan, ya."
+        "{}",
+        lang.pick(
+            "Hi, welcome to Agent Doctor!",
+            "Hai, selamat datang di Agent Doctor!"
+        )
     )?;
     writeln!(
         out,
-        "Cek awal cuma baca data perangkat. Kalau nanti mau hapus atau uninstall, kamu tetap pilih target dan setujui rencananya dulu."
+        "{}", lang.pick("I will help you check this device, from storage to performance, and then choose the steps that fit. We will take it slowly.", "Aku bantu kamu cek kondisi perangkat, dari storage sampai performa, lalu pilih langkah yang cocok. Kita mulai pelan-pelan, ya.")
     )?;
-    introduce(input, out)?;
-    choose_device(input, out, env)?;
+    writeln!(
+        out,
+        "{}", lang.pick("The first check only reads device data. If you later want to delete or uninstall something, you still choose the target and approve its plan first.", "Cek awal cuma baca data perangkat. Kalau nanti mau hapus atau uninstall, kamu tetap pilih target dan setujui rencananya dulu.")
+    )?;
+    introduce(lang, input, out)?;
+    choose_device(lang, input, out, env)?;
     flags.confirm_environment = true;
     let features = loop {
         let answer = ask(
             input,
             out,
-            "Mau kita cek yang mana?\n1. File sisa (junk) — cache, file sementara, atau installer lama\n2. Performa — CPU, RAM, storage, dan info startup yang tersedia\n3. Aplikasi — ukuran, bukti terakhir dibuka, dan info buat review\n4. Duplikat — file dengan isi sama; isinya dibaca untuk verifikasi\n5. Semua\nPilih nomor atau nama fitur. Boleh beberapa, pisahkan dengan koma; contoh 1,3.",
+            lang.pick("What should we check?\n1. Junk files (junk) — caches, temporary files or old installers\n2. Performance — CPU, RAM, storage and the startup information available\n3. Applications — size, evidence of last opening and review details\n4. Duplicates — files with the same content; they are read to verify this\n5. All\nChoose a number or a feature name. You can pick several, separated by commas; for example 1,3.", "Mau kita cek yang mana?\n1. File sisa (junk) — cache, file sementara, atau installer lama\n2. Performa — CPU, RAM, storage, dan info startup yang tersedia\n3. Aplikasi — ukuran, bukti terakhir dibuka, dan info buat review\n4. Duplikat — file dengan isi sama; isinya dibaca untuk verifikasi\n5. Semua\nPilih nomor atau nama fitur. Boleh beberapa, pisahkan dengan koma; contoh 1,3."),
         )?;
         if let Some(features) = feature_choices(&answer) {
             break features;
         }
         writeln!(
             out,
-            "Pilih dulu salah satu fitur tadi, ya. Pilihanmu belum aku ubah."
+            "{}",
+            lang.pick(
+                "Please choose one of the features above. Your choices have not changed.",
+                "Pilih dulu salah satu fitur tadi, ya. Pilihanmu belum aku ubah."
+            )
         )?;
     };
     flags.all = false;
@@ -180,7 +197,7 @@ pub fn onboard(
         let answer = ask(
             input,
             out,
-            "Enaknya hasilnya mau dibahas gimana?\n1. Cek + panduan review (default)\n2. Cek + laporan saja\nEnter buat pilihan 1.",
+            lang.pick("How should we go through the results?\n1. Check + review guidance (default)\n2. Check + report only\nPress Enter for option 1.", "Enaknya hasilnya mau dibahas gimana?\n1. Cek + panduan review (default)\n2. Cek + laporan saja\nEnter buat pilihan 1."),
         )?;
         let known = [
             "", "1", "review", "panduan", "lewati", "skip", "2", "report", "laporan",
@@ -190,11 +207,15 @@ pub fn onboard(
         }
         writeln!(
             out,
-            "Pilih 1 buat panduan review atau 2 buat laporan saja, ya."
+            "{}",
+            lang.pick(
+                "Please choose 1 for review guidance or 2 for the report only.",
+                "Pilih 1 buat panduan review atau 2 buat laporan saja, ya."
+            )
         )?;
     }
     if features.iter().any(|f| needs_scope(f)) {
-        flags.scope = vec![choose_folder(input, out)?];
+        flags.scope = vec![choose_folder(lang, input, out)?];
     }
     Ok(())
 }
@@ -210,46 +231,63 @@ fn ask(input: &mut dyn BufRead, out: &mut dyn Write, question: &str) -> Result<S
 }
 
 /// Optional name and symptom, used only to talk in this session.
-fn introduce(input: &mut dyn BufRead, out: &mut dyn Write) -> Result<(), Stop> {
+fn introduce(lang: Lang, input: &mut dyn BufRead, out: &mut dyn Write) -> Result<(), Stop> {
     loop {
         let name = ask(
             input,
             out,
-            "Biar ngobrolnya enak, aku panggil kamu siapa? (Opsional; Enter atau ketik lewati kalau mau skip.)",
+            lang.pick("What should I call you? (Optional; press Enter or type skip to skip.)", "Biar ngobrolnya enak, aku panggil kamu siapa? (Opsional; Enter atau ketik lewati kalau mau skip.)"),
         )?;
         if skipped(&name) {
-            writeln!(out, "Boleh, kita langsung lanjut aja.")?;
+            writeln!(
+                out,
+                "{}",
+                lang.pick(
+                    "All right, let us go straight on.",
+                    "Boleh, kita langsung lanjut aja."
+                )
+            )?;
             break;
         }
         if name.chars().count() > 40 {
             writeln!(
                 out,
-                "Nama panggilan cukup sampai 40 karakter, ya. Kamu juga boleh lewati."
+                "{}",
+                lang.pick(
+                    "A name of up to 40 characters is enough. You can also skip this.",
+                    "Nama panggilan cukup sampai 40 karakter, ya. Kamu juga boleh lewati."
+                )
             )?;
             continue;
         }
         writeln!(
             out,
-            "Senang kenal kamu, {}! Nama panggilan ini cuma dipakai buat menyapa di sesi ini.",
-            text(&name)
+            "{hello} {}! {only}",
+            text(&name),
+            hello = lang.pick("Nice to meet you,", "Senang kenal kamu,"),
+            only = lang.pick(
+                "This name is only used to greet you in this session.",
+                "Nama panggilan ini cuma dipakai buat menyapa di sesi ini."
+            )
         )?;
         break;
     }
     let issue = ask(
         input,
         out,
-        "Lagi pengin dibantu soal apa? Misalnya perangkat terasa lemot, storage penuh, atau cek rutin. (Opsional; Enter atau lewati buat langsung pilih pemeriksaan.)",
+        lang.pick("What would you like help with? For example a slow device, full storage or a routine check. (Optional; press Enter or type skip to choose a check right away.)", "Lagi pengin dibantu soal apa? Misalnya perangkat terasa lemot, storage penuh, atau cek rutin. (Opsional; Enter atau lewati buat langsung pilih pemeriksaan.)"),
     )?;
     if !skipped(&issue) {
         writeln!(
             out,
-            "Oke, nanti kita cocokkan keluhan itu dengan hasil cek. Sekarang pilih dulu apa yang mau diperiksa."
+            "{}", lang.pick("OK, we will compare that with the results later. First choose what to check.", "Oke, nanti kita cocokkan keluhan itu dengan hasil cek. Sekarang pilih dulu apa yang mau diperiksa.")
         )?;
     }
     Ok(())
 }
 
 fn choose_device(
+    lang: Lang,
     input: &mut dyn BufRead,
     out: &mut dyn Write,
     env: &Environment,
@@ -258,22 +296,29 @@ fn choose_device(
         let answer = ask(
             input,
             out,
-            "Perangkat yang mau kita cek pakai OS apa?\n1. macOS\n2. Windows\n3. Linux\n4. ChromeOS\n5. Bantu deteksi (default)\nPilih nomor atau nama OS; Enter buat deteksi otomatis.",
+            lang.pick("Which OS does the device you want to check use?\n1. macOS\n2. Windows\n3. Linux\n4. ChromeOS\n5. Detect for me (default)\nChoose a number or an OS name; press Enter to detect it.", "Perangkat yang mau kita cek pakai OS apa?\n1. macOS\n2. Windows\n3. Linux\n4. ChromeOS\n5. Bantu deteksi (default)\nPilih nomor atau nama OS; Enter buat deteksi otomatis."),
         )?;
         if let Some(target) = system_choice(&answer) {
             break target;
         }
         writeln!(
             out,
-            "Aku belum nangkap pilihan OS-nya. Belum ada pemeriksaan yang dimulai; pilih salah satu opsi tadi, ya."
+            "{}", lang.pick("I did not understand that OS choice. No check has started; please choose one of the options above.", "Aku belum nangkap pilihan OS-nya. Belum ada pemeriksaan yang dimulai; pilih salah satu opsi tadi, ya.")
         )?;
     };
     let question = format!(
-        "Aku mendeteksi host {}; CLI ini jalan di {} ({}), sesi remote: {}. Ini perangkat yang mau kamu cek? (ya/tidak)",
-        os_label(&env.host_os),
-        os_label(&env.os),
+        "{host} {}; {runs} {} ({}), {remote} {}. {confirm}",
+        os_label(lang, &env.host_os),
+        os_label(lang, &env.os),
         text(&env.kind),
-        yes_no(env.remote)
+        yes_no(lang, env.remote),
+        host = lang.pick("I detected the host", "Aku mendeteksi host"),
+        runs = lang.pick("this CLI runs on", "CLI ini jalan di"),
+        remote = lang.pick("remote session:", "sesi remote:"),
+        confirm = lang.pick(
+            "Is this the device you want to check? (yes/no)",
+            "Ini perangkat yang mau kamu cek? (ya/tidak)"
+        )
     );
     loop {
         let answer = ask(input, out, &question)?;
@@ -285,26 +330,30 @@ fn choose_device(
         }
         writeln!(
             out,
-            "Belum aku lanjutkan. Ketik ya kalau perangkatnya benar, atau tidak buat berhenti."
+            "{}",
+            lang.pick(
+                "I have not continued. Type yes if this is the right device, or no to stop.",
+                "Belum aku lanjutkan. Ketik ya kalau perangkatnya benar, atau tidak buat berhenti."
+            )
         )?;
     }
     if !target.is_empty() && target != env.host_os && target != env.os {
-        return Err(Stop::Refused("OS pilihanmu berbeda dari lingkungan yang terdeteksi. Jalankan Agent Doctor di perangkat yang ingin kamu cek; belum ada scan dimulai".into()));
+        return Err(Stop::Refused(lang.pick("the OS you chose differs from the detected environment. Run Agent Doctor on the device you want to check; no scan has started", "OS pilihanmu berbeda dari lingkungan yang terdeteksi. Jalankan Agent Doctor di perangkat yang ingin kamu cek; belum ada scan dimulai").into()));
     }
     Ok(())
 }
 
-fn choose_folder(input: &mut dyn BufRead, out: &mut dyn Write) -> Result<String, Stop> {
+fn choose_folder(lang: Lang, input: &mut dyn BufRead, out: &mut dyn Write) -> Result<String, Stop> {
     loop {
         let path = ask(
             input,
             out,
-            "Folder mana yang boleh aku periksa? Tulis lokasinya, misalnya ~/Downloads. Folder terlindungi/cloud, symlink, dan volume lain tetap dilewati.",
+            lang.pick("Which folder may I check? Type its location, for example ~/Downloads. Protected and cloud folders, symlinks and other volumes are still skipped.", "Folder mana yang boleh aku periksa? Tulis lokasinya, misalnya ~/Downloads. Folder terlindungi/cloud, symlink, dan volume lain tetap dilewati."),
         )?;
         if path.is_empty() {
             writeln!(
                 out,
-                "Aku perlu pilihan folder yang jelas dulu. Boleh tulis lokasinya atau ketik batal."
+                "{}", lang.pick("I need a clear folder first. Type its location, or type cancel.", "Aku perlu pilihan folder yang jelas dulu. Boleh tulis lokasinya atau ketik batal.")
             )?;
             continue;
         }
@@ -312,7 +361,11 @@ fn choose_folder(input: &mut dyn BufRead, out: &mut dyn Write) -> Result<String,
         if path.split(['/', '\\']).any(|part| part == "..") {
             writeln!(
                 out,
-                "Tulis lokasi folder lengkap tanpa .., ya, supaya cakupannya jelas."
+                "{}",
+                lang.pick(
+                    "Please type the full folder location without .., so the scope is clear.",
+                    "Tulis lokasi folder lengkap tanpa .., ya, supaya cakupannya jelas."
+                )
             )?;
             continue;
         }
@@ -330,8 +383,16 @@ fn choose_folder(input: &mut dyn BufRead, out: &mut dyn Write) -> Result<String,
             Ok(approved) => return Ok(approved),
             Err(e) => writeln!(
                 out,
-                "Folder itu belum bisa dipakai: {}\nCoba lokasi lain, atau ketik batal.",
-                text(&e.to_string())
+                "{refused} {}\n{again}",
+                text(&e.to_string()),
+                refused = lang.pick(
+                    "That folder cannot be used:",
+                    "Folder itu belum bisa dipakai:"
+                ),
+                again = lang.pick(
+                    "Try another location, or type cancel.",
+                    "Coba lokasi lain, atau ketik batal."
+                )
             )?,
         }
     }
@@ -339,27 +400,49 @@ fn choose_folder(input: &mut dyn BufRead, out: &mut dyn Write) -> Result<String,
 
 /// Repeats every choice before the final confirmation.
 pub fn summary(
+    lang: Lang,
     out: &mut dyn Write,
     env: &Environment,
     checked: &Checked,
     flags: &Flags,
 ) -> Result<(), Stop> {
-    let names: Vec<String> = checked.features.iter().map(|f| feature_label(f)).collect();
+    let names: Vec<String> = checked
+        .features
+        .iter()
+        .map(|f| feature_label(lang, f))
+        .collect();
     let scope = &checked.scope;
-    writeln!(out, "Oke, sebelum mulai, kita pastikan pilihannya dulu:")?;
     writeln!(
         out,
-        "- Host: {}; CLI: {}; lingkungan: {}; remote: {}",
-        os_label(&env.host_os),
-        os_label(&env.os),
-        text(&env.kind),
-        yes_no(env.remote)
+        "{}",
+        lang.pick(
+            "OK, before we start, let us confirm the choices:",
+            "Oke, sebelum mulai, kita pastikan pilihannya dulu:"
+        )
     )?;
-    writeln!(out, "- Yang dicek: {}", names.join(", "))?;
+    writeln!(
+        out,
+        "- Host: {}; CLI: {}; {environment}: {}; remote: {}",
+        os_label(lang, &env.host_os),
+        os_label(lang, &env.os),
+        text(&env.kind),
+        yes_no(lang, env.remote),
+        environment = lang.pick("environment", "lingkungan")
+    )?;
+    writeln!(
+        out,
+        "- {checks}: {}",
+        names.join(", "),
+        checks = lang.pick("To check", "Yang dicek")
+    )?;
     if scope.roots.is_empty() {
         writeln!(
             out,
-            "- Cakupan: metadata fitur yang kamu pilih; tidak ada penelusuran folder umum."
+            "{}",
+            lang.pick(
+                "- Scope: metadata of the chosen features; no general folder walk.",
+                "- Cakupan: metadata fitur yang kamu pilih; tidak ada penelusuran folder umum."
+            )
         )?;
     }
     for root in scope.roots.iter() {
@@ -367,40 +450,76 @@ pub fn summary(
     }
     writeln!(
         out,
-        "- Folder terlindungi, cloud yang dikenali, symlink, dan perpindahan volume tetap dilewati."
+        "{}", lang.pick("- Protected folders, recognized cloud folders, symlinks and other volumes are still skipped.", "- Folder terlindungi, cloud yang dikenali, symlink, dan perpindahan volume tetap dilewati.")
     )?;
     for path in scope.exclusions.iter() {
-        writeln!(out, "- Pengecualian tambahan: {}", text(path))?;
+        writeln!(
+            out,
+            "- {also}: {}",
+            text(path),
+            also = lang.pick("Also excluded", "Pengecualian tambahan")
+        )?;
     }
     let show = |d: Duration| show_duration(d);
     writeln!(
         out,
-        "- Batas: {} entri, kedalaman {}, pembacaan isi maksimal {} byte, waktu {}; sampel CPU {}.",
+        "- {limits}: {} {entries}, {depth} {}, {reading} {} {unit}, {time} {}; {sample} {}.",
         scope.max_files,
         scope.max_depth,
         scope.max_bytes,
         show(checked.timeout),
-        show(checked.sample)
+        show(checked.sample),
+        limits = lang.pick("Limits", "Batas"),
+        entries = lang.pick("entries", "entri"),
+        depth = lang.pick("depth", "kedalaman"),
+        reading = lang.pick("reading at most", "pembacaan isi maksimal"),
+        unit = lang.pick("bytes", "byte"),
+        time = lang.pick("time", "waktu"),
+        sample = lang.pick("CPU sample", "sampel CPU")
     )?;
     if flags.store {
         let dir = if flags.data_dir.is_empty() {
             ad_session::default_dir()
-                .map_err(|e| Stop::Refused(format!("lokasi laporan belum bisa ditentukan: {e}")))?
+                .map_err(|e| {
+                    Stop::Refused(format!(
+                        "{dir}: {e}",
+                        dir = lang.pick(
+                            "the report location could not be determined",
+                            "lokasi laporan belum bisa ditentukan"
+                        )
+                    ))
+                })?
                 .to_string_lossy()
                 .into_owned()
         } else {
             flags.data_dir.clone()
         };
-        writeln!(out, "- Laporan disimpan lokal di: {}", text(&dir))?;
+        writeln!(
+            out,
+            "- {saved}: {}",
+            text(&dir),
+            saved = lang.pick(
+                "The report is saved locally in",
+                "Laporan disimpan lokal di"
+            )
+        )?;
     } else {
         writeln!(
             out,
-            "- Hasil tampil di terminal; laporan tidak disimpan ke file."
+            "{}",
+            lang.pick(
+                "- The result is shown in the terminal; no report file is saved.",
+                "- Hasil tampil di terminal; laporan tidak disimpan ke file."
+            )
         )?;
     }
     writeln!(
         out,
-        "Pemeriksaan ini cuma baca data perangkat. Lanjut cek sekarang? (ya/tidak)"
+        "{}",
+        lang.pick(
+            "This check only reads device data. Start now? (yes/no)",
+            "Pemeriksaan ini cuma baca data perangkat. Lanjut cek sekarang? (ya/tidak)"
+        )
     )?;
     out.flush()?;
     Ok(())

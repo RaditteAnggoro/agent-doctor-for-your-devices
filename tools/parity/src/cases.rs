@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::io::Write as _;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 
 use crate::fixture::Fixture;
 use crate::normalize::normalize;
@@ -507,10 +507,25 @@ fn execute(bin: &Path, fx: &Fixture, c: &Case) -> Result<String, String> {
     execute_raw(bin, fx, c).map(|(text, _)| text)
 }
 
-/// Returns the normalized golden text and the raw stdout.
-fn execute_raw(bin: &Path, fx: &Fixture, c: &Case) -> Result<(String, String), String> {
+/// Go talks Indonesian before an interactive scan and then reports in English. The
+/// Rust build uses one language for both, English unless told otherwise, so its
+/// conversation is taken from a run with `--lang id`.
+fn run(bin: &Path, fx: &Fixture, c: &Case) -> Result<Output, String> {
+    let mut output = output(bin, fx, c, &[])?;
+    if c.args.iter().any(|arg| arg == "--interactive") && is_rust(bin)? {
+        let talk = self::output(bin, fx, c, &["--lang", "id"])?;
+        if talk.status != output.status {
+            return Err(format!("{}: the languages end differently", c.name));
+        }
+        output.stderr = talk.stderr;
+    }
+    Ok(output)
+}
+
+fn output(bin: &Path, fx: &Fixture, c: &Case, extra: &[&str]) -> Result<Output, String> {
     let mut child = Command::new(bin)
         .args(&c.args)
+        .args(extra)
         .current_dir(&fx.out)
         .env("TZ", "UTC")
         .env("LC_ALL", "C")
@@ -525,9 +540,24 @@ fn execute_raw(bin: &Path, fx: &Fixture, c: &Case) -> Result<(String, String), S
             .write_all(c.stdin.as_bytes())
             .map_err(|e| format!("{} stdin: {e}", c.name))?;
     }
-    let output = child
+    child
         .wait_with_output()
-        .map_err(|e| format!("{}: {e}", c.name))?;
+        .map_err(|e| format!("{}: {e}", c.name))
+}
+
+fn is_rust(bin: &Path) -> Result<bool, String> {
+    let version = Command::new(bin)
+        .arg("version")
+        .output()
+        .map_err(|e| format!("version: {e}"))?;
+    Ok(String::from_utf8_lossy(&version.stdout)
+        .trim()
+        .ends_with("-rust"))
+}
+
+/// Returns the normalized golden text and the raw stdout.
+fn execute_raw(bin: &Path, fx: &Fixture, c: &Case) -> Result<(String, String), String> {
+    let output = run(bin, fx, c)?;
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr);
     let paths = fx.replacements();

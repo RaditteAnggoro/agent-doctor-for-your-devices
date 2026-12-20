@@ -81,6 +81,7 @@ crates/
   ad-scan/      bounded walker
   ad-features/  junk, duplicates, applications, performance
   ad-decision/  pure decision rules
+  ad-lang/      English and Indonesian texts (pure)
   ad-report/    markdown, csv, json, share-safe
   ad-session/   private store, locks, atomic writes
   ad-platform/  fixed-argument probes, statfs, native Trash backend
@@ -93,7 +94,7 @@ tools/parity/   differential test harness (Go vs Rust)
 
 Dependency rules, enforced by review and a workspace check:
 
-- `ad-model` and `ad-decision` do no I/O.
+- `ad-model`, `ad-decision` and `ad-lang` do no I/O.
 - Scan crates never depend on `ad-actions`. `ad-server` and `ad-web` never depend on
   `ad-actions` before Phase 5, and afterwards only through the same plan/approval API
   the CLI uses.
