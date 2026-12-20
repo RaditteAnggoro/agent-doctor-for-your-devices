@@ -72,7 +72,8 @@
 - UI scan form: Aplikasi and Performa, without a folder.
 - Parity: 63 cases; new modes `cli-diff` and `report-diff`, both in CI on 3 OSes.
 - The first CI run failed on Linux (message for an unreadable root) and Windows
-  (tests used `\\?\` paths); both are fixed on this branch.
+  (tests used `\\?\` paths); both are fixed. Run 50578484913 (`b639520`) passed
+  every job on 3 OSes, including the 6-target cross-check.
 - Phase 4 checks: 159 Rust tests; clippy clean for macOS, Windows, Linux targets;
   deny ok; check 63/63, cli-diff 63/63, scan-diff 12/12, report-diff 672/672.
 - Not verified: collector results against Go on a real device.

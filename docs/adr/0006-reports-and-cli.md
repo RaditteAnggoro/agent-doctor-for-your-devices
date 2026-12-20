@@ -60,6 +60,11 @@ are clean. `check` 63/63 for Go and for Rust, `cli-diff` 63/63, `scan-diff` 12/1
 a file have their own tests. The scan form was checked in a browser at desktop width
 and 375 px, including one scan of a synthetic folder.
 
+CI run 50578484913 (commit `b639520`) passed on Linux, macOS and Windows: tests,
+`scan-diff`, `cli-diff` and `report-diff` on each, and the six release targets
+compile. `cli-diff` first found two Windows error texts that differed from Go's;
+both were fixed there.
+
 Not verified: the applications and performance collectors have ported unit tests with
 synthetic input, but their results were not compared with Go's on a real device,
 because tests here never scan one.
