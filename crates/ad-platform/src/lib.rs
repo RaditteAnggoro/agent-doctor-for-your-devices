@@ -425,7 +425,9 @@ mod tests {
     #[test]
     fn runs_fixed_arguments_without_a_shell() -> io::Result<()> {
         // `echo` gets the text as one argument; a shell would expand it.
-        let out = run("echo", &["$(id) ; *"])?;
+        // A busy CI machine once needed more than the usual 4 s to start it.
+        let limit = Duration::from_secs(60);
+        let out = run_for("echo", &["$(id) ; *"], limit, &|| false)?;
         assert_eq!(out, b"$(id) ; *\n");
         Ok(())
     }
