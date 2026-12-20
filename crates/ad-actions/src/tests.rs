@@ -505,6 +505,8 @@ struct Fake {
     error: Option<&'static str>,
     /// Pretends success without moving, or after moving something else there.
     lie: bool,
+    /// Closes the fake Trash to every look after the move.
+    seal: bool,
 }
 
 impl Backend for Fake {
@@ -521,6 +523,9 @@ impl Backend for Fake {
         }
         if !self.lie {
             fs::rename(&target.path, &self.dest).map_err(|e| e.to_string())?;
+        }
+        if let Some(folder) = Path::new(&self.dest).parent().filter(|_| self.seal) {
+            chmod(folder, 0o000);
         }
         Ok(self.dest.clone())
     }
@@ -1214,9 +1219,9 @@ fn a_trash_that_may_not_be_read_is_said_so() {
     let p = made(&report, "J-000001", &options(&path));
     let backend = Fake {
         dest: closed.join("a.tmp").to_string_lossy().into_owned(),
+        seal: true,
         ..Fake::default()
     };
-    chmod(&closed, 0o300);
     let out = run(&backend, &p, &report);
     chmod(&closed, 0o700);
     let out = out.unwrap_or_else(|e| panic!("{e}"));
