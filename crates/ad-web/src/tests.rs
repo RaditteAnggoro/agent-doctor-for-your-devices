@@ -171,7 +171,7 @@ fn scan_pages_escape_input_and_post_only_to_this_server() {
     let evil = r#"/x"><script>alert(1)</script>"#;
     let form = ScanForm {
         root: evil.into(),
-        junk: false,
+        features: vec!["duplicates".into(), "performance".into()],
         // No space: the helper below splits attributes on whitespace.
         max_files: r#"1"onfocus="x"#.into(),
         ..ScanForm::default()
@@ -188,10 +188,12 @@ fn scan_pages_escape_input_and_post_only_to_this_server() {
     assert!(page.contains("&lt;i&gt;refused&lt;/i&gt;") && page.contains(r#"role="alert""#));
     assert!(page.contains(r#"href="/scan?root=/Users/a%20b/Downloads%26x%3D%3Cy%3E""#));
     assert!(page.contains("&lt;b&gt;Unduhan&lt;/b&gt;"));
-    // Only same-server form targets; Sampah unchecked, Duplikat checked.
+    // Only same-server form targets; the ticked features stay ticked.
     assert!(page.contains(r#"method="post" action="/scan""#));
     assert!(page.contains(r#"value="junk"><span>"#));
     assert!(page.contains(r#"value="duplicates" checked>"#));
+    assert!(page.contains(r#"value="applications"><span>"#));
+    assert!(page.contains(r#"value="performance" checked>"#));
 
     let running = scan_running_page(
         &ScanProgress {

@@ -178,6 +178,8 @@ Exit: zero differences on the golden set; all ported safety tests pass on 3 OSes
 
 ### Phase 4 — Remaining collectors, reports, session writes, CLI
 
+Done 2026-12-20, evidence in [ADR 0006](../../../docs/adr/0006-reports-and-cli.md).
+
 - Applications and performance per OS with fixed-argument probes. Performance keeps
   unknown values unknown (if `sysinfo` is used: two refreshes at least
   `MINIMUM_CPU_UPDATE_INTERVAL` apart; process CPU can exceed 100 % on multi-core).
@@ -231,8 +233,8 @@ browser automatically.
 | U3 Plan | pick one finding and its exact path (and the kept copy for duplicates), see the full immutable plan and its hash | No (plan metadata only) | Phase 5 plan half; `AGENTS.md` change accepted |
 | U4 Trash | approve that plan, move the file to Trash, see the Trash location, journal and status | Yes, macOS Trash only | Phase 5 complete and independently reviewed |
 
-Later, each a separate decision: applications and performance pages driven from
-the UI (after the Phase 4 collectors), batch approval, Windows/Linux actions.
+Applications and performance scans from the UI were added with Phase 4. Later, each
+a separate decision: batch approval, Windows/Linux actions.
 
 ### U1 — Scan from the UI (implemented 2026-12-19, evidence in ADR 0005)
 
@@ -302,8 +304,8 @@ the UI (after the Phase 4 collectors), batch approval, Windows/Linux actions.
 ## Open decisions
 
 Settled in Phase 0 ([ADR 0001](../../../docs/adr/0001-rust-migration.md)): rooted
-filesystem `cap-std`, HTTP server `tiny_http` (re-check at Phase 2), CLI parser
-`lexopt`, workspace at the repository root.
+filesystem `cap-std`, HTTP server `tiny_http` (replaced by `axum` in Phase 2), CLI
+parser `lexopt` (replaced by hand-written parsing in Phase 4), workspace at the repository root.
 
 1. Language of this plan and the ADR (currently English, matching the repository).
 2. Version number for the first Rust-only release (proposed `1.0.0`).

@@ -1,0 +1,6 @@
+# case: plan-share-safe
+# args: plan --enable-actions --share-safe
+exit: 64
+--- stdout
+--- stderr
+Error: action plans and journals require exact private targets; use share-safe export for scan reports instead

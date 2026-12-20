@@ -91,6 +91,8 @@ to `axum`.
 
 ### CLI parsing: `lexopt`
 
+Superseded in Phase 4 by hand-written parsing ([ADR 0006](0006-reports-and-cli.md)).
+
 `lexopt` 0.3: no dependencies. `clap` 4 with minimal features: 4 crates. Parity
 needs the Go CLI's exact error text and exit code `64`, and Go's `flag` package
 syntax (`-flag`, `--flag`, `-flag=value`, flags reordered after positional

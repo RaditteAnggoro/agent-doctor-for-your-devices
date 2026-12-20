@@ -1,0 +1,6 @@
+# case: apply-without-enable-actions
+# args: apply
+exit: 64
+--- stdout
+--- stderr
+Error: experimental actions require --enable-actions; scans remain read-only

@@ -1,0 +1,6 @@
+# case: refuse-format
+# args: scan --confirm-environment --scope <ROOT> --feature junk --format html
+exit: 64
+--- stdout
+--- stderr
+Error: unknown format

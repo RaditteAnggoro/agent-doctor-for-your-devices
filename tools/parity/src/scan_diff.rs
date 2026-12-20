@@ -23,6 +23,14 @@ use ad_model::{Report, ReviewState};
 use ad_scan::Cancel;
 use ad_session::SessionStore;
 
+/// Windows canonical paths start with `\\?\`, a form the scope rules refuse.
+pub(crate) fn plain(path: PathBuf) -> PathBuf {
+    path.to_string_lossy()
+        .strip_prefix(r"\\?\")
+        .map(PathBuf::from)
+        .unwrap_or(path)
+}
+
 /// 2020-01-01T00:00:00Z: old enough for junk.
 const OLD: u64 = 1_577_836_800;
 /// A name that needs Go's `%q` escapes: quotes, a backslash and a bidi override.
@@ -44,7 +52,7 @@ impl Tree {
             std::process::id()
         ));
         fs::create_dir_all(&base)?;
-        let base = fs::canonicalize(&base)?;
+        let base = plain(fs::canonicalize(&base)?);
         private(&base)?;
         Ok(Self { base })
     }
@@ -303,6 +311,7 @@ fn rust_report(go: &Report) -> Report {
         scope: go.scope.clone(),
         features: go.selected_features.to_vec(),
         timeout: Duration::from_secs(30),
+        sample: Duration::from_secs(1),
     };
     let mut rust = scan_at(
         &Cancel::new(),
@@ -321,7 +330,8 @@ fn rust_report(go: &Report) -> Report {
 /// Saves `report` with the Rust store and reads it back through Go's CLI.
 fn go_loads_rust_session(bin: &Path, report: &Report) -> Result<(), String> {
     // Canonical: the store refuses links such as macOS `/var` → `/private/var`.
-    let tmp = fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir());
+    let tmp =
+        plain(fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir()));
     let dir = tmp.join(format!(
         "agent-doctor-scan-diff-store-{}",
         std::process::id()

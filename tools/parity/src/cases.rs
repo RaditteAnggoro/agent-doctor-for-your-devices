@@ -15,7 +15,7 @@ const STORED_FINDING: &str = "D-000001";
 struct Case {
     name: &'static str,
     args: Vec<String>,
-    stdin: &'static str,
+    stdin: String,
     /// Files under the fixture's `out` folder to capture after the command.
     files: &'static [&'static str],
 }
@@ -24,7 +24,7 @@ fn case(name: &'static str, args: &[&str]) -> Case {
     Case {
         name,
         args: args.iter().map(|a| (*a).to_owned()).collect(),
-        stdin: "",
+        stdin: String::new(),
         files: &[],
     }
 }
@@ -62,7 +62,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
         ),
         Case {
             name: "interactive-cancel",
-            stdin: "batal\n",
+            stdin: "batal\n".into(),
             ..case("interactive-cancel", &["scan", "--interactive"])
         },
         Case {
@@ -96,6 +96,27 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
             ],
         ),
     ];
+
+    cases.extend(refusals(&root));
+    cases.extend(conversations(&root));
+    cases.extend([
+        Case {
+            args: scan("junk", "csv"),
+            ..case("junk-csv", &[])
+        },
+        Case {
+            args: [
+                scan("junk,duplicates", "markdown"),
+                vec!["--exclude".into(), format!("{root}/dup/../dup")],
+            ]
+            .concat(),
+            ..case("scan-exclusion", &[])
+        },
+        Case {
+            args: [scan("junk", "json"), vec!["--share-safe".into()]].concat(),
+            ..case("junk-json-share-safe", &[])
+        },
+    ]);
 
     let mut results = Vec::new();
     for c in cases.drain(..) {
@@ -200,14 +221,136 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
             ..case("export-json-share-safe", &[])
         },
         Case {
+            args: with(
+                &[
+                    "session",
+                    "resume",
+                    &scan_id,
+                    "--format=json",
+                    "-share-safe",
+                ],
+                &["--data-dir", &data],
+            ),
+            ..case("session-resume-json-share-safe", &[])
+        },
+        Case {
+            args: with(
+                &["report", "--format", "json", "--feature", "junk"],
+                &common,
+            ),
+            ..case("report-feature-not-scanned", &[])
+        },
+        Case {
+            args: with(&["report", "--format", "csv"], &common),
+            ..case("report-csv-needs-feature", &[])
+        },
+        Case {
+            args: with(&["report", "--summary", "--share-safe"], &common),
+            ..case("report-summary-share-safe", &[])
+        },
+        Case {
+            args: with(&["inspect", "D-999999"], &common),
+            ..case("inspect-unknown-finding", &[])
+        },
+        Case {
+            args: with(&["review", STORED_FINDING, "--decision", "delete"], &common),
+            ..case("review-unknown-decision", &[])
+        },
+        Case {
+            args: with(&["explain"], &common),
+            ..case("explain-without-finding", &[])
+        },
+        Case {
+            args: with(&["bogus"], &common),
+            ..case("unknown-command-with-scan", &[])
+        },
+        Case {
             args: with(&["session", "cancel", &scan_id, "--data-dir"], &[&data]),
             ..case("session-cancel", &[])
+        },
+        Case {
+            args: with(&["review", STORED_FINDING, "--decision", "skip"], &common),
+            ..case("review-after-cancel", &[])
         },
     ];
     for c in &session_cases {
         results.push((c.name.to_owned(), execute(bin, fx, c)?));
     }
     Ok(results)
+}
+
+/// Arguments both CLIs refuse before any scan, with the same text. Malformed
+/// flags are not here: Go also prints its generated flag table for those.
+fn refusals(root: &str) -> Vec<Case> {
+    let scan = |name, extra: &[&str]| {
+        let head = ["scan", "--confirm-environment", "--scope", root];
+        case(name, &[&head[..], extra].concat())
+    };
+    vec![
+        case("about", &["about"]),
+        case("doctor-with-flags", &["doctor", "--all"]),
+        scan("refuse-unknown-feature", &["--feature", "junk,browser"]),
+        scan("refuse-no-feature", &[]),
+        scan(
+            "refuse-sample",
+            &["--feature", "junk", "--sample-duration", "200ms"],
+        ),
+        scan("refuse-limits", &["--feature", "junk", "--max-files", "0"]),
+        scan(
+            "refuse-timeout",
+            &["--feature", "junk", "--timeout", "-1m0.5s"],
+        ),
+        scan("refuse-format", &["--feature", "junk", "--format", "html"]),
+        scan(
+            "refuse-csv-two-features",
+            &["--feature", "junk,duplicates", "--format", "csv"],
+        ),
+        scan("refuse-positional", &["--feature", "junk", "extra"]),
+        scan(
+            "refuse-traversal",
+            &["--feature", "junk", "--scope", "../x"],
+        ),
+        scan("refuse-volume", &["--feature", "junk", "--scope", "/"]),
+        case("report-without-scan", &["report"]),
+        case("session-without-command", &["session"]),
+        case("session-unknown-command", &["session", "open"]),
+        case("session-list-extra", &["session", "list", "extra"]),
+        case(
+            "plan-share-safe",
+            &["plan", "--enable-actions", "--share-safe"],
+        ),
+        case("plan-csv", &["plan", "--format", "csv"]),
+        case("apply-without-enable-actions", &["apply"]),
+        case("action-status-without-plan", &["action-status"]),
+    ]
+}
+
+/// Whole onboarding conversations: unclear answers, refusals and a scan.
+fn conversations(root: &str) -> Vec<Case> {
+    let talk = |name, stdin: String, args: &[&str]| Case {
+        stdin,
+        ..case(name, &[&["scan", "--interactive"], args].concat())
+    };
+    let other_os = if cfg!(target_os = "linux") { "1" } else { "3" };
+    vec![
+        talk(
+            "interactive-scan",
+            format!("Uji\u{202e}\nperangkat lemot\n5\nya\n1, duplikat,1\n1\n{root}\nya\n"),
+            &["--max-files", "500", "--timeout", "90s"],
+        ),
+        talk(
+            "interactive-unclear-then-declined",
+            format!(
+                "{}\nlewati\nskip\nmungkin\n\nhmm\niya\n9\nfile sisa\n7\nlaporan\n\n~/../x\n{root}/tidak-ada\n{root}\ntidak\n",
+                "a".repeat(41)
+            ),
+            &["--exclude", root],
+        ),
+        talk("interactive-other-device", "\n\n\ntidak\n".into(), &[]),
+        talk("interactive-other-os", format!("\n\n{other_os}\nya\n"), &[]),
+        talk("interactive-end-of-input", "\n\n".into(), &[]),
+        talk("interactive-long-answer", "a".repeat(9000), &[]),
+    ]
 }
 
 fn execute(bin: &Path, fx: &Fixture, c: &Case) -> Result<String, String> {

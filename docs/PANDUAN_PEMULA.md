@@ -1,7 +1,8 @@
 # Panduan untuk pengguna baru
 
 Panduan singkat ini memakai **CLI Go**, produk yang dipakai sekarang. Versi Rust
-sedang dikembangkan dan belum bisa memindai dari command line. Rincian lengkap ada
+(`agent-doctor-rs`) sudah punya perintah yang sama, kecuali `plan` dan `apply`, tapi
+masih dalam pengembangan. Rincian lengkap ada
 di [README](../README.md) dan [REPORTING](REPORTING.md).
 
 ## 1. Pasang
@@ -98,13 +99,12 @@ sekali). Setelah masuk, cukup buka `http://127.0.0.1:7878/` lagi di browser
 yang sama selama server masih jalan. Pakai `--no-open` kalau tidak mau browser
 dibuka otomatis, misalnya di komputer yang dipakai bersama.
 
-**Memindai dari browser:** klik **Pindai folder** (atau F9), tulis path folder
-atau pilih Downloads/Desktop/Dokumen, centang Sampah dan/atau Duplikat, lalu
-**Mulai pindai**. Halaman progres memperbarui diri tiap 2 detik dan punya tombol
+**Memindai dari browser:** klik **Pindai folder** (atau F9), centang yang mau
+dicek, lalu **Mulai pindai**. Sampah dan Duplikat butuh folder: tulis path-nya atau
+pilih Downloads/Desktop/Dokumen. Aplikasi dan Performa tidak butuh folder. Halaman progres memperbarui diri tiap 2 detik dan punya tombol
 **Hentikan pindaian**. Setelah selesai, kamu langsung dibawa ke ringkasan hasil.
 Hasilnya tersimpan sebagai sesi pribadi, sama seperti `scan --store`, jadi CLI
-juga bisa membacanya. Untuk saat ini UI baru bisa memindai Sampah dan Duplikat;
-Aplikasi dan Performa masih lewat CLI.
+juga bisa membacanya.
 
 **Mencatat keputusan dari browser:**
 

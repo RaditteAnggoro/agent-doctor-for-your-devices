@@ -1,0 +1,6 @@
+# case: plan-csv
+# args: plan --format csv
+exit: 64
+--- stdout
+--- stderr
+Error: action output supports markdown or json

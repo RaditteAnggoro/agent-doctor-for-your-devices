@@ -31,8 +31,9 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "toki
 tokio = { version = "1.54.2", default-features = false, features = ["rt", "net"] }
 # OS randomness for the one-time launch token and the session cookie.
 getrandom = "0.4.4"
-# Effective user ID for the scan ownership rule (Unix; already used by cap-std).
-rustix = { version = "1.1.6", features = ["process"] }
+# Effective user ID for the scan ownership rule and disk capacity (Unix; already
+# used by cap-std).
+rustix = { version = "1.1.6", features = ["fs", "process"] }
 # SHA-256 for exact-duplicate grouping, as Go's crypto/sha256 (RustCrypto).
 sha2 = { version = "0.11.3", default-features = false }
 

@@ -46,10 +46,17 @@ cargo test --workspace --locked
 cargo deny --locked check        # needs: cargo install --locked cargo-deny
 ```
 
-`agent-doctor-rs` is a skeleton that ports no command yet and refuses `plan` and
-`apply`. `agent-doctor-ui` shows sessions saved with `agent-doctor scan … --store`
+`agent-doctor-rs` has every command and flag of the Go CLI, with the same output and
+exit codes ([ADR 0006](adr/0006-reports-and-cli.md) lists the intended differences).
+It refuses `plan`, `apply` and `action-status` until Phase 5:
+
+```sh
+cargo run -p ad-cli -- scan --interactive
+```
+
+`agent-doctor-ui` shows sessions saved with `agent-doctor scan … --store`
 ([ADR 0003](adr/0003-read-only-ui.md)). Since UI stage U1 it can start a
-read-only junk/duplicates scan of a chosen folder from `/scan`. Since U2 it can
+read-only scan from `/scan`; all four features are available. Since U2 it can
 record review decisions and close a session's review, in Go's `*.review.json`
 format ([ADR 0005](adr/0005-ui-scan-and-actions.md)):
 
@@ -63,7 +70,7 @@ port; `--port N` never falls back). It opens the default browser with the
 one-time sign-in link (`--no-open` only prints it). The only `POST` routes are
 `/scan`, `/scan/cancel`, `/s/{id}/d/{finding}/review` and `/s/{id}/cancel`. They
 need the server's `Origin`, the cookie and a form token. A scan uses the same pipeline as the CLI (`ad_features::run`), only reads,
-and saves a new private session; nothing changes files, apps or processes. Compare a CLI with the Go reference using the
+and saves a new private session; nothing changes files, apps or processes. Compare the Rust builds with the Go reference using the
 [parity harness](../tools/parity/README.md); it scans only generated synthetic files.
 
 ## Version 0.2 decision evidence and actions

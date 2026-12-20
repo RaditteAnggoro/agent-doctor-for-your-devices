@@ -8,7 +8,9 @@
 //! ```text
 //! cargo run -p parity -- generate --bin /path/to/agent-doctor   # Go reference
 //! cargo run -p parity -- check    --bin /path/to/agent-doctor   # Go or Rust
+//! cargo run -p parity -- cli-diff --bin /path/to/agent-doctor --rust /path/to/agent-doctor-rs
 //! cargo run -p parity -- scan-diff --bin /path/to/agent-doctor  # Go vs Rust crates
+//! cargo run -p parity -- report-diff --bin /path/to/agent-doctor # same reports, same text
 //! ```
 //!
 //! Only synthetic files are scanned. Cases never pass `--enable-actions`, never use
@@ -19,6 +21,7 @@ mod cases;
 mod fixture;
 mod model;
 mod normalize;
+mod report_diff;
 mod scan_diff;
 
 use std::fs;
@@ -32,26 +35,40 @@ fn golden_dir() -> PathBuf {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("usage: parity <generate|check|scan-diff> --bin <path-to-agent-doctor>");
+    eprintln!("usage: parity <generate|check|scan-diff|report-diff> --bin <path-to-agent-doctor>");
+    eprintln!(
+        "       parity cli-diff --bin <path-to-agent-doctor> --rust <path-to-agent-doctor-rs>"
+    );
     ExitCode::from(64)
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let resolve = |bin: &str| {
+        fs::canonicalize(bin)
+            .map(scan_diff::plain)
+            .map_err(|e| format!("binary {bin}: {e}"))
+    };
+    if let [mode, go_flag, go, rust_flag, rust] = args.as_slice()
+        && (mode.as_str(), go_flag.as_str(), rust_flag.as_str()) == ("cli-diff", "--bin", "--rust")
+    {
+        return report(resolve(go).and_then(|go| cli_diff(&go, &resolve(rust)?)));
+    }
     let (mode, bin) = match args.as_slice() {
-        [mode, flag, bin] if flag == "--bin" => (mode.as_str(), PathBuf::from(bin)),
+        [mode, flag, bin] if flag == "--bin" => (mode.as_str(), bin),
         _ => return usage(),
     };
-    if !matches!(mode, "generate" | "check" | "scan-diff") {
+    if !matches!(mode, "generate" | "check" | "scan-diff" | "report-diff") {
         return usage();
     }
-    let outcome = if mode == "scan-diff" {
-        fs::canonicalize(&bin)
-            .map_err(|e| format!("binary {}: {e}", bin.display()))
-            .and_then(|bin| scan_diff::run(&bin))
-    } else {
-        run(mode, &bin)
-    };
+    report(resolve(bin).and_then(|bin| match mode {
+        "scan-diff" => scan_diff::run(&bin),
+        "report-diff" => report_diff::run(&bin),
+        _ => run(mode, &bin),
+    }))
+}
+
+fn report(outcome: Result<bool, String>) -> ExitCode {
     match outcome {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
@@ -62,10 +79,32 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(mode: &str, bin: &Path) -> Result<bool, String> {
-    let bin = fs::canonicalize(bin).map_err(|e| format!("binary {}: {e}", bin.display()))?;
+/// Runs every case with both CLIs on the same synthetic files. Unlike `check` it
+/// needs no golden files, so it covers every OS the two binaries build on.
+fn cli_diff(go: &Path, rust: &Path) -> Result<bool, String> {
     let fixture = fixture::Fixture::create().map_err(|e| format!("fixture: {e}"))?;
-    let results = cases::run_all(&bin, &fixture);
+    let wanted = cases::run_all(go, &fixture)?;
+    fixture.reset().map_err(|e| format!("fixture: {e}"))?;
+    let actual = cases::run_all(rust, &fixture)?;
+    let mut different = 0;
+    for ((name, want), (_, got)) in wanted.iter().zip(&actual) {
+        let got = as_go(got);
+        if *want != got {
+            different += 1;
+            eprintln!("DIFFERENT {name}\n{}", first_difference(want, &got));
+        }
+    }
+    println!(
+        "cli-diff: {} of {} cases identical between Go and Rust",
+        wanted.len() - different,
+        wanted.len()
+    );
+    Ok(different == 0 && wanted.len() == actual.len())
+}
+
+fn run(mode: &str, bin: &Path) -> Result<bool, String> {
+    let fixture = fixture::Fixture::create().map_err(|e| format!("fixture: {e}"))?;
+    let results = cases::run_all(bin, &fixture);
     // Read the saved session documents before the fixture folder is removed.
     let model = (mode == "check").then(|| model::check_saved_documents(&fixture.data));
     drop(fixture);
@@ -88,6 +127,7 @@ fn run(mode: &str, bin: &Path) -> Result<bool, String> {
     let mut ok = true;
     let mut expected: Vec<PathBuf> = golden_files(&dir)?;
     for (name, actual) in &results {
+        let actual = &as_go(actual);
         let path = dir.join(format!("{name}.golden"));
         expected.retain(|p| p != &path);
         match fs::read_to_string(&path) {
@@ -125,6 +165,15 @@ fn run(mode: &str, bin: &Path) -> Result<bool, String> {
         dir.display()
     );
     Ok(ok)
+}
+
+/// Removes the two deliberate differences of a Rust build from its output: its
+/// version and the help line that names the build. Go output has neither.
+fn as_go(text: &str) -> String {
+    text.split_inclusive('\n')
+        .filter(|line| !line.starts_with("Rust migration build: "))
+        .collect::<String>()
+        .replace("0.3.0-rust", "0.3.0")
 }
 
 fn golden_files(dir: &Path) -> Result<Vec<PathBuf>, String> {

@@ -5,6 +5,8 @@
 
 use std::fmt::Write;
 
+use ad_model::is_format;
+
 /// Escapes text for HTML element content and double- or single-quoted attributes.
 pub fn esc(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -15,7 +17,7 @@ pub fn esc(text: &str) -> String {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&#39;"),
-            c if hidden(c) => {
+            c if is_format(c) => {
                 let _ = write!(out, "<span class=\"ctl\">⟨U+{:04X}⟩</span>", u32::from(c));
             }
             c if c.is_control() && c != '\n' && c != '\t' => {
@@ -25,19 +27,6 @@ pub fn esc(text: &str) -> String {
         }
     }
     out
-}
-
-/// Characters that change how surrounding text is displayed without being seen:
-/// bidirectional controls, zero-width characters and the byte-order mark.
-fn hidden(c: char) -> bool {
-    matches!(
-        c,
-        '\u{061C}'
-            | '\u{200B}'..='\u{200F}'
-            | '\u{202A}'..='\u{202E}'
-            | '\u{2060}'..='\u{2069}'
-            | '\u{FEFF}'
-    )
 }
 
 /// Percent-encodes one URL path segment or query value.

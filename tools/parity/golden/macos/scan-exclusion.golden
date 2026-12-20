@@ -1,0 +1,390 @@
+# case: scan-exclusion
+# args: scan --feature junk,duplicates --scope <ROOT> --format markdown --confirm-environment --exclude <ROOT>/dup/../dup
+exit: 0
+--- stdout
+# Agent Doctor For Your Devices — Review report
+
+Scan: scan-<ID> · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## junk
+
+Support: SUPPORTED · Coverage: COMPLETED · Findings: 3
+
+| ID | Exact path | Logical size | Modified / age | Category | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| J-000001 | <ROOT>/installers/setup.dmg | 22 bytes | <TIME> (400 days before scan) | installer | MODERATE / NEEDS\_REVIEW |
+| J-000002 | <ROOT>/logs/service.log | 14 bytes | <TIME> (400 days before scan) | log | MODERATE / NEEDS\_REVIEW |
+| J-000003 | <ROOT>/old.tmp | 5 bytes | <TIME> (400 days before scan) | temporary\_file | MODERATE / NEEDS\_REVIEW |
+
+Modification age is not last use. Confirm offline reuse, active work and backup needs before any future removal review.
+
+Collection method: bounded metadata walk; category and modification age; no file content reads
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 0 |
+| inaccessible | 0 |
+| skipped | 3 |
+| status | COMPLETED |
+| visited | 11 |
+
+### J-000001 — Manual review: installer
+
+Risk: MODERATE · Confidence: MEDIUM · Guidance: INSPECT
+
+**Why review:** Recognized file category with modification time older than 30 days; not evidence that removal is safe.
+
+**Possible consequences:** Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.
+
+**Manual inspection:** Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.
+
+**Exact locations**
+
+- <ROOT>/installers/setup.dmg
+
+**Evidence**
+
+- Category: installer
+- Modification age exceeds 30 days
+- Logical bytes: 22
+
+**Limitations**
+
+- Active use, ownership by an app, backup status and reliable access time are unknown.
+- Content was not opened. Cloud detection uses conservative known path names and is not exhaustive.
+
+**Decision preparation:** NEEDS\_REVIEW · Suggested choice: INSPECT · Review type: MANUAL\_FILE\_REVIEW
+
+**Reasons for this choice**
+
+- Category installer; logical size 22 bytes; modification time <TIME>.
+- 400 days since modification; modification age is not last use.
+- An installer file is separate from an installed app; removing this file would not uninstall the application.
+
+**Missing evidence**
+
+- Reliable last use and owning app activity are unknown.
+- Backup/sync role and physical storage recovery are not established.
+
+**Before any later action**
+
+- This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation.
+
+**Questions for your decision**
+
+- Is the file still needed for work, troubleshooting, restoration or offline use?
+- Is this the only copy you need, and is a usable backup available?
+- Do you still need this specific installer/version for reinstalling or offline recovery?
+
+**Next review steps**
+
+- Inspect the exact path and its purpose, then record keep or review-later if uncertain.
+- If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets.
+
+Potential logical bytes under review: 22 bytes. This is not a physical recovery estimate or action approval.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| active use hints | UNKNOWN: ask whether the file or owning app is in active use |
+| backup | false |
+| basename | setup.dmg |
+| category | installer |
+| file / clone | UNKNOWN (not collected in this scan) |
+| file / cloud | false |
+| file / device | <DEV> |
+| file / hardlink | false |
+| file / identity | <IDENT> |
+| file / modified | <TIME> |
+| file / path | <ROOT>/installers/setup.dmg |
+| file / size | 22 |
+| file / sparse | false |
+| file / symlink | false |
+| kind | file |
+| last accessed | UNKNOWN (not collected in this scan) |
+| owning app | UNKNOWN (not collected in this scan) |
+| reclaimable bytes | UNKNOWN (not collected in this scan) |
+| review status | REVIEW\_WITH\_CAUTION |
+
+### J-000002 — Manual review: log
+
+Risk: MODERATE · Confidence: MEDIUM · Guidance: INSPECT
+
+**Why review:** Recognized file category with modification time older than 30 days; not evidence that removal is safe.
+
+**Possible consequences:** Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.
+
+**Manual inspection:** Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.
+
+**Exact locations**
+
+- <ROOT>/logs/service.log
+
+**Evidence**
+
+- Category: log
+- Modification age exceeds 30 days
+- Logical bytes: 14
+
+**Limitations**
+
+- Active use, ownership by an app, backup status and reliable access time are unknown.
+- Content was not opened. Cloud detection uses conservative known path names and is not exhaustive.
+
+**Decision preparation:** NEEDS\_REVIEW · Suggested choice: INSPECT · Review type: MANUAL\_FILE\_REVIEW
+
+**Reasons for this choice**
+
+- Category log; logical size 14 bytes; modification time <TIME>.
+- 400 days since modification; modification age is not last use.
+
+**Missing evidence**
+
+- Reliable last use and owning app activity are unknown.
+- Backup/sync role and physical storage recovery are not established.
+
+**Before any later action**
+
+- This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation.
+
+**Questions for your decision**
+
+- Is the file still needed for work, troubleshooting, restoration or offline use?
+- Is this the only copy you need, and is a usable backup available?
+- Is this log needed for an active support, audit or troubleshooting case?
+
+**Next review steps**
+
+- Inspect the exact path and its purpose, then record keep or review-later if uncertain.
+- If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets.
+
+Potential logical bytes under review: 14 bytes. This is not a physical recovery estimate or action approval.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| active use hints | UNKNOWN: ask whether the file or owning app is in active use |
+| backup | false |
+| basename | service.log |
+| category | log |
+| file / clone | UNKNOWN (not collected in this scan) |
+| file / cloud | false |
+| file / device | <DEV> |
+| file / hardlink | false |
+| file / identity | <IDENT> |
+| file / modified | <TIME> |
+| file / path | <ROOT>/logs/service.log |
+| file / size | 14 |
+| file / sparse | false |
+| file / symlink | false |
+| kind | file |
+| last accessed | UNKNOWN (not collected in this scan) |
+| owning app | UNKNOWN (not collected in this scan) |
+| reclaimable bytes | UNKNOWN (not collected in this scan) |
+| review status | REVIEW\_WITH\_CAUTION |
+
+### J-000003 — Manual review: temporary\_file
+
+Risk: MODERATE · Confidence: MEDIUM · Guidance: INSPECT
+
+**Why review:** Recognized file category with modification time older than 30 days; not evidence that removal is safe.
+
+**Possible consequences:** Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.
+
+**Manual inspection:** Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.
+
+**Exact locations**
+
+- <ROOT>/old.tmp
+
+**Evidence**
+
+- Category: temporary\_file
+- Modification age exceeds 30 days
+- Logical bytes: 5
+
+**Limitations**
+
+- Active use, ownership by an app, backup status and reliable access time are unknown.
+- Content was not opened. Cloud detection uses conservative known path names and is not exhaustive.
+
+**Decision preparation:** NEEDS\_REVIEW · Suggested choice: INSPECT · Review type: MANUAL\_FILE\_REVIEW
+
+**Reasons for this choice**
+
+- Category temporary\_file; logical size 5 bytes; modification time <TIME>.
+- 400 days since modification; modification age is not last use.
+
+**Missing evidence**
+
+- Reliable last use and owning app activity are unknown.
+- Backup/sync role and physical storage recovery are not established.
+
+**Before any later action**
+
+- This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation.
+
+**Questions for your decision**
+
+- Is the file still needed for work, troubleshooting, restoration or offline use?
+- Is this the only copy you need, and is a usable backup available?
+
+**Next review steps**
+
+- Inspect the exact path and its purpose, then record keep or review-later if uncertain.
+- If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets.
+
+Potential logical bytes under review: 5 bytes. This is not a physical recovery estimate or action approval.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| active use hints | UNKNOWN: ask whether the file or owning app is in active use |
+| backup | false |
+| basename | old.tmp |
+| category | temporary\_file |
+| file / clone | UNKNOWN (not collected in this scan) |
+| file / cloud | false |
+| file / device | <DEV> |
+| file / hardlink | false |
+| file / identity | <IDENT> |
+| file / modified | <TIME> |
+| file / path | <ROOT>/old.tmp |
+| file / size | 5 |
+| file / sparse | false |
+| file / symlink | false |
+| kind | file |
+| last accessed | UNKNOWN (not collected in this scan) |
+| owning app | UNKNOWN (not collected in this scan) |
+| reclaimable bytes | UNKNOWN (not collected in this scan) |
+| review status | REVIEW\_WITH\_CAUTION |
+
+Candidate logical bytes: 41. Physical reclaimable space: UNKNOWN.
+
+## duplicates
+
+Support: SUPPORTED · Coverage: COMPLETED · Findings: 1
+
+| Group ID | Match | Members | Logical redundant size | Physical recovery | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| D-000001 | EXACT\_CONTENT | 2 | 5 bytes | UNKNOWN (not collected in this scan) | MODERATE / NEEDS\_REVIEW |
+
+Review every member and its role. Matching content can be intentional backup or project/application data; none of these files is selected for deletion.
+
+Collection method: size grouping, sequential streaming SHA-256, full byte comparison; bounded 128KiB buffers
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 20 |
+| inaccessible | 0 |
+| skipped | 3 |
+| status | COMPLETED |
+| visited | 11 |
+
+### D-000001 — Exact content group
+
+Risk: MODERATE · Confidence: HIGH · Guidance: INSPECT
+
+**Why review:** Full streaming SHA-256 and byte comparison matched distinct files at collection time.
+
+**Possible consequences:** Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.
+
+**Manual inspection:** Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.
+
+**Exact locations**
+
+- <ROOT>/fresh.tmp
+- <ROOT>/old.tmp
+
+**Evidence**
+
+- SHA-256: fae379b2920b02b4c85110eb4d3f42a9997e669c96b15423f9af8cdfd9775098
+- 2 distinct files
+
+**Limitations**
+
+- Physical savings unknown: sparse allocation, clones and snapshots may share storage.
+- Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.
+- Concurrent writers can change files after this observation.
+
+**Decision preparation:** NEEDS\_REVIEW · Suggested choice: COMPARE\_COPIES · Review type: COMPARE\_DUPLICATES
+
+**Reasons for this choice**
+
+- 2 members; EXACT\_CONTENT / SHA-256 verification; logical redundant bytes 5.
+
+**Missing evidence**
+
+- The purpose, external references and backup role of each copy are unknown.
+- Physical storage recovery, clones and snapshot sharing are unknown.
+
+**Before any later action**
+
+- This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation.
+
+**Questions for your decision**
+
+- Which exact path should remain available, and which applications or projects reference each copy?
+- Are these intentional backups, exports or app-managed uploads?
+- Has each proposed removal target been revalidated since this scan?
+
+**Next review steps**
+
+- Compare every member path, modification date, size and link flags.
+- Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.
+- Keep all app-managed or referenced copies until their owners and recovery requirements are established.
+
+Potential logical bytes under review: 5 bytes. This is not a physical recovery estimate or action approval.
+
+| Member exact path | Logical size | Modified / age | Link / allocation observations | Device / file identity |
+| --- | --- | --- | --- | --- |
+| <ROOT>/fresh.tmp | 5 bytes | <TIME> (0 days before scan) | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | <DEV> / <IDENT> |
+| <ROOT>/old.tmp | 5 bytes | <TIME> (400 days before scan) | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | <DEV> / <IDENT> |
+
+| Evidence field | Recorded value |
+| --- | --- |
+| backup warning | Backup and unrecognized sync ownership are unknown. Retain all files until reviewed. |
+| digest | fae379b2920b02b4c85110eb4d3f42a9997e669c96b15423f9af8cdfd9775098 |
+| hash algorithm | SHA-256 |
+| logical redundant bytes | 5 |
+| match type | EXACT\_CONTENT |
+| physical reclaimable bytes | UNKNOWN (not collected in this scan) |
+| retain reason | Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose. |
+| suggested retain | <ROOT>/fresh.tmp |
+
+Logical redundant bytes: 5. Physical reclaimable space: UNKNOWN.
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.; Unknown measurements remain null; snapshot evidence can become stale. |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 0 |
+| actual changes / processes stopped | 0 |
+| display timezone | UTC |
+| elapsed seconds | <VOLATILE> |
+| environment / architecture | <VOLATILE> |
+| environment / host os | darwin |
+| environment / limitations | None recorded |
+| environment / os | darwin |
+| environment / os version | <VOLATILE> |
+| environment / remote | false |
+| environment / tools | <VOLATILE> |
+| environment / type | native |
+| method | read-only-v1 |
+| permissions | current user only; no escalation |
+| product | Agent Doctor For Your Devices |
+| scan id | scan-<ID> |
+| schema version | 1.0 |
+| scope / exclusions | <ROOT>/dup |
+| scope / max bytes | 1073741824 |
+| scope / max depth | 12 |
+| scope / max files | 10000 |
+| scope / roots | <ROOT> |
+| selected features | junk; duplicates |
+| timestamp | <TIME> |
+| version | 0.3.0 |
+
+Changes: 0 files removed / 0 apps uninstalled / 0 processes stopped.
+--- stderr
+Scanning the selected execution environment in read-only mode; limits and exclusions apply.

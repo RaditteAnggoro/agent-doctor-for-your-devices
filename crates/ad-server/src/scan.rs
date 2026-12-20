@@ -104,16 +104,18 @@ pub(crate) async fn start(State(shared): State<Arc<Shared>>, request: Request) -
     let field = |name: &str| form::first(&pairs, name).unwrap_or_default().to_owned();
     let form = ScanForm {
         root: field("root").trim().to_owned(),
-        junk: features.iter().any(|f| f == "junk"),
-        duplicates: features.iter().any(|f| f == "duplicates"),
+        features: features.clone(),
         max_files: field("max_files"),
         max_depth: field("max_depth"),
         max_mib: field("max_mib"),
         timeout_secs: field("timeout_secs"),
     };
     let refuse = |message: &str| form_html(&shared, StatusCode::BAD_REQUEST, &form, Some(message));
-    if form.root.is_empty() {
-        return refuse("tulis path folder yang mau dipindai");
+    if features.is_empty() {
+        return refuse("pilih minimal satu pemeriksaan");
+    }
+    if form.root.is_empty() && features.iter().any(|f| run::needs_scope(f)) {
+        return refuse("tulis path folder yang mau dipindai untuk Sampah atau Duplikat");
     }
     let (Some(max_files), Some(max_depth), Some(max_mib), Some(timeout)) = (
         number(&form.max_files),
@@ -124,14 +126,23 @@ pub(crate) async fn start(State(shared): State<Arc<Shared>>, request: Request) -
         return refuse("batas pindaian harus berupa angka bulat");
     };
     let request = ScanRequest {
-        roots: vec![form.root.clone()],
+        roots: Some(form.root.clone())
+            .filter(|r| !r.is_empty())
+            .into_iter()
+            .collect(),
         features,
         max_files,
         max_depth,
         max_bytes: max_mib.saturating_mul(1 << 20),
         timeout: Duration::from_secs(u64::try_from(timeout).unwrap_or(0)),
+        ..ScanRequest::default()
     };
     let env = shared.env.get_or_init(ad_platform::detect).clone();
+    if env.kind != "native" || env.remote {
+        return refuse(
+            "ini bukan sesi lokal biasa (remote, container, atau subsystem); pakai CLI dengan --confirm-environment kalau memang lingkungan ini yang mau dicek",
+        );
+    }
     let checked = match run::check(&request, &env) {
         Ok(checked) => checked,
         Err(message) => return refuse(&message),

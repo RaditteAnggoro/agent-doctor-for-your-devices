@@ -9,14 +9,15 @@ publish.workspace = true
 [dependencies]
 ad-decision = { path = "../ad-decision" }
 ad-model = { path = "../ad-model" }
+ad-platform = { path = "../ad-platform" }
 ad-safety = { path = "../ad-safety" }
 ad-scan = { path = "../ad-scan" }
+cap-fs-ext.workspace = true
 cap-std.workspace = true
 getrandom.workspace = true
-sha2.workspace = true
-
-[dev-dependencies]
+serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 
 [lints]
 workspace = true

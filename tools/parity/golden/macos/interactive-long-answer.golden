@@ -1,0 +1,10 @@
+# case: interactive-long-answer
+# args: scan --interactive
+exit: 64
+--- stdout
+--- stderr
+Hai, selamat datang di Agent Doctor!
+Aku bantu kamu cek kondisi perangkat, dari storage sampai performa, lalu pilih langkah yang cocok. Kita mulai pelan-pelan, ya.
+Cek awal cuma baca data perangkat. Kalau nanti mau hapus atau uninstall, kamu tetap pilih target dan setujui rencananya dulu.
+Biar ngobrolnya enak, aku panggil kamu siapa? (Opsional; Enter atau ketik lewati kalau mau skip.)
+Error: response exceeds 8192 bytes

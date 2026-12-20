@@ -1,44 +1,52 @@
-//! The scan command shared by the UI (stage U1, ADR 0005) and the future
-//! `agent-doctor-rs scan`: Go's `scan` branch in `internal/cli/run.go`, for the
-//! features ported so far (junk and duplicates).
+//! The scan command shared by the UI (stage U1, ADR 0005) and `agent-doctor-rs
+//! scan`: Go's `scan` branch in `internal/cli/run.go`.
 //!
 //! It only reads. Limits, scope rules, feature order, the cancelled-feature
 //! result and the report envelope follow Go.
 
 use std::time::{Duration, Instant, SystemTime};
 
-use ad_model::{Changes, Coverage, Environment, FeatureResult, List, Report, Scope, Timestamp};
+use ad_model::{
+    Changes, Coverage, Environment, FEATURES, FeatureResult, List, Report, Scope, Timestamp,
+};
 use ad_scan::{Cancel, walk};
 
-use crate::{duplicates, junk};
+use crate::{applications, duplicates, junk, performance};
 
 /// Go's `buildinfo.ProductName`.
 pub const PRODUCT: &str = "Agent Doctor For Your Devices";
 /// The Go version this port matches, marked so a report says a Rust build wrote it.
 pub const VERSION: &str = "0.3.0-rust";
-/// Features this build can collect, in Go's `--all` order.
-pub const AVAILABLE: &[&str] = &["junk", "duplicates"];
 
 /// What to scan and within which limits. Defaults are the CLI's.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request {
     pub roots: Vec<String>,
+    pub exclusions: Vec<String>,
     pub features: Vec<String>,
     pub max_files: i64,
     pub max_depth: i64,
     pub max_bytes: i64,
     pub timeout: Duration,
+    /// CPU observation window of the performance feature.
+    pub sample: Duration,
+    /// The user confirmed that a remote, container or subsystem environment is
+    /// the one to scan.
+    pub confirm_environment: bool,
 }
 
 impl Default for Request {
     fn default() -> Self {
         Self {
             roots: Vec::new(),
-            features: AVAILABLE.iter().map(|f| (*f).to_owned()).collect(),
+            exclusions: Vec::new(),
+            features: FEATURES.iter().map(|f| (*f).to_owned()).collect(),
             max_files: 10_000,
             max_depth: 12,
             max_bytes: 1 << 30,
             timeout: Duration::from_secs(30),
+            sample: performance::DEFAULT_SAMPLE,
+            confirm_environment: false,
         }
     }
 }
@@ -49,18 +57,27 @@ pub struct Checked {
     pub scope: Scope,
     pub features: Vec<String>,
     pub timeout: Duration,
+    pub sample: Duration,
 }
 
-/// Go's checks, in Go's order and with Go's messages: environment, limits,
-/// features, explicit scope, then each root through `ad_safety::root`.
+/// Whether a feature reads the chosen folders. The others read device metadata.
+pub fn needs_scope(feature: &str) -> bool {
+    matches!(feature, "junk" | "duplicates")
+}
+
+/// Go's checks, in Go's order and with Go's messages: environment, sample,
+/// limits, features, explicit scope, then each root through `ad_safety::root`.
 pub fn check(request: &Request, env: &Environment) -> Result<Checked, String> {
-    if env.kind != "native" || env.remote {
+    let r = request;
+    if (env.kind != "native" || env.remote) && !r.confirm_environment {
         return Err(format!(
-            "execution environment {} (host {}): run doctor, then use the CLI with --confirm-environment to scan this environment",
+            "execution environment {} (host {}): run doctor, then explicitly pass --confirm-environment to scan this environment",
             env.kind, env.host_os
         ));
     }
-    let r = request;
+    if !performance::valid_sample(r.sample) {
+        return Err("sample-duration must be between 1s and 30s".into());
+    }
     if !(1..=100_000).contains(&r.max_files)
         || !(0..=64).contains(&r.max_depth)
         || !(0..=64 << 30).contains(&r.max_bytes)
@@ -75,40 +92,46 @@ pub fn check(request: &Request, env: &Environment) -> Result<Checked, String> {
     let mut features: Vec<String> = Vec::new();
     for f in &r.features {
         let f = f.trim();
-        if !AVAILABLE.contains(&f) {
-            return Err(format!(
-                "select --feature {} (other features are not in this build yet)",
-                AVAILABLE.join(",")
-            ));
+        if !FEATURES.contains(&f) {
+            return Err(unknown_feature());
         }
         if !features.iter().any(|seen| seen == f) {
             features.push(f.to_owned());
         }
     }
     if features.is_empty() {
-        return Err(format!("select --feature {}", AVAILABLE.join(",")));
+        return Err(unknown_feature());
     }
-    if r.roots.is_empty() {
+    if r.roots.is_empty() && features.iter().any(|f| needs_scope(f)) {
         return Err(
             "filesystem scans require explicit --scope; --all grants no whole-disk permission"
                 .into(),
         );
     }
-    let mut roots = List::default();
+    let mut roots = List::empty();
     for root in &r.roots {
         roots.push(ad_safety::root(root).map_err(|e| e.to_string())?);
+    }
+    let mut exclusions = List::empty();
+    for path in &r.exclusions {
+        exclusions.push(ad_safety::absolute(path).map_err(|e| e.to_string())?);
     }
     Ok(Checked {
         scope: Scope {
             roots,
-            exclusions: List::default(),
+            exclusions,
             max_files: r.max_files,
             max_depth: r.max_depth,
             max_bytes: r.max_bytes,
         },
         features,
         timeout: r.timeout,
+        sample: r.sample,
     })
+}
+
+fn unknown_feature() -> String {
+    format!("select --feature {} or --all", FEATURES.join(","))
 }
 
 /// A new `scan-` plus 24 hex characters ID from the OS random source.
@@ -154,7 +177,7 @@ pub fn scan_at(
         scan_id,
         timestamp,
         display_timezone: zone,
-        environment: env,
+        environment: env.clone(),
         scope: checked.scope.clone(),
         selected_features: checked.features.iter().cloned().collect(),
         method: "read-only-v1".into(),
@@ -164,10 +187,14 @@ pub fn scan_at(
             "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.".to_owned(),
             "Unknown measurements remain null; snapshot evidence can become stale.".to_owned(),
         ]),
-        results: List::default(),
+        results: List::empty(),
         actual_changes: Changes::default(),
     };
-    let inventory = walk(cancel, &checked.scope);
+    let inventory = checked
+        .features
+        .iter()
+        .any(|f| needs_scope(f))
+        .then(|| walk(cancel, &checked.scope));
     for feature in &checked.features {
         if cancel.is_done() {
             report.results.push(FeatureResult {
@@ -177,14 +204,20 @@ pub fn scan_at(
                     status: "CANCELLED".into(),
                     ..Coverage::default()
                 },
+                findings: List::empty(),
                 warnings: List::from(vec!["Scan interrupted or time budget reached".to_owned()]),
                 ..FeatureResult::default()
             });
             continue;
         }
-        let raw = match feature.as_str() {
-            "junk" => junk::collect(&inventory, &timestamp),
-            _ => duplicates::collect(cancel, &inventory, checked.scope.max_bytes),
+        let raw = match (feature.as_str(), &inventory) {
+            ("junk", Some(inventory)) => junk::collect(inventory, &timestamp),
+            ("duplicates", Some(inventory)) => {
+                duplicates::collect(cancel, inventory, checked.scope.max_bytes)
+            }
+            ("performance", _) => performance::collect(cancel, &env, checked.sample),
+            // `check` admits only the four features.
+            _ => applications::collect(cancel, &env),
         };
         report.results.push(ad_decision::annotate(&raw, &timestamp));
     }

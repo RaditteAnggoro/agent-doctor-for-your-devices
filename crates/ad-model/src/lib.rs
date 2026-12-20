@@ -21,6 +21,7 @@ mod number;
 mod protect;
 mod report;
 mod review;
+mod text;
 mod time;
 
 pub use list::List;
@@ -30,4 +31,8 @@ pub use report::{
     Junk, Performance, Report, Scope,
 };
 pub use review::{ReviewDecision, ReviewState};
+pub use text::is_format;
+
+/// The four features, in Go's `--all` order.
+pub const FEATURES: [&str; 4] = ["junk", "performance", "applications", "duplicates"];
 pub use time::{Timestamp, TimestampError};

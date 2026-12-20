@@ -1,0 +1,6 @@
+# case: action-status-without-plan
+# args: action-status
+exit: 64
+--- stdout
+--- stderr
+Error: --plan is required

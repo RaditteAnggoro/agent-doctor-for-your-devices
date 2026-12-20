@@ -2,8 +2,8 @@
 //! argument arrays, filesystem capacity and the native Trash backend.
 //!
 //! Ported in Phases 3-5 from `internal/platforms` and `internal/core/actions/native.go`.
-//! UI stage U1 ports the probe helpers and environment detection
-//! (`internal/core/discovery`).
+//! UI stage U1 ported the probe helpers and environment detection
+//! (`internal/core/discovery`); Phase 4 adds cancellation and disk capacity.
 
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -46,10 +46,24 @@ fn regular(path: &Path) -> bool {
     std::fs::metadata(path).is_ok_and(|m| m.is_file())
 }
 
-/// Go's `platforms.Run`: no shell, `LC_ALL=C`, stderr discarded (it may hold
-/// private details), stdout capped at [`MAX_PROBE_BYTES`], killed after 4 s.
+/// [`run_until`] that nothing cancels.
 pub fn run(name: &str, args: &[&str]) -> io::Result<Vec<u8>> {
-    let path = tool(name).ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+    run_until(name, args, &|| false)
+}
+
+/// Go's `platforms.Run`: no shell, `LC_ALL=C`, stderr discarded (it may hold
+/// private details), stdout capped at [`MAX_PROBE_BYTES`], killed after 4 s or as
+/// soon as `stop` says so. Error texts match Go's, since a report may quote them.
+pub fn run_until(name: &str, args: &[&str], stop: &dyn Fn() -> bool) -> io::Result<Vec<u8>> {
+    let path = tool(name).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "executable file not found in $PATH",
+        )
+    })?;
+    if stop() {
+        return Err(stopped());
+    }
     let mut child = Command::new(path)
         .args(args)
         .env("LC_ALL", "C")
@@ -67,16 +81,20 @@ pub fn run(name: &str, args: &[&str]) -> io::Result<Vec<u8>> {
         Ok(out)
     });
     let deadline = Instant::now() + PROBE_TIMEOUT;
+    // Most probes end within a few milliseconds and some run once per app, so
+    // the wait starts short and grows.
+    let mut pause = Duration::from_millis(1);
     let status = loop {
         if let Some(status) = child.try_wait()? {
             break status;
         }
-        if Instant::now() >= deadline {
+        if Instant::now() >= deadline || stop() {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(io::Error::new(io::ErrorKind::TimedOut, "probe timed out"));
+            return Err(stopped());
         }
-        std::thread::sleep(Duration::from_millis(10));
+        std::thread::sleep(pause);
+        pause = (pause * 2).min(Duration::from_millis(10));
     };
     let out = reader
         .join()
@@ -85,9 +103,43 @@ pub fn run(name: &str, args: &[&str]) -> io::Result<Vec<u8>> {
         return Err(io::Error::other("native metadata output exceeded limit"));
     }
     if !status.success() {
-        return Err(io::Error::other(format!("probe exited with {status}")));
+        return Err(io::Error::other(status.to_string()));
     }
     Ok(out)
+}
+
+/// Go's `context.DeadlineExceeded` text.
+fn stopped() -> io::Error {
+    io::Error::new(io::ErrorKind::TimedOut, "context deadline exceeded")
+}
+
+/// Go's `platforms.Disk`: total and available bytes of the filesystem holding
+/// `path`, not of a whole disk. Both unknown where the platform has no adapter
+/// (Windows), as in Go.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub fn disk(path: &Path) -> (Option<i64>, Option<i64>) {
+    let Ok(stat) = rustix::fs::statfs(path) else {
+        return (None, None);
+    };
+    let block = i128::from(stat.f_bsize);
+    let bytes = |blocks: i128| i64::try_from(blocks * block).ok();
+    (
+        bytes(i128::from(stat.f_blocks)),
+        bytes(i128::from(stat.f_bavail)),
+    )
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub fn disk(_path: &Path) -> (Option<i64>, Option<i64>) {
+    (None, None)
+}
+
+/// Go's `os.UserHomeDir`: `$HOME`, or `%USERPROFILE%` on Windows.
+pub fn home() -> Option<PathBuf> {
+    let name = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var_os(name)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
 }
 
 /// Go's `platforms.ReadSmall`.
@@ -144,8 +196,9 @@ pub fn classify(f: &Facts) -> Environment {
         kind: "native".into(),
         remote: f.remote,
         os_version: f.version.clone(),
-        tools: List::default(),
-        limitations: List::default(),
+        // Go starts with empty lists, not null ones.
+        tools: List::empty(),
+        limitations: List::empty(),
     };
     let linux = f.os == "linux";
     if linux && (f.wsl || f.version.to_lowercase().contains("microsoft")) {
@@ -317,6 +370,28 @@ mod tests {
         assert!(tool("bin/sh").is_none());
         assert!(tool("no-such-tool-xyz").is_none());
         assert!(run("no-such-tool-xyz", &[]).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_stopped_probe_is_killed_and_reported() {
+        let started = Instant::now();
+        let stop = || started.elapsed() > Duration::from_millis(50);
+        let err = run_until("sleep", &["3"], &stop).err();
+        assert_eq!(err.map(|e| e.kind()), Some(io::ErrorKind::TimedOut));
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn disk_capacity_is_measured_or_unknown() {
+        let (total, available) = disk(&std::env::temp_dir());
+        if cfg!(any(target_os = "linux", target_os = "macos")) {
+            assert!(total.is_some_and(|t| t > 0));
+            assert!(available.is_some_and(|a| a >= 0 && Some(a) <= total));
+            assert_eq!(disk(Path::new("/no/such/folder")), (None, None));
+        } else {
+            assert_eq!((total, available), (None, None));
+        }
     }
 
     #[cfg(unix)]

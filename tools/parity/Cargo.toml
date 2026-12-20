@@ -12,6 +12,7 @@ ad-decision = { path = "../../crates/ad-decision" }
 ad-features = { path = "../../crates/ad-features" }
 ad-scan = { path = "../../crates/ad-scan" }
 ad-model = { path = "../../crates/ad-model" }
+ad-report = { path = "../../crates/ad-report" }
 ad-session = { path = "../../crates/ad-session" }
 serde.workspace = true
 serde_json.workspace = true

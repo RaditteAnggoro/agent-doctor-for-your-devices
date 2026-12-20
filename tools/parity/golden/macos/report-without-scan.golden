@@ -1,0 +1,6 @@
+# case: report-without-scan
+# args: report
+exit: 64
+--- stdout
+--- stderr
+Error: --scan is required

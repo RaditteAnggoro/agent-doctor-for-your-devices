@@ -13,6 +13,14 @@ use std::time::Duration;
 use ad_server::{ServerError, bind, bind_or_any};
 use ad_session::SessionStore;
 
+/// Windows canonical paths start with `\\?\`, a form the scope rules refuse.
+fn plain(path: PathBuf) -> PathBuf {
+    path.to_string_lossy()
+        .strip_prefix(r"\\?\")
+        .map(PathBuf::from)
+        .unwrap_or(path)
+}
+
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
 struct Temp(PathBuf);
@@ -29,7 +37,8 @@ fn private_dir(path: &Path) {
 }
 
 fn sessions() -> (Temp, PathBuf) {
-    let base = fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir());
+    let base =
+        plain(fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir()));
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let root = base.join(format!("ad-server-test-{}-{n}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
@@ -568,7 +577,7 @@ fn scan_choices_are_checked_like_the_cli() {
                 "token={token}&root={}&max_files=100&max_depth=4&max_mib=1&timeout_secs=20",
                 percent(&tree)
             ),
-            "select --feature",
+            "pilih minimal satu pemeriksaan",
         ),
         (
             scan_body(&token, &tree).replace("max_files=100", "max_files=0"),

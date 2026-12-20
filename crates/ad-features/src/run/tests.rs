@@ -1,37 +1,13 @@
 //! Scan command checks and envelope, on synthetic temporary folders.
 
-use std::path::PathBuf;
 use std::time::Duration;
 
 use ad_model::{Environment, Report};
 use ad_scan::Cancel;
 
+use crate::test_dir::TempDir;
+
 use super::{Checked, Request, check, new_scan_id, scan};
-
-struct TempDir(PathBuf);
-
-impl TempDir {
-    fn new() -> Self {
-        static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let base = std::env::temp_dir().join(format!("ad-run-{}-{n}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&base);
-        std::fs::create_dir_all(&base).unwrap_or_else(|e| panic!("{e}"));
-        Self(std::fs::canonicalize(&base).unwrap_or_else(|e| panic!("{e}")))
-    }
-    fn path(&self) -> String {
-        self.0.to_string_lossy().into_owned()
-    }
-    fn file(&self, rel: &str, contents: &str) {
-        std::fs::write(self.0.join(rel), contents).unwrap_or_else(|e| panic!("{e}"));
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 fn native() -> Environment {
     Environment {
@@ -45,6 +21,7 @@ fn native() -> Environment {
 fn request(root: &str) -> Request {
     Request {
         roots: vec![root.to_owned()],
+        features: vec!["junk".into(), "duplicates".into()],
         ..Request::default()
     }
 }
@@ -55,7 +32,7 @@ fn checked(root: &str) -> Checked {
 
 #[test]
 fn checks_follow_go_order_and_messages() {
-    let tmp = TempDir::new();
+    let tmp = TempDir::new("run");
     let mut remote = native();
     remote.remote = true;
     remote.kind = "remote".into();
@@ -72,8 +49,16 @@ fn checks_follow_go_order_and_messages() {
     assert!(check(&bad, &native()).is_err_and(|e| e.starts_with("invalid resource limits")));
 
     bad = request(&tmp.path());
-    bad.features = vec!["performance".into()];
-    assert!(check(&bad, &native()).is_err_and(|e| e.contains("not in this build yet")));
+    bad.sample = Duration::from_millis(200);
+    assert!(check(&bad, &native()).is_err_and(|e| e.starts_with("sample-duration must be")));
+    for unknown in ["browser", ""] {
+        bad = request(&tmp.path());
+        bad.features = vec![unknown.into()];
+        assert_eq!(
+            check(&bad, &native()),
+            Err("select --feature junk,performance,applications,duplicates or --all".into())
+        );
+    }
 
     bad = Request::default();
     assert!(check(&bad, &native()).is_err_and(|e| e.contains("explicit --scope")));
@@ -81,6 +66,17 @@ fn checks_follow_go_order_and_messages() {
     for root in ["/", "../x"] {
         assert!(check(&request(root), &native()).is_err(), "{root}");
     }
+
+    // Device metadata needs no folder; a confirmed environment is accepted.
+    let metadata = Request {
+        features: vec!["applications".into(), "performance".into()],
+        exclusions: vec![format!("{}/a/../b", tmp.path())],
+        confirm_environment: true,
+        ..Request::default()
+    };
+    let ok = check(&metadata, &remote).unwrap_or_else(|e| panic!("{e}"));
+    assert!(ok.scope.roots.is_empty());
+    assert_eq!(ok.scope.exclusions.as_slice(), [tmp.join("b")]);
 
     let mut twice = request(&tmp.path());
     twice.features = vec!["duplicates".into(), " junk".into(), "duplicates".into()];
@@ -92,7 +88,7 @@ fn checks_follow_go_order_and_messages() {
 
 #[test]
 fn scan_builds_go_envelope_and_round_trips() {
-    let tmp = TempDir::new();
+    let tmp = TempDir::new("run");
     tmp.file("a.txt", "same bytes");
     tmp.file("b.txt", "same bytes");
     let id = new_scan_id().unwrap_or_default();
@@ -121,6 +117,9 @@ fn scan_builds_go_envelope_and_round_trips() {
         "annotated"
     );
     assert_eq!(report.actual_changes.files_removed, 0);
+    // Go writes empty lists here, never null.
+    let value = serde_json::to_value(&report).unwrap_or_default();
+    assert!(value["scope"]["exclusions"].is_array());
 
     let json = serde_json::to_string(&report).unwrap_or_else(|e| panic!("{e}"));
     let back: Report = serde_json::from_str(&json).unwrap_or_else(|e| panic!("{e}"));
@@ -129,7 +128,7 @@ fn scan_builds_go_envelope_and_round_trips() {
 
 #[test]
 fn cancelled_scan_skips_features_like_go() {
-    let tmp = TempDir::new();
+    let tmp = TempDir::new("run");
     tmp.file("a.txt", "x");
     let cancel = Cancel::new();
     cancel.cancel();

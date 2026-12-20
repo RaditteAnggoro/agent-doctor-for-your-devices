@@ -4,6 +4,8 @@
 use ad_model::{FeatureResult, Finding, Junk, List, Timestamp, lower_slash};
 use ad_scan::Inventory;
 
+use crate::strings;
+
 const THIRTY_DAYS_NANOS: i64 = 30 * 24 * 3600 * 1_000_000_000;
 
 fn category(lower: &str) -> &'static str {
@@ -25,10 +27,6 @@ fn category(lower: &str) -> &'static str {
 fn base(path: &str) -> &str {
     let separators: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
     path.rsplit(separators).next().unwrap_or(path)
-}
-
-fn strings(items: &[&str]) -> List<String> {
-    items.iter().map(|s| (*s).to_owned()).collect()
 }
 
 /// Go's `junk.Collect`. `now` is the scan start.

@@ -13,7 +13,19 @@ cargo run -p parity -- check --bin /path/to/agent-doctor
 cargo run -p parity -- generate --bin /path/to/agent-doctor
 ```
 
-Once a Rust command is ported, the same `check` runs against `agent-doctor-rs`.
+The same `check` runs against `agent-doctor-rs`. Its version string and the help line
+that names the build are the only values mapped to Go's first.
+
+Three modes compare Go and Rust directly, without golden files:
+
+```sh
+# Every case with both command lines, on the same synthetic files:
+cargo run -p parity -- cli-diff --bin /path/to/agent-doctor --rust target/debug/agent-doctor-rs
+# Whole scans of 12 synthetic trees, and sessions shared both ways:
+cargo run -p parity -- scan-diff --bin /path/to/agent-doctor
+# 24 generated reports, in every format, with and without --share-safe:
+cargo run -p parity -- report-diff --bin /path/to/agent-doctor
+```
 
 Normalized values: fixture paths (`<ROOT>`, `<DATA>`, `<OUT>`, `<BASE>`, also
 Markdown-escaped), fixture `device:inode` identities (`<IDENT>`, `<DEV>`), scan

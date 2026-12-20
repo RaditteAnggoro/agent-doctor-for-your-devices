@@ -40,6 +40,33 @@ impl Cancel {
         }
     }
 
+    /// A budget within this one, like Go's `context.WithTimeout(ctx, budget)`:
+    /// done when the parent is, or after `budget` if that comes first.
+    #[must_use]
+    pub fn child(&self, budget: Duration) -> Self {
+        let own = Instant::now().checked_add(budget);
+        Self {
+            flag: Arc::clone(&self.flag),
+            deadline: match (self.deadline, own) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            },
+        }
+    }
+
+    /// Sleeps for `duration`; `false` if cancelled or out of time first.
+    pub fn wait(&self, duration: Duration) -> bool {
+        let end = Instant::now() + duration;
+        while !self.is_done() {
+            let left = end.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return true;
+            }
+            std::thread::sleep(left.min(Duration::from_millis(20)));
+        }
+        false
+    }
+
     pub fn cancel(&self) {
         self.flag.store(true, Ordering::SeqCst);
     }
@@ -412,7 +439,11 @@ pub fn walk(cancel: &Cancel, scope: &Scope) -> Inventory {
                 continue;
             }
         };
-        let Ok(dir) = Dir::open_ambient_dir(&abs, ambient_authority()) else {
+        // On Linux cap-std opens a folder it cannot list, so listing is tried
+        // here, where Go's open already fails.
+        let opened = Dir::open_ambient_dir(&abs, ambient_authority())
+            .and_then(|dir| dir.entries().map(|_| dir));
+        let Ok(dir) = opened else {
             w.incomplete(format!("root inaccessible: {}", go_quote(&abs)));
             w.inv.coverage.inaccessible += 1;
             continue;

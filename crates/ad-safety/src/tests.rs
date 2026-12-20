@@ -3,6 +3,14 @@
 
 use std::path::{MAIN_SEPARATOR_STR as SEP, PathBuf};
 
+/// Windows canonical paths start with `\\?\`, a form the scope rules refuse.
+fn plain(path: PathBuf) -> PathBuf {
+    path.to_string_lossy()
+        .strip_prefix(r"\\?\")
+        .map(PathBuf::from)
+        .unwrap_or(path)
+}
+
 #[cfg(unix)]
 use super::no_symlink;
 use super::{excluded, go_quote, protected, root, within};
@@ -17,7 +25,7 @@ impl TempDir {
         let base = std::env::temp_dir().join(format!("ad-safety-{tag}-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap_or_else(|e| panic!("{e}"));
-        let path = std::fs::canonicalize(&base).unwrap_or_else(|e| panic!("{e}"));
+        let path = plain(std::fs::canonicalize(&base).unwrap_or_else(|e| panic!("{e}")));
         Self(path)
     }
     pub(crate) fn path(&self) -> String {
@@ -174,4 +182,35 @@ fn quote_matches_go() {
     ] {
         assert_eq!(go_quote(input), want, "{input:?}");
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn metadata_root_rejects_links_in_any_component() {
+    use super::open_metadata_directory;
+    use std::path::Path;
+    let dir = TempDir::new("metadata");
+    let file = dir.file("target/nested/inner.txt", "synthetic");
+    let nested = join(&[&dir.path(), "target", "nested"]);
+    let opened = open_metadata_directory(Path::new(&nested)).unwrap_or_else(|e| panic!("{e}"));
+    assert!(opened.symlink_metadata("inner.txt").is_ok());
+    let linked = join(&[&dir.path(), "linked"]);
+    std::os::unix::fs::symlink(join(&[&dir.path(), "target"]), &linked)
+        .unwrap_or_else(|e| panic!("{e}"));
+    for refused in [
+        linked.clone(),
+        join(&[&linked, "nested"]),
+        file,
+        "target".into(),
+    ] {
+        assert!(
+            open_metadata_directory(Path::new(&refused)).is_err(),
+            "{refused}"
+        );
+    }
+    let missing = join(&[&dir.path(), "missing"]);
+    let kind = open_metadata_directory(Path::new(&missing))
+        .err()
+        .map(|e| e.kind());
+    assert_eq!(kind, Some(std::io::ErrorKind::NotFound));
 }

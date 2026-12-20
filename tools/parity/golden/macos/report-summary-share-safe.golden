@@ -1,0 +1,209 @@
+# case: report-summary-share-safe
+# args: report --summary --share-safe --scan scan-<ID> --data-dir <DATA>
+exit: 0
+--- stdout
+# Agent Doctor For Your Devices — Review report
+
+Scan: redacted-scan · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## duplicates
+
+Support: SUPPORTED · Coverage: COMPLETED · Findings: 2
+
+| Group ID | Match | Members | Logical redundant size | Physical recovery | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| D-000001 | EXACT\_CONTENT | 2 | 28 bytes | UNKNOWN (not collected in this scan) | MODERATE / NEEDS\_REVIEW |
+| D-000002 | EXACT\_CONTENT | 2 | 5 bytes | UNKNOWN (not collected in this scan) | MODERATE / NEEDS\_REVIEW |
+
+Review every member and its role. Matching content can be intentional backup or project/application data; none of these files is selected for deletion.
+
+Collection method: \[REDACTED\]
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 160 |
+| inaccessible | 0 |
+| skipped | 2 |
+| status | COMPLETED |
+| visited | 14 |
+
+### D-000001 — \[REDACTED\]
+
+Risk: MODERATE · Confidence: HIGH · Guidance: INSPECT
+
+**Why review:** \[REDACTED\]
+
+**Possible consequences:** \[REDACTED\]
+
+**Manual inspection:** \[REDACTED\]
+
+**Exact locations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Limitations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Decision preparation:** NEEDS\_REVIEW · Suggested choice: COMPARE\_COPIES · Review type: COMPARE\_DUPLICATES
+
+**Reasons for this choice**
+
+- \[REDACTED\]
+
+**Missing evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Before any later action**
+
+- \[REDACTED\]
+
+**Questions for your decision**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Next review steps**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+Potential logical bytes under review: 28 bytes. This is not a physical recovery estimate or action approval.
+
+| Member exact path | Logical size | Modified / age | Link / allocation observations | Device / file identity |
+| --- | --- | --- | --- | --- |
+| \[REDACTED\] | 28 bytes | \[REDACTED\] | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | \[REDACTED\] / \[REDACTED\] |
+| \[REDACTED\] | 28 bytes | \[REDACTED\] | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | \[REDACTED\] / \[REDACTED\] |
+
+| Evidence field | Recorded value |
+| --- | --- |
+| backup warning | \[REDACTED\] |
+| digest | \[REDACTED\] |
+| hash algorithm | SHA-256 |
+| logical redundant bytes | 28 |
+| match type | EXACT\_CONTENT |
+| physical reclaimable bytes | UNKNOWN (not collected in this scan) |
+| retain reason | \[REDACTED\] |
+| suggested retain | \[REDACTED\] |
+
+### D-000002 — \[REDACTED\]
+
+Risk: MODERATE · Confidence: HIGH · Guidance: INSPECT
+
+**Why review:** \[REDACTED\]
+
+**Possible consequences:** \[REDACTED\]
+
+**Manual inspection:** \[REDACTED\]
+
+**Exact locations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Limitations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Decision preparation:** NEEDS\_REVIEW · Suggested choice: COMPARE\_COPIES · Review type: COMPARE\_DUPLICATES
+
+**Reasons for this choice**
+
+- \[REDACTED\]
+
+**Missing evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Before any later action**
+
+- \[REDACTED\]
+
+**Questions for your decision**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Next review steps**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+Potential logical bytes under review: 5 bytes. This is not a physical recovery estimate or action approval.
+
+| Member exact path | Logical size | Modified / age | Link / allocation observations | Device / file identity |
+| --- | --- | --- | --- | --- |
+| \[REDACTED\] | 5 bytes | \[REDACTED\] | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | \[REDACTED\] / \[REDACTED\] |
+| \[REDACTED\] | 5 bytes | \[REDACTED\] | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | \[REDACTED\] / \[REDACTED\] |
+
+| Evidence field | Recorded value |
+| --- | --- |
+| backup warning | \[REDACTED\] |
+| digest | \[REDACTED\] |
+| hash algorithm | SHA-256 |
+| logical redundant bytes | 5 |
+| match type | EXACT\_CONTENT |
+| physical reclaimable bytes | UNKNOWN (not collected in this scan) |
+| retain reason | \[REDACTED\] |
+| suggested retain | \[REDACTED\] |
+
+Logical redundant bytes: 33. Physical reclaimable space: UNKNOWN.
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \[REDACTED\]; \[REDACTED\] |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 0 |
+| actual changes / processes stopped | 0 |
+| display timezone | \[REDACTED\] |
+| elapsed seconds | <VOLATILE> |
+| environment / architecture | <VOLATILE> |
+| environment / host os | \[REDACTED\] |
+| environment / limitations | None recorded |
+| environment / os | \[REDACTED\] |
+| environment / os version | <VOLATILE> |
+| environment / remote | false |
+| environment / tools | <VOLATILE> |
+| environment / type | \[REDACTED\] |
+| method | \[REDACTED\] |
+| permissions | \[REDACTED\] |
+| product | Agent Doctor For Your Devices |
+| scan id | redacted-scan |
+| schema version | 1.0 |
+| scope / exclusions | None recorded |
+| scope / max bytes | 1073741824 |
+| scope / max depth | 12 |
+| scope / max files | 10000 |
+| scope / roots | \[REDACTED\] |
+| selected features | duplicates |
+| timestamp | \[REDACTED\] |
+| version | 0.3.0 |
+
+Changes: 0 files removed / 0 apps uninstalled / 0 processes stopped.
+--- stderr

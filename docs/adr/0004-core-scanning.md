@@ -33,6 +33,9 @@ where Go would escape them.
 
 ### File times are written in UTC for now
 
+Settled in Phase 4: UTC is kept as an intended difference
+([ADR 0006](0006-reports-and-cli.md)).
+
 Go writes `File.modified` in the local zone of the machine. Rust writes the
 same instant in UTC, and the differential runs Go with `TZ=UTC`. Phase 4 must
 choose between matching Go's local offset (for example with `jiff`) and

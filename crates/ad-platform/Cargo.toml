@@ -9,5 +9,8 @@ publish.workspace = true
 [dependencies]
 ad-model = { path = "../ad-model" }
 
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
 [lints]
 workspace = true

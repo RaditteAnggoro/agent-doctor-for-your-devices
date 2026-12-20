@@ -31,7 +31,7 @@ impl Fixture {
             std::process::id()
         ));
         private_dir(&base)?;
-        let base = fs::canonicalize(&base)?;
+        let base = crate::scan_diff::plain(fs::canonicalize(&base)?);
         let fixture = Fixture {
             root: base.join("root"),
             data: base.join("data"),
@@ -43,6 +43,16 @@ impl Fixture {
         }
         fixture.populate()?;
         Ok(fixture)
+    }
+
+    /// Empties the session and export folders, so another binary can run the same
+    /// cases on the same scanned files.
+    pub fn reset(&self) -> io::Result<()> {
+        for dir in [&self.data, &self.out] {
+            fs::remove_dir_all(dir)?;
+            private_dir(dir)?;
+        }
+        Ok(())
     }
 
     fn populate(&self) -> io::Result<()> {

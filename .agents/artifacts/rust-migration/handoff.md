@@ -1,12 +1,12 @@
-# Rust migration handoff — 2026-12-19
+# Rust migration handoff — 2026-12-20
 
 - Task: move Agent Doctor from Go to Rust long-term, including a retro phosphor
   web UI. See [plan.md](plan.md) and [ADR 0001](../../../docs/adr/0001-rust-migration.md).
-- Stage and authority: Phases 0–3 implemented on branch
+- Stage and authority: Phases 0–4 implemented on branch
   `rust-migration/phase-0` (user: "develop itu", then "ok lanjutkan fase fase
   selanjutnya"; UI technology chosen by the user: HTML rendered by Rust).
-- Code state: branch from `main` at `1c8af57`. No Go source changed. Not committed
-  or pushed at the time of writing.
+- Code state: branch from `main` at `1c8af57`, pushed to GitHub so CI runs. No Go
+  source changed.
 
 ## Completed (Phase 0)
 
@@ -61,10 +61,23 @@
   identical; mutation-tested. New CI job `scan-diff` on Linux/macOS/Windows.
 - Phase 3 checks: 90 Rust tests pass; clippy clean for macOS, Windows, Linux
   targets; deny ok; parity 25/25 + model; scan-diff 12/12; 0 Go files changed.
-- Open: first CI run on Linux/Windows; file-time offset (local vs UTC) for
-  Phase 4.
 
-## Verification (local macOS arm64, Rust 1.100.1, Go 1.27.3 from `.tools/go`)
+## Completed (Phase 4, [ADR 0006](../../../docs/adr/0006-reports-and-cli.md))
+
+- `ad-features`: applications and performance collectors; `run` covers all four
+  features, exclusions, the CPU sample window and `confirm_environment`.
+- `ad-report`: JSON, Markdown, CSV and share-safe output, byte-identical to Go.
+- `ad-cli` (`agent-doctor-rs`): every Go command and flag, Indonesian onboarding,
+  inspect/reveal. `plan`, `apply` and `action-status` still refuse (exit 3).
+- UI scan form: Aplikasi and Performa, without a folder.
+- Parity: 63 cases; new modes `cli-diff` and `report-diff`, both in CI on 3 OSes.
+- The first CI run failed on Linux (message for an unreadable root) and Windows
+  (tests used `\\?\` paths); both are fixed on this branch.
+- Phase 4 checks: 159 Rust tests; clippy clean for macOS, Windows, Linux targets;
+  deny ok; check 63/63, cli-diff 63/63, scan-diff 12/12, report-diff 672/672.
+- Not verified: collector results against Go on a real device.
+
+## Verification of Phase 0 (local macOS arm64, Rust 1.100.1, Go 1.27.3 from `.tools/go`)
 
 Results on the final Phase 0 state: fmt clean; clippy `-D warnings` clean; 13 Rust
 tests passed, 0 failed; release build ok; `cargo deny` advisories/bans/licences/
@@ -82,7 +95,6 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 
 ## Remaining
 
-- Linux/Windows golden sets arrive in Phase 3.
 - UI: persist theme/CRT choice (preference cookie); optional bundled OFL fonts
   only with the user's consent to download them.
 
@@ -109,8 +121,6 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 
 ## Next action
 
-Phase 4: port applications and performance collectors, reports (JSON,
-Markdown, CSV), session writes and the `agent-doctor-rs` CLI; decide the
-file-time offset (ADR 0004); Linux/Windows golden sets. Next UI stage is U3, building a plan in the UI. It needs the Phase 5 plan
-half and the user's acceptance of the `AGENTS.md` change proposed in ADR 0005;
-ADR 0005 also requires form tokens rotated per action form.
+Ask the user to accept the `AGENTS.md` wording in ADR 0005. Then Phase 5, plan half
+(plan schema 2.0, fingerprints, policies; nothing is moved) and UI stage U3. The
+apply half needs an independent review before it is enabled (U4).

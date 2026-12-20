@@ -1,0 +1,6 @@
+# case: refuse-volume
+# args: scan --confirm-environment --scope <ROOT> --feature junk --scope /
+exit: 64
+--- stdout
+--- stderr
+Error: protected or whole-volume scope rejected: "/"

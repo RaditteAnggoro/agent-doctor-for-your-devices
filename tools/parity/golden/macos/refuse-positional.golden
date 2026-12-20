@@ -1,0 +1,6 @@
+# case: refuse-positional
+# args: scan --confirm-environment --scope <ROOT> --feature junk extra
+exit: 64
+--- stdout
+--- stderr
+Error: unexpected scan arguments

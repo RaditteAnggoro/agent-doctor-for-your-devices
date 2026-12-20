@@ -922,8 +922,8 @@ fn details(f: &Finding) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScanForm {
     pub root: String,
-    pub junk: bool,
-    pub duplicates: bool,
+    /// Keys of the ticked features.
+    pub features: Vec<String>,
     pub max_files: String,
     pub max_depth: String,
     pub max_mib: String,
@@ -934,8 +934,7 @@ impl Default for ScanForm {
     fn default() -> Self {
         Self {
             root: String::new(),
-            junk: true,
-            duplicates: true,
+            features: vec!["junk".into(), "duplicates".into()],
             max_files: "10000".into(),
             max_depth: "12".into(),
             max_mib: "1024".into(),
@@ -953,7 +952,7 @@ pub struct QuickRoot {
 
 /// `/scan`: choose a folder and start a read-only scan.
 pub fn scan_page(form: &ScanForm, quick: &[QuickRoot], token: &str, error: Option<&str>) -> String {
-    let mut body = String::from(r#"<h1><span class="prompt">&gt;</span> PINDAI FOLDER</h1>"#);
+    let mut body = String::from(r#"<h1><span class="prompt">&gt;</span> PINDAI PERANGKAT</h1>"#);
     if let Some(error) = error {
         let _ = write!(
             body,
@@ -961,7 +960,24 @@ pub fn scan_page(form: &ScanForm, quick: &[QuickRoot], token: &str, error: Optio
             esc(error)
         );
     }
-    let checked = |on: bool| if on { " checked" } else { "" };
+    let mut features = String::new();
+    for (key, label) in FEATURES {
+        let hint = match key {
+            "junk" => "file sementara, cache, unduhan setengah jadi; perlu folder",
+            "duplicates" => "isi file persis sama, dicek SHA-256; perlu folder",
+            "applications" => "ukuran, versi, dan kapan terakhir dibuka",
+            _ => "CPU, memori, disk, dan item startup; diukur sekitar 3 detik",
+        };
+        let checked = if form.features.iter().any(|f| f == key) {
+            " checked"
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            features,
+            r#"<label class="check"><input type="checkbox" name="feature" value="{key}"{checked}><span>{label} <span class="dim">({hint})</span></span></label>"#
+        );
+    }
     let mut chips = String::new();
     for q in quick {
         let _ = write!(
@@ -980,13 +996,11 @@ pub fn scan_page(form: &ScanForm, quick: &[QuickRoot], token: &str, error: Optio
         body,
         r#"<form class="panel form" method="post" action="/scan">
 <input type="hidden" name="token" value="{token}">
-<label for="root">Folder yang dipindai <span class="dim">(path lengkap)</span></label>
-<input id="root" name="root" type="text" value="{root}" placeholder="/Users/nama/Downloads" required autocomplete="off" spellcheck="false">
+<label for="root">Folder yang dipindai <span class="dim">(path lengkap; kosongkan kalau cuma cek Aplikasi atau Performa)</span></label>
+<input id="root" name="root" type="text" value="{root}" placeholder="/Users/nama/Downloads" autocomplete="off" spellcheck="false">
 {quick_html}
 <fieldset><legend>Yang dicari</legend>
-<label class="check"><input type="checkbox" name="feature" value="junk"{junk}><span>Sampah <span class="dim">(file sementara, cache, unduhan setengah jadi)</span></span></label>
-<label class="check"><input type="checkbox" name="feature" value="duplicates"{dup}><span>Duplikat <span class="dim">(isi file persis sama, dicek SHA-256)</span></span></label>
-</fieldset>
+{features}</fieldset>
 <details><summary>Batas pindaian</summary>
 <div class="limits">
 <label for="max_files">Maks. entri</label><input id="max_files" name="max_files" type="number" min="1" max="100000" value="{files}">
@@ -996,11 +1010,9 @@ pub fn scan_page(form: &ScanForm, quick: &[QuickRoot], token: &str, error: Optio
 </div></details>
 <p><button class="btn" type="submit">Mulai pindai</button></p>
 </form>
-<p class="notice">Pindaian hanya membaca folder yang kamu pilih, tidak mengikuti link, dan melewati folder sistem, cloud, serta yang dilindungi. Hasilnya disimpan sebagai sesi pribadi di perangkat ini. Tidak ada file yang dihapus atau dipindahkan.</p>"#,
+<p class="notice">Sampah dan Duplikat hanya membaca folder yang kamu pilih, tidak mengikuti link, dan melewati folder sistem, cloud, serta yang dilindungi. Aplikasi dan Performa membaca info aplikasi dan proses di perangkat ini, tanpa membuka isi file pribadi atau menghentikan apa pun. Hasilnya disimpan sebagai sesi pribadi di perangkat ini. Tidak ada file yang dihapus atau dipindahkan.</p>"#,
         token = esc(token),
         root = esc(&form.root),
-        junk = checked(form.junk),
-        dup = checked(form.duplicates),
         files = esc(&form.max_files),
         depth = esc(&form.max_depth),
         mib = esc(&form.max_mib),
@@ -1053,10 +1065,14 @@ pub fn scan_running_page(progress: &ScanProgress, token: &str) -> String {
     let body = format!(
         r#"<h1><span class="prompt">&gt;</span> MEMINDAI<span class="cursor" aria-hidden="true">_</span></h1>
 <section class="panel" aria-live="polite"><p>{state}</p>
-<dl><dt>Folder</dt><dd>{roots}</dd><dt>Fitur</dt><dd>{features}</dd><dt>Berjalan</dt><dd>{elapsed} dtk dari batas {timeout} dtk</dd></dl>
+<dl>{roots}<dt>Fitur</dt><dd>{features}</dd><dt>Berjalan</dt><dd>{elapsed} dtk dari batas {timeout} dtk</dd></dl>
 {cancel}</section>
 <p class="notice">Pindaian hanya membaca. Kalau server dihentikan sekarang, tidak ada sesi setengah jadi yang tersimpan.</p>"#,
-        roots = roots.join("<br>"),
+        roots = if roots.is_empty() {
+            String::new()
+        } else {
+            format!("<dt>Folder</dt><dd>{}</dd>", roots.join("<br>"))
+        },
         features = features.join(", "),
         elapsed = progress.elapsed_secs,
         timeout = progress.timeout_secs,

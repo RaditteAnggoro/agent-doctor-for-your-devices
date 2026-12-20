@@ -1,0 +1,48 @@
+# case: report-feature-not-scanned
+# args: report --format json --feature junk --scan scan-<ID> --data-dir <DATA>
+exit: 0
+--- stdout
+{
+  "accuracy_notes": [
+    "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.",
+    "Unknown measurements remain null; snapshot evidence can become stale."
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 0,
+    "processes_stopped": 0
+  },
+  "display_timezone": "UTC",
+  "elapsed_seconds": "<VOLATILE>",
+  "environment": {
+    "architecture": "<VOLATILE>",
+    "host_os": "darwin",
+    "limitations": [],
+    "os": "darwin",
+    "os_version": "<VOLATILE>",
+    "remote": false,
+    "tools": "<VOLATILE>",
+    "type": "native"
+  },
+  "method": "read-only-v1",
+  "permissions": "current user only; no escalation",
+  "product": "Agent Doctor For Your Devices",
+  "results": [],
+  "scan_id": "scan-<ID>",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [],
+    "max_bytes": 1073741824,
+    "max_depth": 12,
+    "max_files": 10000,
+    "roots": [
+      "<ROOT>"
+    ]
+  },
+  "selected_features": [
+    "junk"
+  ],
+  "timestamp": "<TIME>",
+  "version": "0.3.0"
+}
+--- stderr

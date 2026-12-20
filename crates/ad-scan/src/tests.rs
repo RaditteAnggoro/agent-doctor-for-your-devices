@@ -18,7 +18,9 @@ impl TempDir {
         let base = std::env::temp_dir().join(format!("ad-scan-{tag}-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap_or_else(|e| panic!("{e}"));
-        Self(std::fs::canonicalize(&base).unwrap_or_else(|e| panic!("{e}")))
+        Self(plain(
+            std::fs::canonicalize(&base).unwrap_or_else(|e| panic!("{e}")),
+        ))
     }
     pub(crate) fn path(&self) -> String {
         self.0.to_string_lossy().into_owned()
@@ -41,6 +43,14 @@ impl Drop for TempDir {
         restore_permissions(&self.0);
         let _ = std::fs::remove_dir_all(&self.0);
     }
+}
+
+/// Windows canonical paths start with `\\?\`, a form the scope rules refuse.
+fn plain(path: PathBuf) -> PathBuf {
+    path.to_string_lossy()
+        .strip_prefix(r"\\?\")
+        .map(PathBuf::from)
+        .unwrap_or(path)
 }
 
 #[cfg(unix)]

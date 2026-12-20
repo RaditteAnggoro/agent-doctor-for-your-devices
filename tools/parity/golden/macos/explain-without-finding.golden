@@ -1,0 +1,6 @@
+# case: explain-without-finding
+# args: explain --scan scan-<ID> --data-dir <DATA>
+exit: 64
+--- stdout
+--- stderr
+Error: one finding ID is required

@@ -1,116 +1,529 @@
 //! `agent-doctor-rs`: the Rust command line during the migration.
 //!
-//! Phase 0 skeleton. It ports no command yet, never scans and never changes a
-//! file. Exit codes follow `docs/REPORTING.md`.
+//! Port of `internal/cli`: the same commands, flags, messages and exit codes as
+//! the Go CLI (`docs/REPORTING.md`). Scans only read. `plan` and `apply` refuse
+//! until Phase 5. Ctrl+C ends the process at once, so unlike Go an interrupted
+//! scan prints no partial report.
 
-use std::io::Write;
+mod flags;
+mod onboarding;
+mod reviewer;
+
+use std::io::{self, BufRead, IsTerminal, Write};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use ad_features::run::{self, PRODUCT, Request, VERSION};
+use ad_model::{Report, ReviewState, Timestamp};
+use ad_report::text;
+use ad_safety::{go_path_error, go_quote, no_symlink};
+use ad_scan::Cancel;
+use ad_session::SessionStore;
+use cap_std::fs::{Dir, OpenOptions};
+use serde::Serialize;
+use serde_json::Value;
+
+use flags::{Flags, duration};
+
 const SUCCESS: u8 = 0;
+const FAILED: u8 = 1;
+const PARTIAL: u8 = 2;
 const UNSUPPORTED: u8 = 3;
-const INVALID_ARGUMENTS: u8 = 64;
+const PERMISSION_DENIED: u8 = 4;
+const INVALID: u8 = 64;
+const INTERRUPTED: u8 = 130;
 
-/// Commands the Go CLI documents. They are recognised here so the skeleton can
-/// say "not ported yet" instead of "unknown command".
-const GO_COMMANDS: &[&str] = &[
-    "doctor",
-    "scan",
-    "report",
-    "inspect",
-    "explain",
-    "reveal",
-    "review",
-    "session",
-    "export",
-    "plan",
-    "apply",
-    "action-status",
-];
+const STOPPED: &str =
+    "Oke, kita berhenti di sini. 0 file dihapus, 0 aplikasi di-uninstall, 0 proses dihentikan.";
 
-#[derive(Debug, PartialEq, Eq)]
-struct Outcome {
-    code: u8,
-    stdout: String,
-    stderr: String,
+/// The Go CLI's help; the binary takes the name `agent-doctor` in Phase 6.
+const HELP: &str = "\
+Agent Doctor For Your Devices — Scan first. Understand everything. Decide yourself.
+Scans are read-only. Experimental action plans require separate exact-target approval.
+
+Mau mulai ngobrol? Jalankan agent-doctor scan --interactive.
+Nama panggilan dan keluhan boleh dilewati dengan Enter, skip, atau lewati.
+
+agent-doctor doctor | version | about
+agent-doctor scan --interactive
+agent-doctor scan --all --read-only --scope DIR [--scope DIR] [--store]
+agent-doctor scan --feature junk|duplicates --scope DIR
+agent-doctor scan --feature performance|applications
+agent-doctor report --scan ID [--summary] [--feature NAME] [--format markdown|json|csv]
+agent-doctor inspect|explain|reveal FINDING --scan ID
+agent-doctor review FINDING --scan ID --decision keep|review-later|skip|mark-reviewed [--note TEXT]
+agent-doctor session list|resume ID|cancel ID
+agent-doctor export --scan ID --format markdown|json|csv --output FILE [--share-safe]
+agent-doctor plan --enable-actions --scan ID --finding ID --action trash|uninstall --target PATH --backup-reviewed [--keep PATH] [--bundle-only]
+agent-doctor apply --enable-actions --plan ID --approve SHA256
+agent-doctor action-status --plan ID
+
+Session commands require a scan saved using --store. --data-dir DIR selects session storage.
+Scan limits: --max-files 10000 --max-depth 12 --max-bytes 1073741824 --timeout 30s.
+--sample-duration 3s sets CPU observation (1s..30s).
+--exclude DIR is repeatable. CSV requires one --feature. --store explicitly writes private local reports.
+Remote/container/WSL/Crostini scans require --confirm-environment after doctor review.
+Reveal provides containing-folder paths for manual navigation; it never launches files.
+Exit codes: 0 success, 1 internal/storage error, 2 partial, 3 unsupported,
+4 permission denied, 64 invalid arguments, 130 interrupted.
+";
+const HELP_NOTE: &str = "Rust migration build: run it as agent-doctor-rs; plan, apply and action-status are refused in this build.\n";
+
+/// What ends a command early: the exit code and Go's error text (empty: none).
+#[derive(Debug)]
+struct Failure(u8, String);
+
+type Outcome = Result<u8, Failure>;
+
+fn fail<T>(code: u8, why: impl ToString) -> Result<T, Failure> {
+    Err(Failure(code, why.to_string()))
 }
 
-fn run(args: &[String]) -> Outcome {
-    let version = env!("CARGO_PKG_VERSION");
-    let ok = |stdout: String| Outcome {
-        code: SUCCESS,
-        stdout,
-        stderr: String::new(),
-    };
-    let fail = |code: u8, stderr: String| Outcome {
-        code,
-        stdout: String::new(),
-        stderr,
-    };
-    match args.first().map(String::as_str) {
-        None | Some("--help" | "-h" | "help") => ok(format!(
-            "agent-doctor-rs {version} (Rust migration skeleton, phase 0)\n\
-             No command is ported yet. Use the Go `agent-doctor` for scans and reports.\n"
-        )),
-        Some("version" | "--version") => ok(format!("{version}\n")),
-        Some("plan" | "apply") => match ad_actions::availability() {
-            Ok(()) => fail(
-                UNSUPPORTED,
-                "internal error: actions enabled without a port\n".into(),
-            ),
-            Err(why) => fail(UNSUPPORTED, format!("{why}\n")),
-        },
-        Some(cmd) if GO_COMMANDS.contains(&cmd) => fail(
-            UNSUPPORTED,
-            format!(
-                "`{cmd}` is not ported to Rust yet; use the Go `agent-doctor`. Nothing was scanned or changed.\n"
-            ),
-        ),
-        Some(other) => fail(INVALID_ARGUMENTS, format!("unknown command: {other}\n")),
+trait OrFail<T> {
+    /// Turns any error into a [`Failure`] with this exit code.
+    fn or_fail(self, code: u8) -> Result<T, Failure>;
+}
+
+impl<T, E: ToString> OrFail<T> for Result<T, E> {
+    fn or_fail(self, code: u8) -> Result<T, Failure> {
+        self.map_err(|e| Failure(code, e.to_string()))
     }
+}
+
+/// The three standard streams, so tests can run commands in-process.
+struct Io<'a> {
+    input: &'a mut dyn BufRead,
+    out: &'a mut dyn Write,
+    err: &'a mut dyn Write,
+    /// `out` is a terminal: long Markdown reports are previewed.
+    terminal: bool,
+}
+
+impl Io<'_> {
+    fn say(&mut self, line: &str) -> Result<(), Failure> {
+        writeln!(self.out, "{line}").or_fail(FAILED)
+    }
+
+    /// Progress text. A closed stderr never stops a command.
+    fn note(&mut self, line: &str) {
+        let _ = writeln!(self.err, "{line}");
+        let _ = self.err.flush();
+    }
+
+    fn json<T: Serialize>(&mut self, value: &T) -> Result<(), Failure> {
+        let json = ad_report::json(value).or_fail(FAILED)?;
+        self.out.write_all(json.as_bytes()).or_fail(FAILED)
+    }
+
+    /// Prints a report. On a terminal, Markdown shows at most 20 findings per
+    /// feature; saved reports and redirected output stay complete.
+    fn report(
+        &mut self,
+        report: &Report,
+        format: &str,
+        feature: &str,
+        share: bool,
+        code: u8,
+    ) -> Result<(), Failure> {
+        let preview = (self.terminal && format == "markdown").then(|| preview(report));
+        let rendered =
+            ad_report::render(preview.as_ref().unwrap_or(report), format, feature, share)
+                .or_fail(code)?;
+        self.out.write_all(rendered.as_bytes()).or_fail(code)
+    }
+}
+
+fn preview(report: &Report) -> Report {
+    const SHOWN: usize = 20;
+    let mut report = report.clone();
+    for result in report.results.iter_mut() {
+        let total = result.findings.len();
+        if total > SHOWN {
+            result.findings = result.findings.iter().take(SHOWN).cloned().collect();
+            result.warnings.push(format!("Terminal preview: first 20 of {total} findings. Use report/export for the stored complete inventory, or redirect scan output to a file."));
+        }
+    }
+    report
+}
+
+/// Runs one command and returns its exit code.
+fn run_cli(args: &[String], io: &mut Io<'_>) -> u8 {
+    let code = match command(args, io) {
+        Ok(code) => code,
+        Err(Failure(code, why)) => {
+            if !why.is_empty() {
+                io.note(&format!("Error: {}", text(&why)));
+            }
+            code
+        }
+    };
+    if io.out.flush().is_err() && code == SUCCESS {
+        return FAILED;
+    }
+    code
+}
+
+fn help(io: &mut Io<'_>) -> Outcome {
+    write!(io.out, "{HELP}{HELP_NOTE}").or_fail(FAILED)?;
+    Ok(SUCCESS)
+}
+
+fn command(args: &[String], io: &mut Io<'_>) -> Outcome {
+    let Some((command, rest)) = args.split_first() else {
+        return help(io);
+    };
+    match command.as_str() {
+        "--help" | "help" => return help(io),
+        "version" => {
+            io.say(VERSION)?;
+            return Ok(SUCCESS);
+        }
+        "about" => {
+            io.say(&format!(
+                "{PRODUCT} {VERSION}\nOriginal creator: Raditte Anggoro\nMIT license (original work), 2026\nSource: https://github.com/RaditteAnggoro/agent-doctor-for-your-devices\nagent-doctor-for-your-devices:raditte-anggoro:2026\nNo telemetry or network calls."
+            ))?;
+            return Ok(SUCCESS);
+        }
+        "doctor" if rest.is_empty() => {
+            io.json(&ad_platform::detect())?;
+            return Ok(SUCCESS);
+        }
+        "doctor" => return fail(INVALID, "doctor accepts no flags"),
+        _ => {}
+    }
+    let mut flags = match flags::parse(rest) {
+        Ok(flags) => flags,
+        Err(flags::Stop::Help) => return help(io),
+        Err(flags::Stop::Invalid(why)) => {
+            io.note(&text(&why));
+            io.note("Run with --help for every command and flag.");
+            return Ok(INVALID);
+        }
+    };
+    if command == "scan" {
+        return scan(&mut flags, io);
+    }
+    let dir = if flags.data_dir.is_empty() {
+        ad_session::default_dir().or_fail(FAILED)?
+    } else {
+        PathBuf::from(&flags.data_dir)
+    };
+    let store = SessionStore::new(dir);
+    match command.as_str() {
+        "plan" | "apply" | "action-status" => action(command, &flags),
+        "session" => session(&store, &flags, io),
+        _ => saved(command, &store, &flags, io),
+    }
+}
+
+fn scan(flags: &mut Flags, io: &mut Io<'_>) -> Outcome {
+    if !flags.positional.is_empty() {
+        return fail(INVALID, "unexpected scan arguments");
+    }
+    let env = ad_platform::detect();
+    if flags.interactive
+        && let Err(stop) = onboarding::onboard(io.input, io.err, &env, flags)
+    {
+        return stopped(stop, io);
+    }
+    let features = if flags.all {
+        ad_model::FEATURES.map(str::to_owned).to_vec()
+    } else {
+        flags.feature.split(',').map(str::to_owned).collect()
+    };
+    let request = Request {
+        roots: flags.scope.clone(),
+        exclusions: flags.exclude.clone(),
+        features,
+        max_files: flags.max_files,
+        max_depth: flags.max_depth,
+        max_bytes: flags.max_bytes,
+        timeout: duration(flags.timeout),
+        sample: duration(flags.sample_duration),
+        confirm_environment: flags.confirm_environment,
+    };
+    let checked = run::check(&request, &env).or_fail(INVALID)?;
+    if !matches!(flags.format.as_str(), "markdown" | "json" | "csv") {
+        return fail(INVALID, "unknown format");
+    }
+    let single = match checked.features.as_slice() {
+        [feature] => feature.clone(),
+        _ => String::new(),
+    };
+    if flags.format == "csv" && single.is_empty() {
+        return fail(INVALID, "CSV requires a single --feature");
+    }
+    if flags.interactive {
+        if let Err(stop) = onboarding::summary(io.err, &env, &checked, flags) {
+            return stopped(stop, io);
+        }
+        if !onboarding::read_answer(io.input).is_ok_and(|a| onboarding::affirmative(&a)) {
+            return stopped(onboarding::Stop::Cancelled, io);
+        }
+    }
+    let Some(id) = run::new_scan_id() else {
+        return fail(FAILED, "the operating system random source failed");
+    };
+    io.note(if flags.interactive {
+        "Sip, aku mulai cek sesuai pilihan tadi. Hasilnya muncul setelah selesai."
+    } else {
+        "Scanning the selected execution environment in read-only mode; limits and exclusions apply."
+    });
+    let cancel = Cancel::with_timeout(checked.timeout);
+    let zone = ad_platform::zone_abbreviation();
+    let report = run::scan(&cancel, &checked, env, zone, id);
+    let out_of_time = cancel.is_done();
+    if flags.store {
+        let dir = if flags.data_dir.is_empty() {
+            ad_session::default_dir().or_fail(FAILED)?
+        } else {
+            PathBuf::from(&flags.data_dir)
+        };
+        SessionStore::new(dir).save(&report).or_fail(FAILED)?;
+        io.note(&format!(
+            "Saved local report {} (exact paths may be sensitive).",
+            report.scan_id
+        ));
+    }
+    io.report(&report, &flags.format, &single, flags.share_safe, FAILED)?;
+    Ok(if out_of_time {
+        PARTIAL
+    } else {
+        coverage_code(&report)
+    })
+}
+
+/// Ends an interactive scan that never started.
+fn stopped(stop: onboarding::Stop, io: &mut Io<'_>) -> Outcome {
+    match stop {
+        onboarding::Stop::Cancelled => {
+            io.note(STOPPED);
+            Ok(INTERRUPTED)
+        }
+        onboarding::Stop::Refused(why) => fail(INVALID, why),
+    }
+}
+
+/// The exit code for incomplete collection. `PARTIAL` wins over the others,
+/// which keep the first one seen.
+fn coverage_code(report: &Report) -> u8 {
+    let mut code = SUCCESS;
+    for result in report.results.iter() {
+        let own = match result.coverage.status.as_str() {
+            "COMPLETED" | "SKIPPED" => continue,
+            "PERMISSION_DENIED" => PERMISSION_DENIED,
+            "UNSUPPORTED" => UNSUPPORTED,
+            _ => PARTIAL,
+        };
+        if code == SUCCESS || own == PARTIAL {
+            code = own;
+        }
+    }
+    code
+}
+
+/// Go's argument checks, then a refusal: actions arrive in Phase 5.
+fn action(command: &str, flags: &Flags) -> Outcome {
+    if flags.share_safe {
+        return fail(
+            INVALID,
+            "action plans and journals require exact private targets; use share-safe export for scan reports instead",
+        );
+    }
+    if !matches!(flags.format.as_str(), "markdown" | "json") {
+        return fail(INVALID, "action output supports markdown or json");
+    }
+    if !flags.positional.is_empty() {
+        return fail(INVALID, "use action flags without positional arguments");
+    }
+    if !(1..=600_000_000_000).contains(&flags.timeout) {
+        return fail(INVALID, "action timeout must be 0..10m");
+    }
+    if command == "action-status" {
+        if flags.plan.is_empty() {
+            return fail(INVALID, "--plan is required");
+        }
+    } else if !flags.enable_actions {
+        return fail(
+            INVALID,
+            "experimental actions require --enable-actions; scans remain read-only",
+        );
+    }
+    ad_actions::availability().or_fail(UNSUPPORTED)?;
+    fail(UNSUPPORTED, "actions are not connected to this command")
+}
+
+fn session(store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -> Outcome {
+    let words: Vec<&str> = flags.positional.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        [] => fail(INVALID, "session requires list, resume ID or cancel ID"),
+        ["list"] => {
+            for id in store.list().or_fail(FAILED)? {
+                io.say(&id)?;
+            }
+            Ok(SUCCESS)
+        }
+        ["resume", id] => resume(store, id, flags, io),
+        ["cancel", id] => {
+            store.cancel(id).or_fail(FAILED)?;
+            io.say("Review session cancelled; report retained. No source items changed.")?;
+            Ok(SUCCESS)
+        }
+        ["list" | "resume" | "cancel", ..] => Ok(INVALID),
+        _ => fail(INVALID, "unknown session subcommand"),
+    }
+}
+
+fn resume(store: &SessionStore, id: &str, flags: &Flags, io: &mut Io<'_>) -> Outcome {
+    #[derive(Serialize)]
+    struct Resumed {
+        report: Value,
+        review_state: ReviewState,
+    }
+    if !matches!(flags.format.as_str(), "markdown" | "json") {
+        return fail(
+            INVALID,
+            "session resume supports markdown or json; use report for CSV",
+        );
+    }
+    let report = store.load(id).or_fail(FAILED)?;
+    let mut state = store.state(&report.scan_id).or_fail(FAILED)?;
+    if flags.share_safe {
+        state.scan_id = "redacted-scan".into();
+        for decision in state.decisions.values_mut() {
+            decision.note = "[REDACTED]".into();
+            decision.updated_at = Timestamp::default();
+        }
+    }
+    if flags.format == "json" {
+        io.json(&Resumed {
+            report: ad_report::value(&report, &flags.feature, flags.share_safe).or_fail(FAILED)?,
+            review_state: state,
+        })?;
+    } else {
+        io.report(
+            &report,
+            "markdown",
+            &flags.feature,
+            flags.share_safe,
+            FAILED,
+        )?;
+        io.json(&state)?;
+    }
+    Ok(SUCCESS)
+}
+
+/// Commands that read one saved scan.
+fn saved(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -> Outcome {
+    if flags.scan.is_empty() {
+        return fail(INVALID, "--scan is required");
+    }
+    let report = store.load(&flags.scan).or_fail(FAILED)?;
+    let (feature, share) = (flags.feature.as_str(), flags.share_safe);
+    match command {
+        "report" if !flags.positional.is_empty() => Ok(INVALID),
+        "report" if flags.summary && share => {
+            io.report(&report, "markdown", feature, true, FAILED)?;
+            Ok(SUCCESS)
+        }
+        "report" if flags.summary => {
+            for r in report.results.iter() {
+                if feature.is_empty() || r.feature == feature {
+                    io.say(&format!(
+                        "{}: {}; support {}; {} findings; {} inaccessible",
+                        text(&r.feature),
+                        text(&r.coverage.status),
+                        text(&r.support),
+                        r.findings.len(),
+                        r.coverage.inaccessible
+                    ))?;
+                }
+            }
+            io.say("0 files removed, 0 apps uninstalled, 0 processes stopped.")?;
+            Ok(SUCCESS)
+        }
+        "report" => {
+            io.report(&report, &flags.format, feature, share, INVALID)?;
+            Ok(SUCCESS)
+        }
+        "export" => {
+            if !flags.positional.is_empty() || flags.output.is_empty() {
+                return fail(INVALID, "export requires --output FILE");
+            }
+            // Rendered first, so an argument error cannot leave a file behind.
+            let body = ad_report::render(&report, &flags.format, feature, share).or_fail(FAILED)?;
+            write_new(&flags.output, &body).or_fail(FAILED)?;
+            io.say(&format!("Report exported to {}", text(&flags.output)))?;
+            Ok(SUCCESS)
+        }
+        "inspect" | "explain" | "reveal" | "review" => {
+            let [id] = flags.positional.as_slice() else {
+                return fail(INVALID, "one finding ID is required");
+            };
+            match command {
+                "review" => {
+                    store
+                        .review(&flags.scan, id, &flags.decision, &flags.note)
+                        .or_fail(INVALID)?;
+                    io.say("Review decision saved; no source items changed.")?;
+                }
+                "reveal" => {
+                    for folder in reviewer::reveal(&report, id).or_fail(FAILED)? {
+                        io.say(&format!(
+                            "Navigate manually to containing folder: {}",
+                            go_quote(&folder)
+                        ))?;
+                    }
+                }
+                "inspect" => io.json(&reviewer::inspect(&report, id).or_fail(FAILED)?)?,
+                _ => io.json(reviewer::find(&report, id).or_fail(INVALID)?)?,
+            }
+            Ok(SUCCESS)
+        }
+        _ => fail(INVALID, "unknown command; see --help"),
+    }
+}
+
+/// Creates a private file that must not exist yet, below a link-free folder.
+fn write_new(path: &str, body: &str) -> Result<(), String> {
+    let path = ad_safety::absolute(path).map_err(|e| e.to_string())?;
+    let (Some(parent), Some(name)) = (Path::new(&path).parent(), Path::new(&path).file_name())
+    else {
+        return Err("export requires --output FILE".into());
+    };
+    no_symlink(&parent.to_string_lossy()).map_err(|e| e.to_string())?;
+    let shown = name.to_string_lossy();
+    let wrong = |e: &io::Error| go_path_error("openat", &shown, e);
+    let dir = Dir::open_ambient_dir(parent, cap_std::ambient_authority()).map_err(|e| wrong(&e))?;
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use cap_std::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = dir.open_with(name, &options).map_err(|e| wrong(&e))?;
+    file.write_all(body.as_bytes()).map_err(|e| wrong(&e))
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let outcome = run(&args);
-    // A closed pipe must not turn into a panic; the exit code still reports the outcome.
-    let _ = std::io::stdout().write_all(outcome.stdout.as_bytes());
-    let _ = std::io::stderr().write_all(outcome.stderr.as_bytes());
-    ExitCode::from(outcome.code)
+    let args: Vec<String> = std::env::args_os()
+        .skip(1)
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    let stdout = io::stdout();
+    let terminal = stdout.is_terminal();
+    let code = run_cli(
+        &args,
+        &mut Io {
+            input: &mut io::stdin().lock(),
+            out: &mut stdout.lock(),
+            err: &mut io::stderr(),
+            terminal,
+        },
+    );
+    ExitCode::from(code)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn args(list: &[&str]) -> Vec<String> {
-        list.iter().map(|s| (*s).to_owned()).collect()
-    }
-
-    #[test]
-    fn help_succeeds_without_side_effects() {
-        let out = run(&args(&[]));
-        assert_eq!(out.code, SUCCESS);
-        assert!(out.stdout.contains("No command is ported yet"));
-    }
-
-    #[test]
-    fn plan_and_apply_refuse() {
-        for cmd in ["plan", "apply"] {
-            let out = run(&args(&[cmd, "--enable-actions"]));
-            assert_eq!(out.code, UNSUPPORTED, "{cmd}");
-            assert!(out.stderr.contains("no file or app was changed"), "{cmd}");
-        }
-    }
-
-    #[test]
-    fn unported_go_command_is_unsupported() {
-        let out = run(&args(&["scan", "--feature", "junk"]));
-        assert_eq!(out.code, UNSUPPORTED);
-        assert!(out.stderr.contains("Nothing was scanned"));
-    }
-
-    #[test]
-    fn unknown_command_is_invalid() {
-        assert_eq!(run(&args(&["bogus"])).code, INVALID_ARGUMENTS);
-    }
-}
+mod tests;

@@ -1,0 +1,20 @@
+# case: interactive-other-device
+# args: scan --interactive
+exit: 130
+--- stdout
+--- stderr
+Hai, selamat datang di Agent Doctor!
+Aku bantu kamu cek kondisi perangkat, dari storage sampai performa, lalu pilih langkah yang cocok. Kita mulai pelan-pelan, ya.
+Cek awal cuma baca data perangkat. Kalau nanti mau hapus atau uninstall, kamu tetap pilih target dan setujui rencananya dulu.
+Biar ngobrolnya enak, aku panggil kamu siapa? (Opsional; Enter atau ketik lewati kalau mau skip.)
+Boleh, kita langsung lanjut aja.
+Lagi pengin dibantu soal apa? Misalnya perangkat terasa lemot, storage penuh, atau cek rutin. (Opsional; Enter atau lewati buat langsung pilih pemeriksaan.)
+Perangkat yang mau kita cek pakai OS apa?
+1. macOS
+2. Windows
+3. Linux
+4. ChromeOS
+5. Bantu deteksi (default)
+Pilih nomor atau nama OS; Enter buat deteksi otomatis.
+Aku mendeteksi host macOS; CLI ini jalan di macOS (native), sesi remote: tidak. Ini perangkat yang mau kamu cek? (ya/tidak)
+Oke, kita berhenti di sini. 0 file dihapus, 0 aplikasi di-uninstall, 0 proses dihentikan.

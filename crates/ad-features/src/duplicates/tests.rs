@@ -1,35 +1,18 @@
 //! Ports of `internal/features/duplicates/collect_test.go` and the duplicate
 //! parts of `tests/safety`, on synthetic temporary folders.
 
-use std::path::PathBuf;
-
 use ad_model::Scope;
 use ad_scan::{Cancel, Inventory, walk};
 
+use crate::test_dir::TempDir;
+
 use super::collect;
 
-struct TempDir(PathBuf);
+trait Walk {
+    fn walk(&self) -> Inventory;
+}
 
-impl TempDir {
-    fn new(tag: &str) -> Self {
-        static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let base = std::env::temp_dir().join(format!("ad-dup-{tag}-{}-{n}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&base);
-        std::fs::create_dir_all(&base).unwrap_or_else(|e| panic!("{e}"));
-        Self(std::fs::canonicalize(&base).unwrap_or_else(|e| panic!("{e}")))
-    }
-    fn join(&self, rel: &str) -> String {
-        self.0.join(rel).to_string_lossy().into_owned()
-    }
-    fn file(&self, rel: &str, contents: &str) -> String {
-        let p = self.0.join(rel);
-        if let Some(parent) = p.parent() {
-            std::fs::create_dir_all(parent).unwrap_or_else(|e| panic!("{e}"));
-        }
-        std::fs::write(&p, contents).unwrap_or_else(|e| panic!("{e}"));
-        p.to_string_lossy().into_owned()
-    }
+impl Walk for TempDir {
     fn walk(&self) -> Inventory {
         let scope = Scope {
             roots: vec![self.0.to_string_lossy().into_owned()].into(),
@@ -39,12 +22,6 @@ impl TempDir {
             ..Scope::default()
         };
         walk(&Cancel::new(), &scope)
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
     }
 }
 

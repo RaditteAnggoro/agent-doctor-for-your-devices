@@ -15,11 +15,28 @@ pub use text::{go_path_error, go_quote};
 
 /// A refused scope or path, with Go's message.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SafetyError(String);
+pub struct SafetyError {
+    message: String,
+    missing: bool,
+}
+
+impl SafetyError {
+    fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            missing: false,
+        }
+    }
+
+    /// The path or an ancestor does not exist (Go's `fs.ErrNotExist`).
+    pub fn is_not_found(&self) -> bool {
+        self.missing
+    }
+}
 
 impl fmt::Display for SafetyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
+        f.write_str(&self.message)
     }
 }
 
@@ -32,7 +49,7 @@ pub fn absolute(path: &str) -> Result<String, SafetyError> {
         return Ok(clean_path(path));
     }
     let cwd = std::env::current_dir()
-        .map_err(|e| SafetyError(format!("getwd: {}", text::errno_text(&e))))?;
+        .map_err(|e| SafetyError::new(format!("getwd: {}", text::errno_text(&e))))?;
     Ok(clean_path(&cwd.join(path).to_string_lossy()))
 }
 
@@ -68,16 +85,46 @@ pub fn no_symlink(path: &str) -> Result<(), SafetyError> {
     let abs = absolute(path)?;
     for p in Path::new(&abs).ancestors() {
         let shown = p.to_string_lossy();
-        let meta = std::fs::symlink_metadata(p)
-            .map_err(|e| SafetyError(go_path_error("lstat", &shown, &e)))?;
+        let meta = std::fs::symlink_metadata(p).map_err(|e| SafetyError {
+            message: go_path_error("lstat", &shown, &e),
+            missing: e.kind() == std::io::ErrorKind::NotFound,
+        })?;
         if is_link(&meta) {
-            return Err(SafetyError(format!(
+            return Err(SafetyError::new(format!(
                 "link or irregular path rejected: {}",
                 go_quote(&shown)
             )));
         }
     }
     Ok(())
+}
+
+/// Go's `platforms.OpenMetadataDirectory`: opens a fixed metadata folder after
+/// refusing a link or non-directory in every component of its path. Later reads
+/// stay below the returned handle. Unlike Go, the opened folder must also be the
+/// one that was checked.
+pub fn open_metadata_directory(path: &Path) -> std::io::Result<cap_std::fs::Dir> {
+    let refused = || std::io::Error::other("linked or non-directory metadata path");
+    if !path.is_absolute() {
+        return Err(std::io::Error::other("metadata directory must be absolute"));
+    }
+    for p in path.ancestors() {
+        let meta = std::fs::symlink_metadata(p)?;
+        if !meta.is_dir() || is_link(&meta) {
+            return Err(refused());
+        }
+    }
+    let dir = cap_std::fs::Dir::open_ambient_dir(path, cap_std::ambient_authority())?;
+    #[cfg(unix)]
+    {
+        use cap_std::fs::MetadataExt as _;
+        use std::os::unix::fs::MetadataExt as _;
+        let (checked, opened) = (std::fs::symlink_metadata(path)?, dir.dir_metadata()?);
+        if (checked.dev(), checked.ino()) != (opened.dev(), opened.ino()) {
+            return Err(refused());
+        }
+    }
+    Ok(dir)
 }
 
 /// Go's `filepath.Base`, enough to recognise a final `..`.
@@ -100,19 +147,20 @@ pub fn root(path: &str) -> Result<String, SafetyError> {
         path.to_owned()
     };
     if slashed.contains("../") || base(path) == ".." {
-        return Err(SafetyError("parent traversal rejected".into()));
+        return Err(SafetyError::new("parent traversal rejected"));
     }
     let abs = absolute(path)?;
     if Path::new(&abs).parent().is_none() || protected(&abs) {
-        return Err(SafetyError(format!(
+        return Err(SafetyError::new(format!(
             "protected or whole-volume scope rejected: {}",
             go_quote(&abs)
         )));
     }
     no_symlink(&abs)?;
-    let meta = std::fs::metadata(&abs).map_err(|e| SafetyError(go_path_error("stat", &abs, &e)))?;
+    let meta =
+        std::fs::metadata(&abs).map_err(|e| SafetyError::new(go_path_error("stat", &abs, &e)))?;
     if !meta.is_dir() {
-        return Err(SafetyError("scope must be a directory".into()));
+        return Err(SafetyError::new("scope must be a directory"));
     }
     Ok(abs)
 }

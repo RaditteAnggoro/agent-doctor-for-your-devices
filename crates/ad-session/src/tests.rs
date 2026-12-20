@@ -7,6 +7,14 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::{SessionError, SessionStore, valid_id};
 
+/// Windows canonical paths start with `\\?\`, a form the scope rules refuse.
+fn plain(path: PathBuf) -> PathBuf {
+    path.to_string_lossy()
+        .strip_prefix(r"\\?\")
+        .map(PathBuf::from)
+        .unwrap_or(path)
+}
+
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
 /// A private temporary folder, removed on drop. Canonical, because on macOS the
@@ -15,7 +23,8 @@ struct Temp(PathBuf);
 
 impl Temp {
     fn new() -> Self {
-        let base = fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir());
+        let base =
+            plain(fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir()));
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
         let dir = base.join(format!("ad-session-test-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
