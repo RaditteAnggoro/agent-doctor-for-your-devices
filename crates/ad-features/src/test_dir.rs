@@ -29,12 +29,14 @@ impl TempDir {
         self.0.to_string_lossy().into_owned()
     }
 
+    /// `rel` uses `/`; the result has the platform's separators.
     pub fn join(&self, rel: &str) -> String {
-        self.0.join(rel).to_string_lossy().into_owned()
+        let path = rel.split('/').fold(self.0.clone(), |p, part| p.join(part));
+        path.to_string_lossy().into_owned()
     }
 
     pub fn file(&self, rel: &str, contents: &str) -> String {
-        let p = self.0.join(rel);
+        let p = PathBuf::from(self.join(rel));
         std::fs::create_dir_all(p.parent().unwrap_or(Path::new("")))
             .unwrap_or_else(|e| panic!("{e}"));
         std::fs::write(&p, contents).unwrap_or_else(|e| panic!("{e}"));

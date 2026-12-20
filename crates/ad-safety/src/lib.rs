@@ -80,13 +80,25 @@ pub fn is_link_cap(meta: &cap_std::fs::Metadata) -> bool {
     meta.file_type().is_symlink()
 }
 
+/// The operation Go names when `os.Stat` or `os.Lstat` fails: on Windows, the
+/// system call it was in.
+fn stat_op(unix: &'static str, err: &std::io::Error) -> &'static str {
+    if !cfg!(windows) {
+        unix
+    } else if err.kind() == std::io::ErrorKind::NotFound {
+        "GetFileAttributesEx"
+    } else {
+        "CreateFile"
+    }
+}
+
 /// Go's `NoSymlink`: refuses `path` if it or any ancestor is a link.
 pub fn no_symlink(path: &str) -> Result<(), SafetyError> {
     let abs = absolute(path)?;
     for p in Path::new(&abs).ancestors() {
         let shown = p.to_string_lossy();
         let meta = std::fs::symlink_metadata(p).map_err(|e| SafetyError {
-            message: go_path_error("lstat", &shown, &e),
+            message: go_path_error(stat_op("lstat", &e), &shown, &e),
             missing: e.kind() == std::io::ErrorKind::NotFound,
         })?;
         if is_link(&meta) {
@@ -157,8 +169,8 @@ pub fn root(path: &str) -> Result<String, SafetyError> {
         )));
     }
     no_symlink(&abs)?;
-    let meta =
-        std::fs::metadata(&abs).map_err(|e| SafetyError::new(go_path_error("stat", &abs, &e)))?;
+    let meta = std::fs::metadata(&abs)
+        .map_err(|e| SafetyError::new(go_path_error(stat_op("stat", &e), &abs, &e)))?;
     if !meta.is_dir() {
         return Err(SafetyError::new("scope must be a directory"));
     }

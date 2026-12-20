@@ -183,7 +183,10 @@ fn changed_file_is_left_out() {
     assert!(r.findings.is_empty());
     assert_eq!(
         r.warnings.as_slice(),
-        [format!("file unavailable or changed: \"{a}\"")]
+        [format!(
+            "file unavailable or changed: {}",
+            ad_safety::go_quote(&a)
+        )]
     );
     assert_eq!(
         (r.coverage.inaccessible, r.support.as_str()),

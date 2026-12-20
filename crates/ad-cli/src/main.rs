@@ -493,7 +493,11 @@ fn write_new(path: &str, body: &str) -> Result<(), String> {
     };
     no_symlink(&parent.to_string_lossy()).map_err(|e| e.to_string())?;
     let shown = name.to_string_lossy();
-    let wrong = |e: &io::Error| go_path_error("openat", &shown, e);
+    let wrong = |e: &io::Error| match e.kind() {
+        // Go's rooted open uses this text on Windows too.
+        io::ErrorKind::AlreadyExists => format!("openat {shown}: file exists"),
+        _ => go_path_error("openat", &shown, e),
+    };
     let dir = Dir::open_ambient_dir(parent, cap_std::ambient_authority()).map_err(|e| wrong(&e))?;
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
