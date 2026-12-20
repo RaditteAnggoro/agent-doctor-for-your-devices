@@ -101,6 +101,8 @@ The manual release workflow prepares archives only after its test matrix passes.
 
 ## Start a review
 
+New here? A short Indonesian walkthrough is in [docs/PANDUAN_PEMULA.md](docs/PANDUAN_PEMULA.md).
+
 ```sh
 agent-doctor scan --interactive
 agent-doctor scan --feature duplicates --scope ./my-test-folder --store

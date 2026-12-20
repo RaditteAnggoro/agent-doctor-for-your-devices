@@ -1,0 +1,91 @@
+# case: session-explain
+# args: explain D-000001 --scan scan-<ID> --data-dir <DATA>
+exit: 0
+--- stdout
+{
+  "id": "D-000001",
+  "feature": "duplicates",
+  "title": "Exact content group",
+  "paths": [
+    "<ROOT>/dup/a.txt",
+    "<ROOT>/dup/b.txt"
+  ],
+  "risk": "MODERATE",
+  "confidence": "HIGH",
+  "recommendation": "INSPECT",
+  "why_flagged": "Full streaming SHA-256 and byte comparison matched distinct files at collection time.",
+  "evidence": [
+    "SHA-256: ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+    "2 distinct files"
+  ],
+  "limitations": [
+    "Physical savings unknown: sparse allocation, clones and snapshots may share storage.",
+    "Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.",
+    "Concurrent writers can change files after this observation."
+  ],
+  "possible_consequences": "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+  "manual_inspection": "Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.",
+  "decision": {
+    "state": "NEEDS_REVIEW",
+    "suggested_choice": "COMPARE_COPIES",
+    "action_type": "COMPARE_DUPLICATES",
+    "reasons": [
+      "2 members; EXACT_CONTENT / SHA-256 verification; logical redundant bytes 28."
+    ],
+    "missing_evidence": [
+      "The purpose, external references and backup role of each copy are unknown.",
+      "Physical storage recovery, clones and snapshot sharing are unknown."
+    ],
+    "action_blockers": [
+      "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+    ],
+    "questions": [
+      "Which exact path should remain available, and which applications or projects reference each copy?",
+      "Are these intentional backups, exports or app-managed uploads?",
+      "Has each proposed removal target been revalidated since this scan?"
+    ],
+    "next_steps": [
+      "Compare every member path, modification date, size and link flags.",
+      "Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.",
+      "Keep all app-managed or referenced copies until their owners and recovery requirements are established."
+    ],
+    "potential_logical_bytes": 28
+  },
+  "duplicate": {
+    "match_type": "EXACT_CONTENT",
+    "hash_algorithm": "SHA-256",
+    "digest": "ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+    "members": [
+      {
+        "path": "<ROOT>/dup/a.txt",
+        "size": 28,
+        "modified": "<TIME>",
+        "device": "<DEV>",
+        "identity": "<IDENT>",
+        "hardlink": false,
+        "symlink": false,
+        "sparse": false,
+        "clone": null,
+        "cloud": false
+      },
+      {
+        "path": "<ROOT>/dup/b.txt",
+        "size": 28,
+        "modified": "<TIME>",
+        "device": "<DEV>",
+        "identity": "<IDENT>",
+        "hardlink": false,
+        "symlink": false,
+        "sparse": false,
+        "clone": null,
+        "cloud": false
+      }
+    ],
+    "suggested_retain": "<ROOT>/dup/a.txt",
+    "retain_reason": "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.",
+    "logical_redundant_bytes": 28,
+    "physical_reclaimable_bytes": null,
+    "backup_warning": "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed."
+  }
+}
+--- stderr

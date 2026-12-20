@@ -1,0 +1,91 @@
+name: Rust
+# Rust migration workspace (see docs/adr/0001-rust-migration.md). Runs beside the
+# Go workflow; the Go CLI stays the shipped product until migration phase 6.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo build --workspace --locked --release
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - name: Install cargo-deny
+        run: cargo install --locked cargo-deny --version 0.22.3
+      - run: cargo deny --locked check
+  cross-check:
+    # Type-checks the six release targets without linking. Release archives are
+    # linked on each target's native runner in a later phase.
+    runs-on: ubuntu-latest
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - aarch64-apple-darwin
+          - x86_64-apple-darwin
+          - aarch64-pc-windows-msvc
+          - x86_64-pc-windows-msvc
+          - aarch64-unknown-linux-gnu
+          - x86_64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo check --workspace --locked --target ${{ matrix.target }}
+  parity:
+    # Rebuilds the Go reference CLI and checks it still matches the committed
+    # golden output for synthetic fixtures. Golden files are macOS-only for now.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache: false
+      - run: rustup toolchain install
+      - name: Build the Go reference CLI
+        run: go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/agent-doctor-go" ./cmd/agent-doctor
+      - name: Compare with golden output
+        run: cargo run --locked -p parity -- check --bin "$RUNNER_TEMP/agent-doctor-go"
+  scan-diff:
+    # Phase 3: the Go CLI and the Rust scan crates walk the same synthetic trees;
+    # every feature result must be identical. Link and permission cases are Unix-only.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache: false
+      - run: rustup toolchain install
+      - name: Build the Go reference CLI
+        shell: bash
+        run: go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/agent-doctor-go$(go env GOEXE)" ./cmd/agent-doctor
+      - name: Compare Go and Rust scans
+        shell: bash
+        run: cargo run --locked -p parity -- scan-diff --bin "$RUNNER_TEMP/agent-doctor-go$(go env GOEXE)"

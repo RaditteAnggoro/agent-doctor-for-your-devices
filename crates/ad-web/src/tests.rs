@@ -1,0 +1,324 @@
+use ad_model::{Report, ReviewDecision, ReviewState, Timestamp};
+
+use super::{
+    Filter, QuickRoot, ReviewForm, ScanForm, ScanProgress, SessionRow, error_page, feature_page,
+    finding_page, scan_failed_page, scan_page, scan_running_page, sessions_page, summary_page,
+};
+
+fn sample() -> Report {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/sample-findings.json"
+    );
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn review(report: &Report) -> ReviewState {
+    let mut state = ReviewState {
+        schema_version: "1.0".into(),
+        scan_id: report.scan_id.clone(),
+        status: "ACTIVE".into(),
+        ..ReviewState::default()
+    };
+    state.decisions.insert(
+        "J-000001".into(),
+        ReviewDecision {
+            decision: "keep".into(),
+            note: "<b>mine</b>".into(),
+            updated_at: Timestamp::parse("2026-10-29T00:00:00Z").unwrap_or_default(),
+        },
+    );
+    state
+}
+
+/// The page never carries script, event-handler attributes, inline styles or
+/// third-party URLs. Escaped text may mention them; real tags may not.
+fn assert_inert(html: &str) {
+    let lower = html.to_ascii_lowercase();
+    for banned in [
+        "<script",
+        "<img",
+        "<iframe",
+        "javascript:",
+        "http://",
+        "https://",
+    ] {
+        assert!(!lower.contains(banned), "found {banned}");
+    }
+    for tag in lower.split('<').skip(1).filter_map(|s| s.split('>').next()) {
+        for attribute in tag.split_whitespace().skip(1) {
+            let name = attribute.split('=').next().unwrap_or_default();
+            assert!(
+                !name.starts_with("on") && name != "style",
+                "attribute {attribute} in <{tag}>"
+            );
+        }
+    }
+    assert!(html.starts_with("<!DOCTYPE html>") && html.contains(r#"<html lang="id">"#));
+}
+
+#[test]
+fn renders_every_page_of_the_sample_report() {
+    let report = sample();
+    let review = review(&report);
+    let summary = summary_page(&report, &review, None);
+    assert_inert(&summary);
+    assert!(summary.contains("RINGKASAN") && summary.contains("Peta penyimpanan"));
+    assert!(
+        summary.contains(r#"<span class="v">4</span>"#),
+        "four findings"
+    );
+    assert!(summary.contains("1/4"), "one recorded choice");
+
+    for feature in ["junk", "duplicates", "applications", "performance"] {
+        let page = feature_page(&report, &review, feature, Filter::default()).unwrap_or_default();
+        assert_inert(&page);
+        assert!(page.contains("TEMUAN"), "{feature}");
+    }
+    let junk = feature_page(&report, &review, "junk", Filter::default()).unwrap_or_default();
+    assert!(junk.contains("simpan"), "recorded review choice shown");
+    assert!(feature_page(&report, &review, "missing", Filter::default()).is_none());
+
+    let detail = finding_page(&report, &review, "D-000001", None).unwrap_or_default();
+    assert_inert(&detail);
+    assert!(detail.contains("Salinan 2") && detail.contains("/synthetic/資料/file.tmp"));
+    assert!(detail.contains("bukan persetujuan"));
+    assert!(finding_page(&report, &review, "X-1", None).is_none());
+}
+
+#[test]
+fn state_filter_limits_rows() {
+    let report = sample();
+    let review = review(&report);
+    let blocked = feature_page(
+        &report,
+        &review,
+        "junk",
+        Filter {
+            state: Some("BLOCKED"),
+            choice: None,
+        },
+    )
+    .unwrap_or_default();
+    assert!(blocked.contains("Tidak ada temuan untuk pilihan ini"));
+    let open = feature_page(
+        &report,
+        &review,
+        "junk",
+        Filter {
+            state: Some("NEEDS_REVIEW"),
+            choice: None,
+        },
+    )
+    .unwrap_or_default();
+    assert!(open.contains("J-000001"));
+}
+
+#[test]
+fn untrusted_report_text_cannot_inject_markup() {
+    let mut report = sample();
+    let review = review(&report);
+    let evil = r#"<script>alert(1)</script><img src=x onerror=alert(2)>"#;
+    report.scan_id = evil.into();
+    report.results[0].findings[0].title = format!("{evil}\u{202E}gpj.exe");
+    report.results[0].findings[0].paths = vec![evil.to_owned()].into();
+    for html in [
+        summary_page(&report, &review, None),
+        feature_page(&report, &review, "junk", Filter::default()).unwrap_or_default(),
+        finding_page(&report, &review, "J-000001", None).unwrap_or_default(),
+    ] {
+        assert_inert(&html);
+        assert!(html.contains("&lt;script&gt;"));
+    }
+    let detail = finding_page(&report, &review, "J-000001", None).unwrap_or_default();
+    assert!(detail.contains("⟨U+202E⟩") && !detail.contains('\u{202E}'));
+    assert!(
+        detail.contains("&lt;b&gt;mine&lt;/b&gt;"),
+        "review note escaped"
+    );
+}
+
+#[test]
+fn sessions_list_and_errors_render() {
+    let empty = sessions_page(&[]);
+    assert_inert(&empty);
+    assert!(empty.contains("Belum ada sesi tersimpan"));
+    let rows = [
+        SessionRow {
+            id: "scan-a".into(),
+            timestamp: Some("2026-10-29T00:00:00Z".into()),
+            features: vec!["junk".into()],
+            findings: Some(3),
+            status: Some("ACTIVE".into()),
+            error: None,
+        },
+        SessionRow {
+            id: "scan-b".into(),
+            error: Some("session file must be private (mode 0600)".into()),
+            ..SessionRow::default()
+        },
+    ];
+    let list = sessions_page(&rows);
+    assert_inert(&list);
+    assert!(list.contains(r#"href="/s/scan-a""#) && list.contains("Sampah"));
+    assert!(list.contains("Tidak dapat dibaca"));
+    assert_inert(&error_page("<x>", "<y>"));
+}
+
+#[test]
+fn scan_pages_escape_input_and_post_only_to_this_server() {
+    let evil = r#"/x"><script>alert(1)</script>"#;
+    let form = ScanForm {
+        root: evil.into(),
+        junk: false,
+        // No space: the helper below splits attributes on whitespace.
+        max_files: r#"1"onfocus="x"#.into(),
+        ..ScanForm::default()
+    };
+    let quick = [QuickRoot {
+        label: "<b>Unduhan</b>".into(),
+        path: "/Users/a b/Downloads&x=<y>".into(),
+    }];
+    let page = scan_page(&form, &quick, "tok\"en", Some("<i>refused</i>"));
+    assert_inert(&page);
+    assert!(page.contains(r#"value="/x&quot;&gt;&lt;script&gt;"#));
+    assert!(page.contains(r#"value="1&quot;onfocus=&quot;x""#));
+    assert!(page.contains(r#"name="token" value="tok&quot;en""#));
+    assert!(page.contains("&lt;i&gt;refused&lt;/i&gt;") && page.contains(r#"role="alert""#));
+    assert!(page.contains(r#"href="/scan?root=/Users/a%20b/Downloads%26x%3D%3Cy%3E""#));
+    assert!(page.contains("&lt;b&gt;Unduhan&lt;/b&gt;"));
+    // Only same-server form targets; Sampah unchecked, Duplikat checked.
+    assert!(page.contains(r#"method="post" action="/scan""#));
+    assert!(page.contains(r#"value="junk"><span>"#));
+    assert!(page.contains(r#"value="duplicates" checked>"#));
+
+    let running = scan_running_page(
+        &ScanProgress {
+            roots: vec![evil.into()],
+            features: vec!["duplicates".into()],
+            elapsed_secs: 3,
+            timeout_secs: 30,
+            cancelling: false,
+        },
+        "t",
+    );
+    assert_inert(&running);
+    assert!(running.contains(r#"<meta http-equiv="refresh" content="2">"#));
+    assert!(running.contains(r#"action="/scan/cancel""#) && running.contains("3 dtk"));
+    let stopping = scan_running_page(
+        &ScanProgress {
+            cancelling: true,
+            ..ScanProgress::default()
+        },
+        "t",
+    );
+    assert!(!stopping.contains("/scan/cancel") && stopping.contains("Menghentikan"));
+    let failed = scan_failed_page("<x>");
+    assert_inert(&failed);
+    assert!(failed.contains("&lt;x&gt;") && !failed.contains("refresh"));
+}
+
+#[test]
+fn review_form_offers_go_decisions_and_escapes_the_note() {
+    let report = sample();
+    let mut review = review(&report);
+    let form = ReviewForm {
+        token: "t\"k",
+        saved: true,
+    };
+    let page = finding_page(&report, &review, "J-000001", Some(form)).unwrap_or_default();
+    assert_inert(&page);
+    assert!(
+        page.contains(r#"method="post" action="/s/synthetic-scan-001/d/J-000001/review""#),
+        "{page}"
+    );
+    assert!(page.contains(r#"name="token" value="t&quot;k""#));
+    for key in ["keep", "review-later", "skip", "mark-reviewed"] {
+        assert!(
+            page.contains(&format!(r#"name="decision" value="{key}""#)),
+            "{key}"
+        );
+    }
+    // The recorded choice is preselected and its note is in the textarea, escaped.
+    assert!(page.contains(r#"value="keep" required checked>"#));
+    assert!(page.contains(">&lt;b&gt;mine&lt;/b&gt;</textarea>"));
+    assert!(page.contains(r#"role="status""#) && page.contains("Keputusan tersimpan"));
+    assert!(page.contains("Ubah keputusanmu"));
+
+    let fresh = finding_page(
+        &report,
+        &review,
+        "D-000001",
+        Some(ReviewForm {
+            saved: false,
+            ..form
+        }),
+    )
+    .unwrap_or_default();
+    assert!(!fresh.contains(" checked>") && !fresh.contains(r#"role="status""#));
+    assert!(fresh.contains("Belum ada.") && fresh.contains("Keputusanmu"));
+
+    // A read-only render and a closed session offer no form.
+    let read_only = finding_page(&report, &review, "J-000001", None).unwrap_or_default();
+    assert!(!read_only.contains("<form") && read_only.contains("agent-doctor review"));
+    review.status = "CANCELLED".into();
+    let closed = finding_page(&report, &review, "J-000001", Some(form)).unwrap_or_default();
+    assert!(!closed.contains("<form") && closed.contains("sudah ditutup"));
+}
+
+#[test]
+fn choice_filter_and_session_close() {
+    let report = sample();
+    let mut review = review(&report);
+    let page = |filter: Filter<'_>, review: &ReviewState| {
+        feature_page(&report, review, "junk", filter).unwrap_or_default()
+    };
+    let kept = page(
+        Filter {
+            state: None,
+            choice: Some("keep"),
+        },
+        &review,
+    );
+    assert!(kept.contains("J-000001"));
+    let undecided = page(
+        Filter {
+            state: None,
+            choice: Some("none"),
+        },
+        &review,
+    );
+    assert!(!undecided.contains(r#"href="/s/synthetic-scan-001/d/J-000001""#));
+    // Each chip keeps the other filter.
+    let both = page(
+        Filter {
+            state: Some("BLOCKED"),
+            choice: Some("skip"),
+        },
+        &review,
+    );
+    assert!(both.contains(r#"href="/s/synthetic-scan-001/f/junk?state=BLOCKED&amp;choice=keep""#));
+    assert!(both.contains(r#"href="/s/synthetic-scan-001/f/junk?choice=skip""#));
+
+    assert_eq!(
+        Filter::from_query("state=BLOCKED&choice=review-later&x=1"),
+        Filter {
+            state: Some("BLOCKED"),
+            choice: Some("review-later")
+        }
+    );
+    assert_eq!(
+        Filter::from_query("state=<x>&choice=delete"),
+        Filter::default()
+    );
+
+    let summary = summary_page(&report, &review, Some("tok"));
+    assert_inert(&summary);
+    assert!(summary.contains(r#"action="/s/synthetic-scan-001/cancel""#));
+    assert!(summary.contains(r#"name="confirm" value="yes" required"#));
+    assert!(!summary_page(&report, &review, None).contains("<form"));
+    review.status = "CANCELLED".into();
+    let closed = summary_page(&report, &review, Some("tok"));
+    assert!(!closed.contains("<form") && closed.contains("Ditutup."));
+}

@@ -1,0 +1,6 @@
+# case: plan-without-enable-actions
+# args: plan --scan scan-<ID> --finding D-000001
+exit: 64
+--- stdout
+--- stderr
+Error: experimental actions require --enable-actions; scans remain read-only

@@ -28,3 +28,6 @@ coverage.out
 # Local toolchain and imported skill-pack backups
 /.tools/
 /.agents/backups/
+
+# Rust build output
+/target/

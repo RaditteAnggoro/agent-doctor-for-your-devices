@@ -33,6 +33,9 @@ privilege escalation, telemetry, cloud features, update checks.
 - Actions are ported last. Until then the Rust binary refuses `plan` and `apply`.
 - New features (developer artefacts, scan comparison, treemap drill-down,
   application leftovers) start after Phase 3 and are written only in Rust.
+- The UI becomes the main way to scan, review and move files to Trash, with the
+  CLI kept (user request, 2026-12-19). Staged as U1–U4 below; security in
+  [ADR 0005](../../../docs/adr/0005-ui-scan-and-actions.md), status Proposed.
 
 ## Current state (evidence, revision `0e814d9`)
 
@@ -117,7 +120,7 @@ in Phase 6.
 Each phase ends with its checks green on all three CI operating systems and a
 handoff update. Commands below are the intended ones; confirm them in Phase 0.
 
-### Phase 0 — Foundation
+### Phase 0 — Foundation (done 2026-12-19, see handoff)
 
 - Workspace skeleton, `rust-toolchain.toml`, `deny.toml`, empty crates that build.
 - CI job beside the Go jobs: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
@@ -138,7 +141,7 @@ handoff update. Commands below are the intended ones; confirm them in Phase 0.
 
 Exit: CI green, golden set covers every command and format, ADR merged.
 
-### Phase 1 — Model and pure logic
+### Phase 1 — Model and pure logic (done 2026-12-19, see ADR 0002)
 
 - `ad-model`: all report, finding, review-state types; round-trips every file in
   `examples/` and the golden set without loss; unknown fields are ignored on read,
@@ -148,7 +151,7 @@ Exit: CI green, golden set covers every command and format, ADR merged.
 
 Exit: Rust reads every Go-produced report and review state.
 
-### Phase 2 — Read-only UI (first user-visible result)
+### Phase 2 — Read-only UI (done 2026-12-19, see ADR 0003)
 
 - `ad-session` read path: open the Go session dir with the same `0700`/`0600` and
   symlink checks; never write in this phase.
@@ -156,14 +159,14 @@ Exit: Rust reads every Go-produced report and review state.
   token handed to the browser at launch, `Host` and `Origin` checks against DNS
   rebinding, strict CSP, no CORS, no external assets, read-only endpoints for
   session list, report, findings and review state.
-- `ad-web`: Ringkasan, Temuan + evidence panel, storage map, performance, journal
+- `ad-web` (server-rendered HTML, no JavaScript, per ADR 0003): Ringkasan, Temuan + evidence panel, storage map, performance, journal
   view. Fonts and assets bundled. Scanline toggle, light theme, respects
   reduced-motion, 4.5:1 text contrast, full keyboard use.
 
 Exit: security tests (wrong token, foreign Origin/Host, non-loopback bind refused),
 UI checked in a browser at desktop and phone widths with synthetic sessions.
 
-### Phase 3 — Core scanning
+### Phase 3 — Core scanning (implemented 2026-12-19, see ADR 0004; 3-OS CI evidence pending)
 
 - Port `ad-safety`, `ad-scan`, junk and duplicates, with their Go unit tests and
   `tests/safety`.
@@ -212,6 +215,78 @@ Exit: all action tests pass, manual macOS run on synthetic targets recorded.
 
 Exit: one Rust binary, docs consistent, previous Go sessions still load.
 
+## UI track (stages U1–U4)
+
+Added 2026-12-19 at the user's request: the UI should become the main way to
+scan, review, decide and move files to Trash, with the CLI still available.
+Security decisions are in [ADR 0005](../../../docs/adr/0005-ui-scan-and-actions.md)
+(Proposed). Each stage is usable on its own and ships only after its checks pass.
+Stage U0 is done: the read-only viewer (Phase 2), plus port 7878 and opening the
+browser automatically.
+
+| Stage | User can | Changes files on disk? | Needs |
+| --- | --- | --- | --- |
+| U1 Scan (done) | choose a folder, scan junk and duplicates, watch progress, cancel, see the saved report | No (only writes the private session) | Phase 3 (done); the `ad-session` save path (done) |
+| U2 Review (done) | mark each finding with Go's four decisions, add a note, filter by decision, close the review | No (only review state) | Go-compatible review writes in `ad-session` (done) |
+| U3 Plan | pick one finding and its exact path (and the kept copy for duplicates), see the full immutable plan and its hash | No (plan metadata only) | Phase 5 plan half; `AGENTS.md` change accepted |
+| U4 Trash | approve that plan, move the file to Trash, see the Trash location, journal and status | Yes, macOS Trash only | Phase 5 complete and independently reviewed |
+
+Later, each a separate decision: applications and performance pages driven from
+the UI (after the Phase 4 collectors), batch approval, Windows/Linux actions.
+
+### U1 — Scan from the UI (implemented 2026-12-19, evidence in ADR 0005)
+
+- `ad-server`:
+  - `POST` support with the four checks in ADR 0005;
+  - CSP `form-action 'self'`;
+  - a scan form (path field plus buttons for Downloads, Desktop and Documents,
+    feature choice, limits);
+  - a progress page that reloads with meta refresh;
+  - a Cancel route;
+  - one scan at a time, on a worker thread with `Cancel`.
+- Scan pipeline: `ad_scan::walk` → `ad_features::{junk, duplicates}` →
+  `ad_decision::annotate` → the report envelope → `ad-session` atomic write.
+  Reuse the code `agent-doctor-rs scan` will use; do not fork it.
+- Scope errors reuse the `ad_safety::root` messages.
+- Checks:
+  - security tests: POST without Origin, foreign Origin, cross-site
+    `Sec-Fetch-Site`, missing or wrong form token, a second scan while one runs,
+    protected, `/` and `..` scopes, and an absent or unreadable folder;
+  - a differential test showing that a UI scan of a synthetic tree equals the
+    CLI scan;
+  - cancelling leaves a PARTIAL report, or none, never a corrupt file;
+  - a browser check at desktop and 375 px.
+
+### U2 — Review decisions (implemented 2026-12-19, evidence in ADR 0005)
+
+- Forms per finding (keep / compare / later, plus a note). The review state is
+  written in the Go `*.review.json` format, so the CLI shows the same decisions.
+- Checks: Go and Rust alternate writes on the same session folder; note text is
+  escaped and treated as untrusted; the folder stays `0700` and files `0600`.
+
+### U3 — Build a plan in the UI
+
+- Only when started with `--enable-actions`; otherwise these routes return 404.
+- Allowed targets are exactly the CLI's: the finding's recorded path, plus a
+  kept copy for duplicates. Rejection reasons are shown verbatim.
+- The plan page shows every field listed in ADR 0005 and nothing is changed.
+- Checks: every CLI plan rejection case, through the UI; plans built from the
+  UI and from the CLI are byte-identical for the same input.
+
+### U4 — Approve and move to Trash
+
+- An approval form bound to plan ID and hash, with "backups reviewed" and the
+  first 8 hash characters typed, valid once, refused after expiry.
+- It calls `ad_actions::apply`. The result page shows the outcome, the Trash
+  location and the journal, with the STARTED/UNKNOWN guidance from `ACTIONS.md`.
+- With `--enable-actions` the launch link is printed only, never auto-opened.
+- Checks:
+  - the full action test suite;
+  - UI tests for expired, stale, changed-file, replayed-form and wrong-code
+    approvals;
+  - a manual macOS run on synthetic files recorded;
+  - an independent review of the server's action routes before enabling.
+
 ## Risks
 
 | Risk | Mitigation |
@@ -220,14 +295,18 @@ Exit: one Rust binary, docs consistent, previous Go sessions still load.
 | Dependency sprawl versus today's zero-dependency stance | `cargo-deny`, minimal features, spike crates by dependency count |
 | Session dir path or JSON drift breaks saved reviews | Golden round-trip tests, alternating Go/Rust writes in Phase 4 |
 | Plan hash cannot match Go | New plan schema 2.0 with canonical encoding; refuse 1.0 |
-| Loopback server becomes an attack surface | Token, Host/Origin checks, CSP, read-only API until Phase 5 |
+| Loopback server becomes an attack surface | Token, Host/Origin checks, CSP, read-only API until Phase 5; for U1–U4 the ADR 0005 POST checks, `--enable-actions`, typed per-plan approval |
 | Cross-compiling macOS targets from Linux is harder than with Go | Build macOS archives on macOS runners |
 | Two implementations diverge during transition | Go feature freeze; new features only in Rust after Phase 3 |
 
 ## Open decisions
 
-1. Rooted filesystem crate (Phase 0 spike).
-2. HTTP server and CLI parser crates (Phase 0 spikes).
-3. Workspace at repository root (proposed) or a `rust/` subfolder.
-4. Language of this plan and the ADR (currently English, matching the repository).
-5. Version number for the first Rust-only release (proposed `1.0.0`).
+Settled in Phase 0 ([ADR 0001](../../../docs/adr/0001-rust-migration.md)): rooted
+filesystem `cap-std`, HTTP server `tiny_http` (re-check at Phase 2), CLI parser
+`lexopt`, workspace at the repository root.
+
+1. Language of this plan and the ADR (currently English, matching the repository).
+2. Version number for the first Rust-only release (proposed `1.0.0`).
+3. Accept ADR 0005 and the `AGENTS.md` wording change (needed before U3).
+4. ~~Order~~: settled. The user started U1 before the rest of Phase 4
+   (2026-12-19).

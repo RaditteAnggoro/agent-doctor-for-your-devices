@@ -1,0 +1,51 @@
+# Rust workspace for the planned migration away from the Go CLI.
+# The Go implementation stays the shipped product and the reference until Phase 6.
+# Plan: .agents/artifacts/rust-migration/plan.md · Decision record: docs/adr/0001-rust-migration.md
+# Crates gain path dependencies on each other only when a phase uses them; the
+# allowed edges are checked by tools/workspace-rules.
+[workspace]
+resolver = "3"
+members = ["crates/*", "tools/parity", "tools/workspace-rules"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+# Each entry needs a purpose here and must pass `cargo deny check` (deny.toml).
+# JSON model of reports, findings and review state (ad-model and its users).
+serde = { version = "1.0.230", default-features = false, features = ["std", "derive"] }
+# float_roundtrip: parse floats exactly, as Go's strconv does; without it a Go
+# report's float can change in its last digit on load (found by a property test).
+serde_json = { version = "1.0.157", default-features = false, features = ["std", "float_roundtrip"] }
+# Rooted, link-refusing filesystem access (ADR 0001): session store, then scans.
+cap-std = "4.0.3"
+cap-fs-ext = "4.0.3"
+# Loopback-only UI server (ad-server only; workspace-rules enforces this).
+# axum replaced tiny_http in Phase 2: tiny_http 0.12.0 has unfixed 2026 CVEs
+# (request smuggling, header injection) and no responsive maintainer (ADR 0003).
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+tokio = { version = "1.54.2", default-features = false, features = ["rt", "net"] }
+# OS randomness for the one-time launch token and the session cookie.
+getrandom = "0.4.4"
+# Effective user ID for the scan ownership rule (Unix; already used by cap-std).
+rustix = { version = "1.1.6", features = ["process"] }
+# SHA-256 for exact-duplicate grouping, as Go's crypto/sha256 (RustCrypto).
+sha2 = { version = "0.11.3", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "warn"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

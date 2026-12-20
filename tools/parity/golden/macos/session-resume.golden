@@ -1,0 +1,221 @@
+# case: session-resume
+# args: session resume scan-<ID> --data-dir <DATA>
+exit: 0
+--- stdout
+# Agent Doctor For Your Devices — Review report
+
+Scan: scan-<ID> · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## duplicates
+
+Support: SUPPORTED · Coverage: COMPLETED · Findings: 2
+
+| Group ID | Match | Members | Logical redundant size | Physical recovery | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| D-000001 | EXACT\_CONTENT | 2 | 28 bytes | UNKNOWN (not collected in this scan) | MODERATE / NEEDS\_REVIEW |
+| D-000002 | EXACT\_CONTENT | 2 | 5 bytes | UNKNOWN (not collected in this scan) | MODERATE / NEEDS\_REVIEW |
+
+Review every member and its role. Matching content can be intentional backup or project/application data; none of these files is selected for deletion.
+
+Collection method: size grouping, sequential streaming SHA-256, full byte comparison; bounded 128KiB buffers
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 160 |
+| inaccessible | 0 |
+| skipped | 2 |
+| status | COMPLETED |
+| visited | 14 |
+
+### D-000001 — Exact content group
+
+Risk: MODERATE · Confidence: HIGH · Guidance: INSPECT
+
+**Why review:** Full streaming SHA-256 and byte comparison matched distinct files at collection time.
+
+**Possible consequences:** Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.
+
+**Manual inspection:** Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.
+
+**Exact locations**
+
+- <ROOT>/dup/a.txt
+- <ROOT>/dup/b.txt
+
+**Evidence**
+
+- SHA-256: ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4
+- 2 distinct files
+
+**Limitations**
+
+- Physical savings unknown: sparse allocation, clones and snapshots may share storage.
+- Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.
+- Concurrent writers can change files after this observation.
+
+**Decision preparation:** NEEDS\_REVIEW · Suggested choice: COMPARE\_COPIES · Review type: COMPARE\_DUPLICATES
+
+**Reasons for this choice**
+
+- 2 members; EXACT\_CONTENT / SHA-256 verification; logical redundant bytes 28.
+
+**Missing evidence**
+
+- The purpose, external references and backup role of each copy are unknown.
+- Physical storage recovery, clones and snapshot sharing are unknown.
+
+**Before any later action**
+
+- This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation.
+
+**Questions for your decision**
+
+- Which exact path should remain available, and which applications or projects reference each copy?
+- Are these intentional backups, exports or app-managed uploads?
+- Has each proposed removal target been revalidated since this scan?
+
+**Next review steps**
+
+- Compare every member path, modification date, size and link flags.
+- Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.
+- Keep all app-managed or referenced copies until their owners and recovery requirements are established.
+
+Potential logical bytes under review: 28 bytes. This is not a physical recovery estimate or action approval.
+
+| Member exact path | Logical size | Modified / age | Link / allocation observations | Device / file identity |
+| --- | --- | --- | --- | --- |
+| <ROOT>/dup/a.txt | 28 bytes | <TIME> (0 days before scan) | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | <DEV> / <IDENT> |
+| <ROOT>/dup/b.txt | 28 bytes | <TIME> (0 days before scan) | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | <DEV> / <IDENT> |
+
+| Evidence field | Recorded value |
+| --- | --- |
+| backup warning | Backup and unrecognized sync ownership are unknown. Retain all files until reviewed. |
+| digest | ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4 |
+| hash algorithm | SHA-256 |
+| logical redundant bytes | 28 |
+| match type | EXACT\_CONTENT |
+| physical reclaimable bytes | UNKNOWN (not collected in this scan) |
+| retain reason | Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose. |
+| suggested retain | <ROOT>/dup/a.txt |
+
+### D-000002 — Exact content group
+
+Risk: MODERATE · Confidence: HIGH · Guidance: INSPECT
+
+**Why review:** Full streaming SHA-256 and byte comparison matched distinct files at collection time.
+
+**Possible consequences:** Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.
+
+**Manual inspection:** Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.
+
+**Exact locations**
+
+- <ROOT>/fresh.tmp
+- <ROOT>/old.tmp
+
+**Evidence**
+
+- SHA-256: fae379b2920b02b4c85110eb4d3f42a9997e669c96b15423f9af8cdfd9775098
+- 2 distinct files
+
+**Limitations**
+
+- Physical savings unknown: sparse allocation, clones and snapshots may share storage.
+- Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.
+- Concurrent writers can change files after this observation.
+
+**Decision preparation:** NEEDS\_REVIEW · Suggested choice: COMPARE\_COPIES · Review type: COMPARE\_DUPLICATES
+
+**Reasons for this choice**
+
+- 2 members; EXACT\_CONTENT / SHA-256 verification; logical redundant bytes 5.
+
+**Missing evidence**
+
+- The purpose, external references and backup role of each copy are unknown.
+- Physical storage recovery, clones and snapshot sharing are unknown.
+
+**Before any later action**
+
+- This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation.
+
+**Questions for your decision**
+
+- Which exact path should remain available, and which applications or projects reference each copy?
+- Are these intentional backups, exports or app-managed uploads?
+- Has each proposed removal target been revalidated since this scan?
+
+**Next review steps**
+
+- Compare every member path, modification date, size and link flags.
+- Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.
+- Keep all app-managed or referenced copies until their owners and recovery requirements are established.
+
+Potential logical bytes under review: 5 bytes. This is not a physical recovery estimate or action approval.
+
+| Member exact path | Logical size | Modified / age | Link / allocation observations | Device / file identity |
+| --- | --- | --- | --- | --- |
+| <ROOT>/fresh.tmp | 5 bytes | <TIME> (0 days before scan) | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | <DEV> / <IDENT> |
+| <ROOT>/old.tmp | 5 bytes | <TIME> (400 days before scan) | hardlink=No; symlink=No; sparse=No; clone=UNKNOWN; cloud=No | <DEV> / <IDENT> |
+
+| Evidence field | Recorded value |
+| --- | --- |
+| backup warning | Backup and unrecognized sync ownership are unknown. Retain all files until reviewed. |
+| digest | fae379b2920b02b4c85110eb4d3f42a9997e669c96b15423f9af8cdfd9775098 |
+| hash algorithm | SHA-256 |
+| logical redundant bytes | 5 |
+| match type | EXACT\_CONTENT |
+| physical reclaimable bytes | UNKNOWN (not collected in this scan) |
+| retain reason | Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose. |
+| suggested retain | <ROOT>/fresh.tmp |
+
+Logical redundant bytes: 33. Physical reclaimable space: UNKNOWN.
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.; Unknown measurements remain null; snapshot evidence can become stale. |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 0 |
+| actual changes / processes stopped | 0 |
+| display timezone | UTC |
+| elapsed seconds | <VOLATILE> |
+| environment / architecture | <VOLATILE> |
+| environment / host os | darwin |
+| environment / limitations | None recorded |
+| environment / os | darwin |
+| environment / os version | <VOLATILE> |
+| environment / remote | false |
+| environment / tools | <VOLATILE> |
+| environment / type | native |
+| method | read-only-v1 |
+| permissions | current user only; no escalation |
+| product | Agent Doctor For Your Devices |
+| scan id | scan-<ID> |
+| schema version | 1.0 |
+| scope / exclusions | None recorded |
+| scope / max bytes | 1073741824 |
+| scope / max depth | 12 |
+| scope / max files | 10000 |
+| scope / roots | <ROOT> |
+| selected features | duplicates |
+| timestamp | <TIME> |
+| version | 0.3.0 |
+
+Changes: 0 files removed / 0 apps uninstalled / 0 processes stopped.
+{
+  "schema_version": "1.0",
+  "scan_id": "scan-<ID>",
+  "status": "ACTIVE",
+  "decisions": {
+    "D-000001": {
+      "decision": "keep",
+      "note": "",
+      "updated_at": "<TIME>"
+    }
+  }
+}
+--- stderr

@@ -1,0 +1,22 @@
+[package]
+name = "ad-features"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ad-decision = { path = "../ad-decision" }
+ad-model = { path = "../ad-model" }
+ad-safety = { path = "../ad-safety" }
+ad-scan = { path = "../ad-scan" }
+cap-std.workspace = true
+getrandom.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

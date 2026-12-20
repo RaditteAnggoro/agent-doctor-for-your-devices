@@ -1,0 +1,27 @@
+[package]
+name = "ad-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "agent-doctor-ui"
+path = "src/main.rs"
+
+[dependencies]
+ad-features = { path = "../ad-features" }
+ad-model = { path = "../ad-model" }
+ad-platform = { path = "../ad-platform" }
+ad-scan = { path = "../ad-scan" }
+ad-session = { path = "../ad-session" }
+ad-web = { path = "../ad-web" }
+axum.workspace = true
+getrandom.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

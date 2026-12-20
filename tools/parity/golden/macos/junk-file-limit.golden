@@ -1,0 +1,68 @@
+# case: junk-file-limit
+# args: scan --feature junk --scope <ROOT> --format json --confirm-environment --max-files 2
+exit: 2
+--- stdout
+{
+  "accuracy_notes": [
+    "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.",
+    "Unknown measurements remain null; snapshot evidence can become stale."
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 0,
+    "processes_stopped": 0
+  },
+  "display_timezone": "UTC",
+  "elapsed_seconds": "<VOLATILE>",
+  "environment": {
+    "architecture": "<VOLATILE>",
+    "host_os": "darwin",
+    "limitations": [],
+    "os": "darwin",
+    "os_version": "<VOLATILE>",
+    "remote": false,
+    "tools": "<VOLATILE>",
+    "type": "native"
+  },
+  "method": "read-only-v1",
+  "permissions": "current user only; no escalation",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "bounded metadata walk; category and modification age; no file content reads",
+      "coverage": {
+        "bytes_read": 0,
+        "inaccessible": 0,
+        "skipped": 1,
+        "status": "PARTIAL",
+        "visited": 2
+      },
+      "errors": null,
+      "feature": "junk",
+      "findings": null,
+      "observations": null,
+      "support": "PARTIAL",
+      "warnings": [
+        "entry budget reached"
+      ]
+    }
+  ],
+  "scan_id": "scan-<ID>",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [],
+    "max_bytes": 1073741824,
+    "max_depth": 12,
+    "max_files": 2,
+    "roots": [
+      "<ROOT>"
+    ]
+  },
+  "selected_features": [
+    "junk"
+  ],
+  "timestamp": "<TIME>",
+  "version": "0.3.0"
+}
+--- stderr
+Scanning the selected execution environment in read-only mode; limits and exclusions apply.

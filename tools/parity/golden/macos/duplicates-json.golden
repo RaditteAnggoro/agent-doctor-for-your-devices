@@ -1,0 +1,239 @@
+# case: duplicates-json
+# args: scan --feature duplicates --scope <ROOT> --format json --confirm-environment
+exit: 0
+--- stdout
+{
+  "accuracy_notes": [
+    "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.",
+    "Unknown measurements remain null; snapshot evidence can become stale."
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 0,
+    "processes_stopped": 0
+  },
+  "display_timezone": "UTC",
+  "elapsed_seconds": "<VOLATILE>",
+  "environment": {
+    "architecture": "<VOLATILE>",
+    "host_os": "darwin",
+    "limitations": [],
+    "os": "darwin",
+    "os_version": "<VOLATILE>",
+    "remote": false,
+    "tools": "<VOLATILE>",
+    "type": "native"
+  },
+  "method": "read-only-v1",
+  "permissions": "current user only; no escalation",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "size grouping, sequential streaming SHA-256, full byte comparison; bounded 128KiB buffers",
+      "coverage": {
+        "bytes_read": 160,
+        "inaccessible": 0,
+        "skipped": 2,
+        "status": "COMPLETED",
+        "visited": 14
+      },
+      "errors": null,
+      "feature": "duplicates",
+      "findings": [
+        {
+          "confidence": "HIGH",
+          "decision": {
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "action_type": "COMPARE_DUPLICATES",
+            "missing_evidence": [
+              "The purpose, external references and backup role of each copy are unknown.",
+              "Physical storage recovery, clones and snapshot sharing are unknown."
+            ],
+            "next_steps": [
+              "Compare every member path, modification date, size and link flags.",
+              "Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.",
+              "Keep all app-managed or referenced copies until their owners and recovery requirements are established."
+            ],
+            "potential_logical_bytes": 28,
+            "questions": [
+              "Which exact path should remain available, and which applications or projects reference each copy?",
+              "Are these intentional backups, exports or app-managed uploads?",
+              "Has each proposed removal target been revalidated since this scan?"
+            ],
+            "reasons": [
+              "2 members; EXACT_CONTENT / SHA-256 verification; logical redundant bytes 28."
+            ],
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "COMPARE_COPIES"
+          },
+          "duplicate": {
+            "backup_warning": "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed.",
+            "digest": "ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+            "hash_algorithm": "SHA-256",
+            "logical_redundant_bytes": 28,
+            "match_type": "EXACT_CONTENT",
+            "members": [
+              {
+                "clone": null,
+                "cloud": false,
+                "device": "<DEV>",
+                "hardlink": false,
+                "identity": "<IDENT>",
+                "modified": "<TIME>",
+                "path": "<ROOT>/dup/a.txt",
+                "size": 28,
+                "sparse": false,
+                "symlink": false
+              },
+              {
+                "clone": null,
+                "cloud": false,
+                "device": "<DEV>",
+                "hardlink": false,
+                "identity": "<IDENT>",
+                "modified": "<TIME>",
+                "path": "<ROOT>/dup/b.txt",
+                "size": 28,
+                "sparse": false,
+                "symlink": false
+              }
+            ],
+            "physical_reclaimable_bytes": null,
+            "retain_reason": "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.",
+            "suggested_retain": "<ROOT>/dup/a.txt"
+          },
+          "evidence": [
+            "SHA-256: ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+            "2 distinct files"
+          ],
+          "feature": "duplicates",
+          "id": "D-000001",
+          "limitations": [
+            "Physical savings unknown: sparse allocation, clones and snapshots may share storage.",
+            "Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.",
+            "Concurrent writers can change files after this observation."
+          ],
+          "manual_inspection": "Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.",
+          "paths": [
+            "<ROOT>/dup/a.txt",
+            "<ROOT>/dup/b.txt"
+          ],
+          "possible_consequences": "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+          "recommendation": "INSPECT",
+          "risk": "MODERATE",
+          "title": "Exact content group",
+          "why_flagged": "Full streaming SHA-256 and byte comparison matched distinct files at collection time."
+        },
+        {
+          "confidence": "HIGH",
+          "decision": {
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "action_type": "COMPARE_DUPLICATES",
+            "missing_evidence": [
+              "The purpose, external references and backup role of each copy are unknown.",
+              "Physical storage recovery, clones and snapshot sharing are unknown."
+            ],
+            "next_steps": [
+              "Compare every member path, modification date, size and link flags.",
+              "Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.",
+              "Keep all app-managed or referenced copies until their owners and recovery requirements are established."
+            ],
+            "potential_logical_bytes": 5,
+            "questions": [
+              "Which exact path should remain available, and which applications or projects reference each copy?",
+              "Are these intentional backups, exports or app-managed uploads?",
+              "Has each proposed removal target been revalidated since this scan?"
+            ],
+            "reasons": [
+              "2 members; EXACT_CONTENT / SHA-256 verification; logical redundant bytes 5."
+            ],
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "COMPARE_COPIES"
+          },
+          "duplicate": {
+            "backup_warning": "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed.",
+            "digest": "fae379b2920b02b4c85110eb4d3f42a9997e669c96b15423f9af8cdfd9775098",
+            "hash_algorithm": "SHA-256",
+            "logical_redundant_bytes": 5,
+            "match_type": "EXACT_CONTENT",
+            "members": [
+              {
+                "clone": null,
+                "cloud": false,
+                "device": "<DEV>",
+                "hardlink": false,
+                "identity": "<IDENT>",
+                "modified": "<TIME>",
+                "path": "<ROOT>/fresh.tmp",
+                "size": 5,
+                "sparse": false,
+                "symlink": false
+              },
+              {
+                "clone": null,
+                "cloud": false,
+                "device": "<DEV>",
+                "hardlink": false,
+                "identity": "<IDENT>",
+                "modified": "<TIME>",
+                "path": "<ROOT>/old.tmp",
+                "size": 5,
+                "sparse": false,
+                "symlink": false
+              }
+            ],
+            "physical_reclaimable_bytes": null,
+            "retain_reason": "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.",
+            "suggested_retain": "<ROOT>/fresh.tmp"
+          },
+          "evidence": [
+            "SHA-256: fae379b2920b02b4c85110eb4d3f42a9997e669c96b15423f9af8cdfd9775098",
+            "2 distinct files"
+          ],
+          "feature": "duplicates",
+          "id": "D-000002",
+          "limitations": [
+            "Physical savings unknown: sparse allocation, clones and snapshots may share storage.",
+            "Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.",
+            "Concurrent writers can change files after this observation."
+          ],
+          "manual_inspection": "Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.",
+          "paths": [
+            "<ROOT>/fresh.tmp",
+            "<ROOT>/old.tmp"
+          ],
+          "possible_consequences": "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+          "recommendation": "INSPECT",
+          "risk": "MODERATE",
+          "title": "Exact content group",
+          "why_flagged": "Full streaming SHA-256 and byte comparison matched distinct files at collection time."
+        }
+      ],
+      "observations": null,
+      "support": "SUPPORTED",
+      "warnings": []
+    }
+  ],
+  "scan_id": "scan-<ID>",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [],
+    "max_bytes": 1073741824,
+    "max_depth": 12,
+    "max_files": 10000,
+    "roots": [
+      "<ROOT>"
+    ]
+  },
+  "selected_features": [
+    "duplicates"
+  ],
+  "timestamp": "<TIME>",
+  "version": "0.3.0"
+}
+--- stderr
+Scanning the selected execution environment in read-only mode; limits and exclusions apply.

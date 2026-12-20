@@ -1,22 +1,116 @@
 # Rust migration handoff — 2026-12-19
 
-- Task: plan a long-term move of Agent Doctor from Go to Rust, including a retro
-  phosphor web UI. See [plan.md](plan.md).
-- Stage and authority: **plan only**. The user asked for the plan before any code.
-  No phase is authorized yet.
-- Code state: `main` at `0e814d9`, clean before this plan. Only
-  `.agents/artifacts/rust-migration/` was added.
-- Decisions: long-term Rust (user choice); Go stays the reference until Phase 6;
-  UI ships early as a read-only viewer of Go-saved sessions; actions ported last;
-  new features only in Rust after Phase 3.
-- Evidence: line counts per package, session store contract, plan hash encoding,
-  CI matrix and release workflow, as recorded in the plan's "Current state".
-  Leptos CSR build (`trunk build --release`) and `sysinfo` CPU sampling rules were
-  checked in their documentation; other crates are unverified spike candidates.
-- UI reference: mockup with synthetic data at
-  https://claude.ai/artifact/Q4ihR5UKnjwz3ZQx6EcwfU (uses Google Fonts only as a
-  mockup; the product must bundle fonts).
-- Verification: none run; this is a document change.
-- Open decisions: see the plan's last section.
-- Next action: when the user authorizes Phase 0, create the workspace skeleton,
-  CI job, `deny.toml`, parity harness and ADR, then run the three spikes.
+- Task: move Agent Doctor from Go to Rust long-term, including a retro phosphor
+  web UI. See [plan.md](plan.md) and [ADR 0001](../../../docs/adr/0001-rust-migration.md).
+- Stage and authority: Phases 0–3 implemented on branch
+  `rust-migration/phase-0` (user: "develop itu", then "ok lanjutkan fase fase
+  selanjutnya"; UI technology chosen by the user: HTML rendered by Rust).
+- Code state: branch from `main` at `1c8af57`. No Go source changed. Not committed
+  or pushed at the time of writing.
+
+## Completed (Phase 0)
+
+- Workspace: `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` (1.100.1, clippy,
+  rustfmt), 12 skeleton crates under `crates/`, `unsafe_code = "forbid"`.
+- `ad-actions::availability()` always refuses; `agent-doctor-rs` (in `ad-cli`)
+  ports no command, refuses `plan`/`apply` with exit 3, unknown commands exit 64.
+- `tools/workspace-rules`: crate-boundary check run by `cargo test`.
+- `deny.toml`: licence allow list, advisories/unmaintained/yanked denied, banned
+  network and `trash` crates, crates.io only.
+- `.github/workflows/rust.yml`: fmt, clippy, test, release build on 3 OSes;
+  cargo-deny; `cargo check` for 6 targets; macOS parity job against the Go build.
+- `tools/parity`: synthetic fixture, 25 cases (help/version/errors, onboarding
+  cancel, junk and duplicate scans in JSON/Markdown, file limit, plan refusal,
+  stored-session lifecycle and exports), normalization, `golden/macos/`.
+- ADR with spike results; `docs/DEVELOPMENT.md` section; `/target/` ignored.
+
+## Completed (Phase 1, [ADR 0002](../../../docs/adr/0002-model-fidelity.md))
+
+- `ad-model`: report, finding, review-state types; `List<T>` keeps Go nil vs
+  empty; `Timestamp` (no date crate) with Go RFC 3339, `IsZero`, `After` and
+  day arithmetic; `protected()` and `lower_slash()` path rules.
+- `ad-decision`: `annotate()` ported word for word with all Go tests.
+- Dependencies: `serde` (derive) and `serde_json` (`float_roundtrip`), 14 crates.
+- Parity `check` also round-trips every JSON the Go CLI saved in the fixture
+  session folder and re-annotates its findings (Go decisions as oracle).
+- Phase 1 checks: 46 Rust tests pass; clippy, fmt, deny clean; parity 25/25 plus
+  model check; mutation of one decision message fails both oracle checks.
+
+## Completed (Phase 2, [ADR 0003](../../../docs/adr/0003-read-only-ui.md))
+
+- `ad-session` read path (cap-std): handle-by-handle open, links refused, 0700/
+  0600, 128 MiB bound, trailing-data refusal, Go error texts; never writes.
+- `ad-server` + `agent-doctor-ui`: axum on loopback, one-time token → cookie,
+  Host/Origin/Sec-Fetch-Site checks, GET/HEAD only, strict headers, HTML pages
+  and JSON API. tiny_http dropped (unfixed 2026 CVEs).
+- `ad-web`: server-rendered retro UI, no JavaScript; sessions, Ringkasan with
+  storage map, Temuan per feature with state filter, finding evidence/decision
+  panel; CSS-only CRT and light theme.
+- Phase 2 checks: 70 Rust tests pass; clippy clean for macOS, Windows, Linux
+  targets; deny ok; parity 25/25 + model + Go session folder read by ad-session;
+  browser check desktop + 375 px, keyboard, no console errors.
+
+## Completed (Phase 3, [ADR 0004](../../../docs/adr/0004-core-scanning.md))
+
+- `ad-safety`: Protected, Root, NoSymlink, Within/Excluded, Identity, Owned,
+  Go `%q` and OS-error text.
+- `ad-scan`: handle-by-handle walk with Go's counters and warnings;
+  `Entry::open` revalidates; `Cancel` replaces Go's context.
+- `ad-features`: junk and duplicates (sha2), budget and cancellation semantics.
+- `parity scan-diff --bin <go>`: 12 synthetic trees, Go and Rust results
+  identical; mutation-tested. New CI job `scan-diff` on Linux/macOS/Windows.
+- Phase 3 checks: 90 Rust tests pass; clippy clean for macOS, Windows, Linux
+  targets; deny ok; parity 25/25 + model; scan-diff 12/12; 0 Go files changed.
+- Open: first CI run on Linux/Windows; file-time offset (local vs UTC) for
+  Phase 4.
+
+## Verification (local macOS arm64, Rust 1.100.1, Go 1.27.3 from `.tools/go`)
+
+Results on the final Phase 0 state: fmt clean; clippy `-D warnings` clean; 13 Rust
+tests passed, 0 failed; release build ok; `cargo deny` advisories/bans/licences/
+sources ok; parity `check` matched 25/25 cases (also 3 repeated runs); smoke:
+`agent-doctor-rs plan` exit 3, unknown command exit 64; workflow YAML parses.
+Go side unchanged: gofmt 0 files, `go vet` ok, `go test -race ./...` all
+packages ok. Repeat with:
+`cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`,
+`cargo test --workspace --locked`, `cargo deny --locked check`,
+`cargo run -p parity -- check --bin <go-binary>`, and Go `go vet ./...`,
+`go test -race ./...` to confirm nothing changed on the Go side.
+
+Not verified locally: Linux/Windows jobs and the six-target `cargo check` (CI
+only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
+
+## Remaining
+
+- Linux/Windows golden sets arrive in Phase 3.
+- UI: persist theme/CRT choice (preference cookie); optional bundled OFL fonts
+  only with the user's consent to download them.
+
+- UI track U1–U4 is planned in `plan.md`, with ADR 0005 Proposed.
+  - **U0 done:** port 7878 with fallback; the browser opens automatically, and
+    `--no-open` turns that off.
+  - **U1 done (2026-12-19):**
+    - `ad-session` can save;
+    - `ad-platform` detects the environment;
+    - `ad_features::run` is the shared scan pipeline;
+    - `ad-server` has `/scan`, `/scan/status` and `/scan/cancel` with the POST
+      checks.
+
+    Evidence is in ADR 0005: `scan-diff` now matches the whole report and
+    shows Go loading a session saved by Rust.
+  - **U2 done (2026-12-19):**
+    - `SessionStore::review` and `cancel` are ports of Go's
+      `Store.Review`/`Cancel`;
+    - `ad-server` has review and close-review POST routes;
+    - finding pages have a decision form, and feature pages a decision filter.
+
+    `scan-diff` now has Go and Rust take turns writing to one session folder.
+    Evidence is in ADR 0005.
+
+## Next action
+
+Phase 4: port applications and performance collectors, reports (JSON,
+Markdown, CSV), session writes and the `agent-doctor-rs` CLI; decide the
+file-time offset (ADR 0004); Linux/Windows golden sets. Next UI stage is U3, building a plan in the UI. It needs the Phase 5 plan
+half and the user's acceptance of the `AGENTS.md` change proposed in ADR 0005;
+ADR 0005 also requires form tokens rotated per action form.

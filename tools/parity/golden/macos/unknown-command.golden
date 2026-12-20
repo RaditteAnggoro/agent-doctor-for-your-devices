@@ -1,0 +1,6 @@
+# case: unknown-command
+# args: bogus
+exit: 64
+--- stdout
+--- stderr
+Error: --scan is required

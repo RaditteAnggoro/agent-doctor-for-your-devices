@@ -1,0 +1,6 @@
+# case: session-review-keep
+# args: review D-000001 --scan scan-<ID> --data-dir <DATA> --decision keep
+exit: 0
+--- stdout
+Review decision saved; no source items changed.
+--- stderr

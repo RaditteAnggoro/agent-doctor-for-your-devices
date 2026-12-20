@@ -1,0 +1,33 @@
+# case: help
+# args: --help
+exit: 0
+--- stdout
+Agent Doctor For Your Devices — Scan first. Understand everything. Decide yourself.
+Scans are read-only. Experimental action plans require separate exact-target approval.
+
+Mau mulai ngobrol? Jalankan agent-doctor scan --interactive.
+Nama panggilan dan keluhan boleh dilewati dengan Enter, skip, atau lewati.
+
+agent-doctor doctor | version | about
+agent-doctor scan --interactive
+agent-doctor scan --all --read-only --scope DIR [--scope DIR] [--store]
+agent-doctor scan --feature junk|duplicates --scope DIR
+agent-doctor scan --feature performance|applications
+agent-doctor report --scan ID [--summary] [--feature NAME] [--format markdown|json|csv]
+agent-doctor inspect|explain|reveal FINDING --scan ID
+agent-doctor review FINDING --scan ID --decision keep|review-later|skip|mark-reviewed [--note TEXT]
+agent-doctor session list|resume ID|cancel ID
+agent-doctor export --scan ID --format markdown|json|csv --output FILE [--share-safe]
+agent-doctor plan --enable-actions --scan ID --finding ID --action trash|uninstall --target PATH --backup-reviewed [--keep PATH] [--bundle-only]
+agent-doctor apply --enable-actions --plan ID --approve SHA256
+agent-doctor action-status --plan ID
+
+Session commands require a scan saved using --store. --data-dir DIR selects session storage.
+Scan limits: --max-files 10000 --max-depth 12 --max-bytes 1073741824 --timeout 30s.
+--sample-duration 3s sets CPU observation (1s..30s).
+--exclude DIR is repeatable. CSV requires one --feature. --store explicitly writes private local reports.
+Remote/container/WSL/Crostini scans require --confirm-environment after doctor review.
+Reveal provides containing-folder paths for manual navigation; it never launches files.
+Exit codes: 0 success, 1 internal/storage error, 2 partial, 3 unsupported,
+4 permission denied, 64 invalid arguments, 130 interrupted.
+--- stderr
