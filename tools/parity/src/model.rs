@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ad_model::{FeatureResult, Report, ReviewState};
+use ad_model::{FeatureResult, Plan, Report, ReviewState};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -29,10 +29,9 @@ pub fn check_saved_documents(dir: &Path) -> Result<usize, Vec<String>> {
                 reviews += 1;
                 round_trip::<ReviewState>(&text)
             }
-            // Plans and outcomes are Phase 5 types; the cases never create them.
-            Ok(_) if name.ends_with(".plan.json") || name.ends_with(".outcome.json") => {
-                Err("unexpected action document".into())
-            }
+            Ok(text) if name.ends_with(".plan.json") => round_trip::<Plan>(&text),
+            // No case applies a plan, so no outcome may ever appear.
+            Ok(_) if name.ends_with(".outcome.json") => Err("unexpected action document".into()),
             Ok(text) => {
                 reports += 1;
                 round_trip::<Report>(&text).and_then(|()| decisions_match(&text))

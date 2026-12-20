@@ -2,7 +2,8 @@ use ad_model::{Report, ReviewDecision, ReviewState, Timestamp};
 
 use super::{
     Filter, QuickRoot, ReviewForm, ScanForm, ScanProgress, SessionRow, error_page, feature_page,
-    finding_page, scan_failed_page, scan_page, scan_running_page, sessions_page, summary_page,
+    finding_page, plan_page, scan_failed_page, scan_page, scan_running_page, sessions_page,
+    summary_page,
 };
 
 fn sample() -> Report {
@@ -228,6 +229,7 @@ fn review_form_offers_go_decisions_and_escapes_the_note() {
     let form = ReviewForm {
         token: "t\"k",
         saved: true,
+        plan_token: None,
     };
     let page = finding_page(&report, &review, "J-000001", Some(form)).unwrap_or_default();
     assert_inert(&page);
@@ -254,6 +256,7 @@ fn review_form_offers_go_decisions_and_escapes_the_note() {
         "D-000001",
         Some(ReviewForm {
             saved: false,
+            plan_token: None,
             ..form
         }),
     )
@@ -323,4 +326,80 @@ fn choice_filter_and_session_close() {
     review.status = "CANCELLED".into();
     let closed = summary_page(&report, &review, Some("tok"));
     assert!(!closed.contains("<form") && closed.contains("Ditutup."));
+}
+
+#[test]
+fn plan_form_needs_actions_and_names_files_by_position() {
+    let report = sample();
+    let mut review = review(&report);
+    let form = |plan_token| {
+        Some(ReviewForm {
+            token: "t",
+            saved: false,
+            plan_token,
+        })
+    };
+    let without = finding_page(&report, &review, "D-000001", form(None)).unwrap_or_default();
+    assert!(!without.contains("Buat rencana") && !without.contains("/plan\""));
+    let page = finding_page(&report, &review, "D-000001", form(Some("p\"k"))).unwrap_or_default();
+    assert_inert(&page);
+    assert!(page.contains(r#"action="/s/synthetic-scan-001/d/D-000001/plan""#));
+    assert!(page.contains(r#"name="plan_token" value="p&quot;k""#));
+    assert!(page.contains(r#"name="target" value="1" required>"#));
+    assert!(page.contains(r#"name="keep" value="0" required>"#));
+    review.status = "CANCELLED".into();
+    let closed = finding_page(&report, &review, "D-000001", form(Some("p"))).unwrap_or_default();
+    assert!(!closed.contains("Buat rencana"));
+}
+
+#[test]
+fn plan_page_shows_everything_escaped() {
+    let time = ad_model::Timestamp::parse("2026-12-20T01:02:03Z").unwrap_or_default();
+    let print = |path: &str| ad_model::Fingerprint {
+        path: path.into(),
+        device: "1".into(),
+        identity: "1:2".into(),
+        size: 2048,
+        modified: time,
+        sha256: "ab".repeat(32),
+        logical_bytes: 2048,
+        directory: false,
+    };
+    let plan = ad_model::Plan {
+        schema_version: "2.0".into(),
+        id: "plan-0123456789abcdef01234567".into(),
+        scan_id: "scan-1".into(),
+        finding_id: "D-000001".into(),
+        action: "TRASH_FILE".into(),
+        os: "darwin".into(),
+        created: time,
+        expires: time,
+        target: print("/s/<b>x</b>\u{202e}gpj.tmp"),
+        retain: Some(print("/s/keep.tmp")),
+        approved_root: "/s".into(),
+        max_read_bytes: 1 << 30,
+        backup_reviewed: true,
+        bundle_only: false,
+        consequences: vec!["<i>akibat</i>".into()],
+        recovery: "pulihkan".into(),
+        approval_hash: "cd".repeat(32),
+    };
+    let page = plan_page(&plan, false);
+    assert_inert(&page);
+    for part in [
+        "&lt;b&gt;x&lt;/b&gt;",
+        "⟨U+202E⟩",
+        "/s/keep.tmp",
+        "&lt;i&gt;akibat",
+        "pulihkan",
+        "2.0 KiB",
+        &"cd".repeat(32),
+        &"ab".repeat(32),
+        "BERLAKU",
+        "Belum ada file yang dipindahkan",
+    ] {
+        assert!(page.contains(part), "{part}");
+    }
+    assert!(!page.contains("<form") && !page.contains('\u{202e}'));
+    assert!(plan_page(&plan, true).contains("KEDALUWARSA"));
 }

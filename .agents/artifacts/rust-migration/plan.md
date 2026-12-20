@@ -309,6 +309,7 @@ parser `lexopt` (replaced by hand-written parsing in Phase 4), workspace at the 
 
 1. Language of this plan and the ADR (currently English, matching the repository).
 2. Version number for the first Rust-only release (proposed `1.0.0`).
-3. Accept ADR 0005 and the `AGENTS.md` wording change (needed before U3).
+3. ~~Accept ADR 0005 and the `AGENTS.md` wording change~~: accepted by the user on
+   2026-12-20.
 4. ~~Order~~: settled. The user started U1 before the rest of Phase 4
    (2026-12-19).

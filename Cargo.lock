@@ -5,6 +5,18 @@ version = 4
 [[package]]
 name = "ad-actions"
 version = "0.0.0"
+dependencies = [
+ "ad-model",
+ "ad-platform",
+ "ad-safety",
+ "ad-scan",
+ "ad-session",
+ "cap-fs-ext",
+ "cap-std",
+ "getrandom",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "ad-cli"
@@ -97,6 +109,7 @@ dependencies = [
 name = "ad-server"
 version = "0.0.0"
 dependencies = [
+ "ad-actions",
  "ad-features",
  "ad-model",
  "ad-platform",

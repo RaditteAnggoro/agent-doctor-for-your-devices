@@ -4,7 +4,8 @@
 //! them and serves `static/app.css`. Report values are untrusted and always pass
 //! through [`html::esc`]. Pages show evidence, unknowns and recorded review
 //! choices. The only controls (ADR 0005) start or cancel a read-only scan (stage
-//! U1), record a review decision or close a session's review (stage U2): plain
+//! U1), record a review decision or close a session's review (stage U2), or save
+//! a plan for one exact file (stage U3, only with `--enable-actions`): plain
 //! `POST` forms carrying the server's form token. Nothing here can change, move
 //! or delete a file, app or process.
 //! Display settings (CRT effect, light theme) are CSS-only checkboxes; motion
@@ -14,7 +15,7 @@ mod html;
 
 use std::fmt::Write;
 
-use ad_model::{Decision, FeatureResult, File, Finding, Report, ReviewState};
+use ad_model::{Decision, FeatureResult, File, Finding, Fingerprint, Plan, Report, ReviewState};
 use html::{bytes, esc, known, url_part};
 
 /// One saved session in the list. Unreadable sessions carry `error`.
@@ -127,6 +128,8 @@ pub struct ReviewForm<'a> {
     pub token: &'a str,
     /// The decision was just saved: show a confirmation.
     pub saved: bool,
+    /// Single-use token for the plan form; `None` without `--enable-actions`.
+    pub plan_token: Option<&'a str>,
 }
 
 struct Nav<'a> {
@@ -669,11 +672,7 @@ pub fn finding_page(
     finding_id: &str,
     form: Option<ReviewForm<'_>>,
 ) -> Option<String> {
-    let f = report
-        .results
-        .iter()
-        .flat_map(|r| r.findings.iter())
-        .find(|f| f.id == finding_id)?;
+    let f = report.finding(finding_id)?;
     let mut body = format!(
         r#"<h1><span class="prompt">&gt;</span> {} <span class="id">{}</span></h1>
 <p class="meta">{} · risiko {} · keyakinan {} · rekomendasi {}</p>
@@ -764,6 +763,12 @@ pub fn finding_page(
     body.push_str(
         r#"<p class="notice">Saran ini bukan persetujuan. Keputusan di sini hanya dicatat di sesi; tidak ada file yang dihapus atau dipindahkan. Tindakan nanti butuh rencana dengan target pasti dan konfirmasimu sendiri.</p></section></div>"#,
     );
+    if let Some(form) = form
+        && let Some(plan_token) = form.plan_token
+        && review.status != "CANCELLED"
+    {
+        body.push_str(&plan_form(report, f, form.token, plan_token));
+    }
     Some(page(
         &format!("{} {}", esc(&f.id), esc(&f.title)),
         &format!("SESI ▸ {} ▸ {}", esc(&report.scan_id), esc(&f.id)),
@@ -814,6 +819,142 @@ fn review_form(
             "Keputusanmu"
         },
         esc(recorded.map_or("", |d| d.note.as_str())),
+    )
+}
+
+/// Choices for a plan. Files are sent as positions in the saved finding, so the
+/// form cannot name any other path, and none is chosen in advance.
+fn plan_form(report: &Report, f: &Finding, token: &str, plan_token: &str) -> String {
+    const HEAD: &str = r#"<section class="panel" id="rencana"><h2>Rencana pindah ke Trash</h2>"#;
+    if f.application.is_some() {
+        return format!(
+            r#"{HEAD}<p class="dim">Rencana untuk aplikasi belum ada di tampilan ini.</p></section>"#
+        );
+    }
+    if f.decision.as_ref().is_some_and(|d| d.state == "BLOCKED") {
+        return format!(
+            r#"{HEAD}<p class="dim">Temuan ini diblokir, jadi tidak bisa dibuatkan rencana. Lihat bagian Penghalang tindakan di atas.</p></section>"#
+        );
+    }
+    let mut choices = String::new();
+    if let Some(d) = &f.duplicate {
+        for (name, legend) in [
+            ("target", "Salinan yang dipindah"),
+            ("keep", "Salinan yang tetap disimpan"),
+        ] {
+            let _ = write!(choices, "<fieldset><legend>{legend}</legend>");
+            for (i, member) in d.members.iter().enumerate() {
+                let hint = if name == "keep" && member.path == d.suggested_retain {
+                    r#" <span class="dim">(usulan dipertahankan)</span>"#
+                } else {
+                    ""
+                };
+                let _ = write!(
+                    choices,
+                    r#"<label class="check"><input type="radio" name="{name}" value="{i}" required><span><code>{}</code>{hint}</span></label>"#,
+                    esc(&member.path),
+                );
+            }
+            choices.push_str("</fieldset>");
+        }
+    } else if let Some(j) = &f.junk {
+        let _ = write!(
+            choices,
+            "<p>File: <code>{}</code> ({})</p>",
+            esc(&j.file.path),
+            bytes(j.file.size)
+        );
+    } else {
+        return String::new();
+    }
+    format!(
+        r#"{HEAD}
+<form class="form" method="post" action="/s/{}/d/{}/plan">
+<input type="hidden" name="token" value="{}">
+<input type="hidden" name="plan_token" value="{}">
+{choices}
+<label class="check"><input type="checkbox" name="backup" value="yes" required><span>Aku sudah cek cadangannya dan file ini memang tidak perlu disimpan.</span></label>
+<p><button class="btn" type="submit">Buat rencana</button></p>
+</form>
+<p class="notice">Membuat rencana hanya membaca file ini dan menyimpan catatan pribadi. Tidak ada file yang dipindahkan.</p></section>"#,
+        url_part(&report.scan_id),
+        url_part(&f.id),
+        esc(token),
+        esc(plan_token),
+    )
+}
+
+fn fingerprint_rows(title: &str, f: &Fingerprint) -> String {
+    format!(
+        r#"<h3>{title}</h3><dl><dt>Jalur persis</dt><dd><code>{}</code></dd><dt>Ukuran logis</dt><dd>{} ({} byte)</dd><dt>Diubah</dt><dd>{}</dd><dt>Identitas</dt><dd><code>{}</code></dd><dt>SHA-256 isi</dt><dd><code class="digest">{}</code></dd></dl>"#,
+        esc(&f.path),
+        bytes(f.logical_bytes),
+        f.logical_bytes,
+        esc(&f.modified.to_rfc3339_utc()),
+        esc(&f.identity),
+        esc(&f.sha256),
+    )
+}
+
+/// `/plans/{id}`: everything the approval hash covers.
+pub fn plan_page(plan: &Plan, expired: bool) -> String {
+    let status = if expired {
+        r#"<span class="pill st-blocked">KEDALUWARSA</span> buat rencana baru kalau masih perlu"#
+            .to_owned()
+    } else {
+        format!(
+            r#"<span class="pill st-review">BERLAKU</span> sampai {}"#,
+            esc(&plan.expires.to_rfc3339_utc())
+        )
+    };
+    let action = match plan.action.as_str() {
+        "TRASH_FILE" => "Pindahkan satu file ke Trash".to_owned(),
+        "UNINSTALL_APP_BUNDLE" => "Pindahkan satu bundel aplikasi ke Trash".to_owned(),
+        other => esc(other),
+    };
+    let back = format!(
+        "/s/{}/d/{}",
+        url_part(&plan.scan_id),
+        url_part(&plan.finding_id)
+    );
+    let mut body = format!(
+        r#"<h1><span class="prompt">&gt;</span> RENCANA <span class="id">{}</span></h1>
+<p class="ok" role="status">Belum ada file yang dipindahkan.</p>
+<p>{status}</p>
+<div class="cols">
+<section class="panel"><h2>Yang akan dilakukan</h2><p><b>{action}</b></p>{}"#,
+        esc(&plan.id),
+        fingerprint_rows("File yang dipindah", &plan.target),
+    );
+    if let Some(retain) = &plan.retain {
+        body.push_str(&fingerprint_rows("Salinan yang tetap disimpan", retain));
+    }
+    let _ = write!(
+        body,
+        r#"</section>
+<section class="panel"><h2>Yang perlu kamu baca</h2><h3>Akibat</h3>{}<h3>Cara memulihkan</h3><p>{}</p>
+<h3>Asal</h3><dl><dt>Pindaian</dt><dd>{}</dd><dt>Temuan</dt><dd><a href="{back}">{}</a></dd><dt>Folder yang disetujui</dt><dd><code>{}</code></dd><dt>Dibuat</dt><dd>{}</dd><dt>Cadangan sudah dicek</dt><dd>{}</dd><dt>Batas baca</dt><dd>{}</dd></dl>
+<h3>Hash rencana</h3><p><code class="digest">{}</code></p><p class="dim">Hash ini mewakili seluruh isi rencana. Kalau satu bagian saja berubah, hash-nya tidak cocok lagi.</p></section></div>
+<p class="notice">Versi ini baru bisa membuat rencana, belum bisa menjalankannya. Rencana yang tidak dipakai akan kedaluwarsa sendiri. <a href="{back}">Kembali ke temuan</a></p>"#,
+        bullets(&plan.consequences),
+        esc(&plan.recovery),
+        esc(&plan.scan_id),
+        esc(&plan.finding_id),
+        esc(&plan.approved_root),
+        esc(&plan.created.to_rfc3339_utc()),
+        yes_no(Some(plan.backup_reviewed)),
+        bytes(plan.max_read_bytes),
+        esc(&plan.approval_hash),
+    );
+    page(
+        &format!("Rencana {}", esc(&plan.id)),
+        &format!("RENCANA ▸ {}", esc(&plan.id)),
+        &Nav {
+            report: None,
+            active: "",
+            refresh: None,
+        },
+        &body,
     )
 }
 

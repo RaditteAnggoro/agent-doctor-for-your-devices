@@ -262,5 +262,31 @@ pub fn owned(_meta: &cap_std::fs::Metadata) -> bool {
     true
 }
 
+/// The folder of an action target: the user's own, and writable by nobody else,
+/// so no other account can swap the target.
+#[cfg(unix)]
+pub fn private_parent(meta: &cap_std::fs::Metadata) -> bool {
+    use cap_std::fs::MetadataExt;
+    owned(meta) && meta.mode() & 0o022 == 0
+}
+
+/// Actions are not supported here, so no folder qualifies.
+#[cfg(not(unix))]
+pub fn private_parent(_meta: &cap_std::fs::Metadata) -> bool {
+    false
+}
+
+/// Go's `TrustedSystemParent`: only for the root-owned `/Applications` folder.
+#[cfg(unix)]
+pub fn trusted_system_parent(meta: &cap_std::fs::Metadata) -> bool {
+    use cap_std::fs::MetadataExt;
+    meta.uid() == 0 && meta.mode() & 0o002 == 0
+}
+
+#[cfg(not(unix))]
+pub fn trusted_system_parent(_meta: &cap_std::fs::Metadata) -> bool {
+    false
+}
+
 #[cfg(test)]
 mod tests;

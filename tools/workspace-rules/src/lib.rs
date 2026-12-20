@@ -23,6 +23,9 @@ pub const SCAN_PATH: &[&str] = &[
 ];
 /// The only crates allowed to talk over a network: the loopback server and the UI that calls it.
 pub const NETWORK_ALLOWED: &[&str] = &["ad-server", "ad-web"];
+/// The plan/apply boundary (AGENTS.md, ADR 0005): the CLI, and the UI server
+/// when it is started with `--enable-actions`.
+pub const ACTIONS_ALLOWED: &[&str] = &["ad-cli", "ad-server"];
 /// Crate names that open sockets or make HTTP requests.
 pub const NETWORK_CRATES: &[&str] = &[
     "actix-web",
@@ -122,9 +125,9 @@ pub fn violations(graph: &Graph) -> Vec<String> {
                     "{krate} is on the read-only scan path and must not depend on {dep}"
                 ));
             }
-            if matches!(krate.as_str(), "ad-server" | "ad-web") && dep == "ad-actions" {
+            if dep == "ad-actions" && !ACTIONS_ALLOWED.contains(&krate.as_str()) {
                 out.push(format!(
-                    "{krate} must not depend on ad-actions before migration phase 5"
+                    "{krate} must not depend on ad-actions; only the plan/apply boundary may"
                 ));
             }
             if NETWORK_CRATES.contains(&dep.as_str()) && !NETWORK_ALLOWED.contains(&krate.as_str())
@@ -159,18 +162,19 @@ mod tests {
     fn flags_each_forbidden_edge() {
         let bad = graph(&[
             ("ad-model", &["ad-platform"]),
-            ("ad-scan", &["ad-actions"]),
-            ("ad-server", &["ad-actions"]),
+            ("ad-web", &["ad-actions"]),
+            ("ad-scan", &["ad-server"]),
+            ("ad-session", &["ad-actions"]),
             ("ad-features", &["reqwest"]),
         ]);
-        assert_eq!(violations(&bad).len(), 4);
+        assert_eq!(violations(&bad).len(), 6);
     }
 
     #[test]
     fn allows_the_planned_graph() {
         let ok = graph(&[
             ("ad-decision", &["ad-model"]),
-            ("ad-server", &["ad-model", "ad-session", "axum"]),
+            ("ad-server", &["ad-actions", "ad-model", "axum"]),
             ("ad-cli", &["ad-actions", "ad-server"]),
         ]);
         assert!(violations(&ok).is_empty());

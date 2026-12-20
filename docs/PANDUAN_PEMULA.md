@@ -1,8 +1,8 @@
 # Panduan untuk pengguna baru
 
 Panduan singkat ini memakai **CLI Go**, produk yang dipakai sekarang. Versi Rust
-(`agent-doctor-rs`) sudah punya perintah yang sama, kecuali `plan` dan `apply`, tapi
-masih dalam pengembangan. Rincian lengkap ada
+(`agent-doctor-rs`) sudah punya perintah yang sama, kecuali `apply` dan
+`action-status`, tapi masih dalam pengembangan. Rincian lengkap ada
 di [README](../README.md) dan [REPORTING](REPORTING.md).
 
 ## 1. Pasang
@@ -125,10 +125,17 @@ juga bisa membacanya.
 
 Mencatat keputusan tidak menghapus atau memindahkan file apa pun.
 
+**Membuat rencana pindah ke Trash (eksperimental, khusus macOS):** jalankan UI dengan
+`--enable-actions`, lalu salin link yang dicetak di terminal ke browser. Di halaman
+temuan Sampah atau Duplikat akan muncul bagian **Rencana pindah ke Trash**. Untuk
+duplikat, pilih salinan yang dipindah dan salinan yang tetap disimpan. Rencananya
+menampilkan file persisnya, akibatnya, dan cara memulihkannya, lalu kedaluwarsa dalam
+15 menit. **Versi ini baru bisa membuat rencana; belum ada file yang dipindahkan.**
+
 Terminal akan tampak diam selama server berjalan. Itu normal. Tekan Ctrl+C
 kalau sudah selesai. Server hanya mendengarkan di `127.0.0.1`. Pindaian hanya
 membaca folder yang kamu pilih; UI tidak menghapus, memindahkan, atau mengubah
-apa pun. Menghapus ke Trash dari UI baru direncanakan (tahap U3–U4).
+apa pun. Memindahkan file ke Trash dari UI belum bisa (tahap U4).
 
 ## Yang perlu kamu tahu
 

@@ -1,10 +1,9 @@
 # ADR 0005: Scan, review and Trash actions from the UI
 
-- Status: **Proposed** (2026-12-19). Stages U1 (scan) and U2 (review) are
-  implemented, see *U1 evidence* and *U2 evidence* below; U3–U4 are not. Stages U1–U4 in the
-  [migration plan](../../.agents/artifacts/rust-migration/plan.md#ui-track-stages-u1u4)
-  start only when the user starts them, and stage U3 also needs the `AGENTS.md`
-  change below to be accepted.
+- Status: **Accepted** (proposed 2026-12-19; the `AGENTS.md` change below was
+  accepted by the user on 2026-12-20). Stages U1 (scan) and U2 (review) are
+  implemented, see *U1 evidence* and *U2 evidence* below. Stages U1–U4 are in the
+  [migration plan](../../.agents/artifacts/rust-migration/plan.md#ui-track-stages-u1u4).
 - Context: [ADR 0003](0003-read-only-ui.md) made `agent-doctor-ui` a read-only
   viewer. The user wants to use the UI as the main way to work: choose a folder,
   scan, review findings, decide what to keep, move selected files to Trash, and
@@ -106,8 +105,9 @@ The proposed wording:
 > started with `--enable-actions`. Both use the same plan, approval, revalidation
 > and journal code.
 
-This is a change to a project safety rule, so it needs the user's explicit
-acceptance and is recorded here when given.
+This is a change to a project safety rule, so it needed the user's explicit
+acceptance. The user accepted this wording on 2026-12-20 and it is now in
+`AGENTS.md`. The independent review before anything is moved (U4) still applies.
 
 ## Consequences
 
@@ -231,6 +231,37 @@ Differences and limits:
 - The note is limited by bytes on the server, as in Go. The browser's
   `maxlength` counts characters, so a long non-ASCII note is refused by the
   server rather than by the field.
+
+## U3 evidence (2026-12-20)
+
+What shipped, only with `--enable-actions` (the plan format is
+[ADR 0007](0007-action-plans.md)):
+
+- `POST /s/{id}/d/{finding}/plan` and `GET /plans/{id}`. Without the flag both
+  return 404. No route can apply a plan.
+- Finding pages for junk and exact duplicates have a plan form. It sends positions
+  in the saved finding, never paths, and nothing is chosen in advance.
+- Each form shown gets its own single-use token, bound to that finding, on top of
+  the four `POST` checks. At most 32 are open at once.
+- The plan page shows the target, the kept copy, consequences, recovery, source,
+  expiry and the full hash.
+- The launch link is only printed. Outside native macOS the program refuses to start
+  with the flag (exit 3).
+
+Checks:
+
+- `security.rs`: 404 without the flag; the four checks; the token works once and only
+  for its finding; missing tick, same copy, unknown copy and a path sent instead of a
+  position are refused and save nothing; a changed file and a closed review are
+  refused; the plan file is `0600` and both files keep their content.
+- Browser check on synthetic files at desktop and 375 px: scan, form, plan page and a
+  refusal. No horizontal overflow and no script on the page.
+
+Limits:
+
+- App uninstall plans are only in the CLI.
+- Not every CLI refusal is repeated through the UI. Both call the same function, and
+  the CLI cases are compared with Go.
 
 ## Not decided here
 

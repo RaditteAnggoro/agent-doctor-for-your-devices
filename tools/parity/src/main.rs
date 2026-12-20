@@ -167,13 +167,29 @@ fn run(mode: &str, bin: &Path) -> Result<bool, String> {
     Ok(ok)
 }
 
-/// Removes the two deliberate differences of a Rust build from its output: its
-/// version and the help line that names the build. Go output has neither.
+/// How Go ends a Markdown plan. The Rust build cannot apply one and says so.
+const GO_NEXT_STEP: &str = "\
+No target changed. Review the entire plan, then explicitly approve its hash using:
+agent-doctor apply --enable-actions --plan plan-<ID> --approve <HASH>
+Use the same --data-dir as this plan when overriding the default storage.
+";
+
+/// Removes the deliberate differences of a Rust build from its output: its
+/// version, the help line that names the build, the plan schema and the last
+/// line of a plan. Go output has none of them.
 fn as_go(text: &str) -> String {
     text.split_inclusive('\n')
         .filter(|line| !line.starts_with("Rust migration build: "))
+        .map(|line| {
+            if line.starts_with("No target changed. This Rust build cannot apply") {
+                GO_NEXT_STEP
+            } else {
+                line
+            }
+        })
         .collect::<String>()
         .replace("0.3.0-rust", "0.3.0")
+        .replace("\"schema_version\": \"2.0\"", "\"schema_version\": \"1.0\"")
 }
 
 fn golden_files(dir: &Path) -> Result<Vec<PathBuf>, String> {

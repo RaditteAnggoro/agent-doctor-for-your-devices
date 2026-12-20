@@ -3,7 +3,13 @@
 
 /// JSON keys whose value is machine- or run-specific. They are matched both in
 /// plain JSON (`"key": value`) and in JSON embedded in CSV cells (`""key"":value`).
-const VOLATILE_KEYS: &[&str] = &["elapsed_seconds", "os_version", "architecture", "tools"];
+const VOLATILE_KEYS: &[&str] = &[
+    "elapsed_seconds",
+    "os_version",
+    "architecture",
+    "tools",
+    "approval_hash",
+];
 /// The same values as Markdown evidence rows (`| label | value |`).
 const VOLATILE_ROWS: &[&str] = &[
     "elapsed seconds",
@@ -17,7 +23,9 @@ pub fn normalize(text: &str, replacements: &[(String, &'static str)]) -> String 
     for (from, token) in replacements {
         s = s.replace(from.as_str(), token);
     }
-    s = replace_scan_ids(&s);
+    s = replace_ids(&s, "scan-", 24, "<ID>");
+    s = replace_ids(&s, "plan-", 24, "<ID>");
+    s = replace_ids(&s, "--approve ", 64, "<HASH>");
     s = replace_timestamps(&s);
     for key in VOLATILE_KEYS {
         s = mask_key(&s, &format!("\"{key}\": "), "\"");
@@ -73,9 +81,8 @@ fn mask_key(s: &str, marker: &str, quote: &str) -> String {
     out
 }
 
-/// `scan-` followed by 24 lowercase hex digits.
-fn replace_scan_ids(s: &str) -> String {
-    let prefix = "scan-";
+/// `prefix` followed by exactly `digits` lowercase hex digits.
+fn replace_ids(s: &str, prefix: &str, digits: usize, token: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
     while let Some(pos) = rest.find(prefix) {
@@ -85,8 +92,8 @@ fn replace_scan_ids(s: &str) -> String {
             .bytes()
             .take_while(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(b))
             .count();
-        if n == 24 {
-            out.push_str("<ID>");
+        if n == digits {
+            out.push_str(token);
             rest = &after[n..];
         } else {
             rest = after;

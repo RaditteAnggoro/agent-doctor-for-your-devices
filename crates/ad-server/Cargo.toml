@@ -11,6 +11,7 @@ name = "agent-doctor-ui"
 path = "src/main.rs"
 
 [dependencies]
+ad-actions = { path = "../ad-actions" }
 ad-features = { path = "../ad-features" }
 ad-model = { path = "../ad-model" }
 ad-platform = { path = "../ad-platform" }

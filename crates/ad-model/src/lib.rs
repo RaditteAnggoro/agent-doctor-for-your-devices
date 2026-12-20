@@ -1,7 +1,7 @@
 //! Versioned report, finding and review-state types shared by every crate.
 //!
 //! Serde types only; no I/O. Ported in Phase 1 from `internal/core/findings` and
-//! the review state of `internal/core/session`. Plan types arrive in Phase 5.
+//! the review state of `internal/core/session`; action plans in Phase 5.
 //!
 //! The JSON shape follows the Go structs exactly, so a report written by the Go
 //! CLI loads and saves again without losing anything:
@@ -18,6 +18,7 @@
 
 mod list;
 mod number;
+mod plan;
 mod protect;
 mod report;
 mod review;
@@ -25,6 +26,7 @@ mod text;
 mod time;
 
 pub use list::List;
+pub use plan::{Fingerprint, PLAN_SCHEMA, Plan};
 pub use protect::{clean_path, lower_slash, protected};
 pub use report::{
     Application, Changes, Coverage, Decision, Duplicate, Environment, FeatureResult, File, Finding,

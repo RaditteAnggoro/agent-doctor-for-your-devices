@@ -16,14 +16,19 @@
 //!   the chosen folder and saves one new private session; a review writes that
 //!   session's review state. No endpoint can change, move or delete a file, app
 //!   or process.
+//! - **Plans are opt-in.** Only after [`Ui::enable_actions`] (`--enable-actions`)
+//!   can a form save an action plan (stage U3), with a single-use token of its
+//!   own; otherwise those routes do not exist. A plan is private metadata about
+//!   one exact file. Nothing here can apply it.
 //! - **Strict headers.** CSP refusing all scripts and allowing only this server's
 //!   own stylesheet; no CORS headers; no caching, framing, sniffing or referrer.
 //!
-//! It never depends on `ad-actions` before Phase 5 (checked by workspace-rules).
+//! All action rules live in `ad-actions`, shared with the CLI.
 
 mod assets;
 mod browser;
 mod form;
+mod plan;
 mod review;
 mod scan;
 
@@ -60,7 +65,7 @@ fn post_allowed(path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     match parts.as_slice() {
         ["", "s", id, "cancel"] => valid_id(id),
-        ["", "s", id, "d", finding, "review"] => valid_id(id) && valid_id(finding),
+        ["", "s", id, "d", finding, "review" | "plan"] => valid_id(id) && valid_id(finding),
         _ => false,
     }
 }
@@ -101,6 +106,8 @@ pub(crate) struct Shared {
     job: Mutex<Option<scan::Job>>,
     /// Detected once, on the first scan request.
     env: OnceLock<ad_model::Environment>,
+    /// Present only with `--enable-actions`.
+    actions: Option<plan::Tokens>,
     hosts: [String; 2],
     origins: [String; 2],
     launch_token: Mutex<Option<String>>,
@@ -189,6 +196,7 @@ fn from_listener(listener: TcpListener, store: SessionStore) -> Result<Ui, Serve
         form_token: random_hex()?,
         job: Mutex::new(None),
         env: OnceLock::new(),
+        actions: None,
     });
     Ok(Ui {
         listener,
@@ -198,6 +206,16 @@ fn from_listener(listener: TcpListener, store: SessionStore) -> Result<Ui, Serve
 }
 
 impl Ui {
+    /// Adds the plan form and pages. The caller checks that actions are supported.
+    #[must_use]
+    pub fn enable_actions(mut self) -> Self {
+        // The only other owner would be a running server, which consumes `self`.
+        if let Some(shared) = Arc::get_mut(&mut self.shared) {
+            shared.actions = Some(plan::Tokens::default());
+        }
+        self
+    }
+
     pub fn local_addr(&self) -> io::Result<SocketAddr> {
         self.listener.local_addr()
     }
@@ -221,7 +239,13 @@ impl Ui {
 }
 
 fn router(shared: Arc<Shared>) -> Router {
-    Router::new()
+    let mut router = Router::new();
+    if shared.actions.is_some() {
+        router = router
+            .route("/s/{id}/d/{finding}/plan", post(plan::create))
+            .route("/plans/{id}", get(plan::show));
+    }
+    router
         .route("/", get(sessions_page))
         .route("/s/{id}", get(summary_page))
         .route("/s/{id}/f/{feature}", get(feature_page))
@@ -254,7 +278,7 @@ fn check(shared: &Shared, request: &Request) -> Result<(), Response> {
     if method != Method::GET && method != Method::HEAD && !post {
         let mut response = text(
             StatusCode::METHOD_NOT_ALLOWED,
-            "GET and HEAD only (POST only for the scan and review forms)",
+            "GET and HEAD only (POST only for this page's own forms)",
         );
         response
             .headers_mut()
@@ -479,9 +503,14 @@ async fn finding_page(
         .uri()
         .query()
         .is_some_and(|q| q.split('&').any(|p| p == "saved=1"));
+    let plan_token = shared
+        .actions
+        .as_ref()
+        .and_then(|tokens| tokens.issue(&id, &finding));
     let form = ad_web::ReviewForm {
         token: &shared.form_token,
         saved,
+        plan_token: plan_token.as_deref(),
     };
     match load_for_page(&shared, &id) {
         Ok((report, review)) => {

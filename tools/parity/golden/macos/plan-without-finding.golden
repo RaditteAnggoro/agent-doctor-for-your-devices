@@ -1,0 +1,6 @@
+# case: plan-without-finding
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA>
+exit: 64
+--- stdout
+--- stderr
+Error: plan requires --scan and --finding

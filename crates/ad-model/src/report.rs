@@ -252,3 +252,13 @@ pub struct Report {
     pub results: List<FeatureResult>,
     pub actual_changes: Changes,
 }
+
+impl Report {
+    /// The finding with this ID, in any feature (Go's `reviewer.Find`).
+    pub fn finding(&self, id: &str) -> Option<&Finding> {
+        self.results
+            .iter()
+            .flat_map(|r| r.findings.iter())
+            .find(|f| f.id == id)
+    }
+}

@@ -78,6 +78,16 @@
   deny ok; check 63/63, cli-diff 63/63, scan-diff 12/12, report-diff 672/672.
 - Not verified: collector results against Go on a real device.
 
+## Completed (Phase 5, plan half, and U3; [ADR 0007](../../../docs/adr/0007-action-plans.md))
+
+- The user accepted the `AGENTS.md` wording of ADR 0005 on 2026-12-20.
+- `ad-actions`: plan schema 2.0, canonical approval hash, fingerprints, policies and
+  `prepare`/`load`. `apply` and `action-status` still refuse (exit 3).
+- `agent-doctor-rs plan`; plan form and plan page in the UI with `--enable-actions`.
+- Checks: 173 Rust tests; clippy clean for macOS, Windows, Linux targets; deny ok;
+  check 83/83, cli-diff 83/83, scan-diff 12/12, report-diff 672/672. No Go file changed.
+- Not verified: app uninstall plans against Go on real applications.
+
 ## Verification of Phase 0 (local macOS arm64, Rust 1.100.1, Go 1.27.3 from `.tools/go`)
 
 Results on the final Phase 0 state: fmt clean; clippy `-D warnings` clean; 13 Rust
@@ -99,7 +109,7 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 - UI: persist theme/CRT choice (preference cookie); optional bundled OFL fonts
   only with the user's consent to download them.
 
-- UI track U1–U4 is planned in `plan.md`, with ADR 0005 Proposed.
+- UI track U1–U4 is planned in `plan.md`; ADR 0005 is Accepted. U0–U3 are done.
   - **U0 done:** port 7878 with fallback; the browser opens automatically, and
     `--no-open` turns that off.
   - **U1 done (2026-12-19):**
@@ -122,6 +132,7 @@ only); cap-std behaviour on Windows and Linux (Phase 3 exit condition).
 
 ## Next action
 
-Ask the user to accept the `AGENTS.md` wording in ADR 0005. Then Phase 5, plan half
-(plan schema 2.0, fingerprints, policies; nothing is moved) and UI stage U3. The
-apply half needs an independent review before it is enabled (U4).
+The apply half of Phase 5: approval, revalidation, journal, replay locks and native
+Trash in `ad-actions`, with Go's action tests ported on synthetic files. It stays
+refused until an independent review; only then is it connected to the CLI and the UI
+(U4).

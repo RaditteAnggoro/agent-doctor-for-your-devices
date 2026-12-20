@@ -1,0 +1,6 @@
+# case: plan-duplicate-without-keep
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding D-000001 --action trash --backup-reviewed --target <ROOT>/dup/a.txt
+exit: 64
+--- stdout
+--- stderr
+Error: duplicate action requires a different exact --keep member path

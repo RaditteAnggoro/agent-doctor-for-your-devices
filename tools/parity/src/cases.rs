@@ -142,7 +142,7 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
     let md = out("report.md");
     let csv = out("duplicates.csv");
     let json = out("shared.json");
-    let session_cases = vec![
+    let session_cases = [
         Case {
             args: with(&["report"], &[&common[..], &["--summary"]].concat()),
             ..case("session-report-summary", &[])
@@ -273,10 +273,121 @@ pub fn run_all(bin: &Path, fx: &Fixture) -> Result<Vec<(String, String)>, String
             ..case("review-after-cancel", &[])
         },
     ];
-    for c in &session_cases {
+    // Plans read the fixture and save private metadata; `apply` is never run.
+    let (cancel, after) = session_cases.split_at(session_cases.len() - 2);
+    for c in cancel
+        .iter()
+        .chain(&duplicate_plans(fx, &common))
+        .chain(after)
+    {
+        results.push((c.name.to_owned(), execute(bin, fx, c)?));
+    }
+    let (target, keep) = (at(fx, &["dup", "b.txt"]), at(fx, &["dup", "a.txt"]));
+    let chosen = [
+        "--finding",
+        STORED_FINDING,
+        "--action",
+        "trash",
+        "--backup-reviewed",
+        "--target",
+        &target,
+        "--keep",
+        &keep,
+    ];
+    let closed = plan("plan-after-cancel", &common, &chosen);
+    results.push((closed.name.to_owned(), execute(bin, fx, &closed)?));
+
+    let junk = Case {
+        args: [
+            scan("junk", "json"),
+            vec!["--store".into(), "--data-dir".into(), data.clone()],
+        ]
+        .concat(),
+        ..case("junk-store-scan", &[])
+    };
+    let (stored, raw_stdout) = execute_raw(bin, fx, &junk)?;
+    results.push((junk.name.to_owned(), stored));
+    let scan_id = extract_scan_id(&raw_stdout).ok_or("stored scan printed no scan_id")?;
+    let common = ["--scan", scan_id.as_str(), "--data-dir", data.as_str()];
+    for c in &junk_plans(fx, &common) {
         results.push((c.name.to_owned(), execute(bin, fx, c)?));
     }
     Ok(results)
+}
+
+fn plan(name: &'static str, common: &[&str], extra: &[&str]) -> Case {
+    case(
+        name,
+        &[&["plan", "--enable-actions"], common, extra].concat(),
+    )
+}
+
+fn at(fx: &Fixture, rel: &[&str]) -> String {
+    let path = rel.iter().fold(fx.root.clone(), |p, part| p.join(part));
+    path.display().to_string()
+}
+
+/// Plans for the stored duplicate group (`dup/a.txt`, `dup/b.txt`).
+fn duplicate_plans(fx: &Fixture, common: &[&str]) -> Vec<Case> {
+    let (a, b) = (at(fx, &["dup", "a.txt"]), at(fx, &["dup", "b.txt"]));
+    let c = at(fx, &["dup", "c.txt"]);
+    let this = ["--finding", STORED_FINDING, "--action", "trash"];
+    let of = |name, extra: &[&str]| plan(name, common, &[&this[..], extra].concat());
+    let ready = |name, target: &str, keep: &str, extra: &[&str]| {
+        let chosen = ["--backup-reviewed", "--target", target, "--keep", keep];
+        of(name, &[&chosen[..], extra].concat())
+    };
+    vec![
+        ready("plan-duplicate", &b, &a, &[]),
+        ready("plan-duplicate-json", &a, &b, &["--format", "json"]),
+        ready("plan-duplicate-same-keep", &a, &a, &[]),
+        ready("plan-duplicate-foreign-keep", &a, &c, &[]),
+        ready("plan-target-not-in-finding", &c, &a, &[]),
+        ready("plan-read-budget", &a, &b, &["--max-bytes", "1"]),
+        ready("plan-no-read-budget", &a, &b, &["--max-bytes", "0"]),
+        ready("plan-unknown-action", &a, &b, &["--action", "delete"]),
+        ready("plan-uninstall-a-file", &a, &b, &["--action", "uninstall"]),
+        of(
+            "plan-duplicate-without-keep",
+            &["--backup-reviewed", "--target", &a],
+        ),
+        of("plan-without-target", &["--backup-reviewed"]),
+        of("plan-without-backup-review", &["--target", &a]),
+        plan("plan-without-finding", common, &[]),
+        plan(
+            "plan-unknown-finding",
+            common,
+            &["--finding", "D-999999", "--backup-reviewed"],
+        ),
+    ]
+}
+
+/// Plans for the stored junk scan.
+fn junk_plans(fx: &Fixture, common: &[&str]) -> Vec<Case> {
+    let of = |name, finding: &str, target: &str, extra: &[&str]| {
+        let chosen = [
+            "--finding",
+            finding,
+            "--action",
+            "trash",
+            "--backup-reviewed",
+        ];
+        plan(
+            name,
+            common,
+            &[&chosen[..], &["--target", target], extra].concat(),
+        )
+    };
+    let json = ["--format", "json"];
+    let installer = at(fx, &["installers", "setup.dmg"]);
+    let log = at(fx, &["logs", "service.log"]);
+    let tmp = at(fx, &["old.tmp"]);
+    vec![
+        of("plan-junk-installer", "J-000001", &installer, &json),
+        of("plan-junk-log", "J-000002", &log, &json),
+        of("plan-junk-tmp", "J-000003", &tmp, &[]),
+        of("plan-junk-wrong-finding", "J-000001", &tmp, &[]),
+    ]
 }
 
 /// Arguments both CLIs refuse before any scan, with the same text. Malformed

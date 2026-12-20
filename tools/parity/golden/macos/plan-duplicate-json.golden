@@ -1,0 +1,46 @@
+# case: plan-duplicate-json
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding D-000001 --action trash --backup-reviewed --target <ROOT>/dup/a.txt --keep <ROOT>/dup/b.txt --format json
+exit: 0
+--- stdout
+{
+  "schema_version": "1.0",
+  "id": "plan-<ID>",
+  "scan_id": "scan-<ID>",
+  "finding_id": "D-000001",
+  "action": "TRASH_FILE",
+  "os": "darwin",
+  "created": "<TIME>",
+  "expires": "<TIME>",
+  "target": {
+    "path": "<ROOT>/dup/a.txt",
+    "device": "<DEV>",
+    "identity": "<IDENT>",
+    "size": 28,
+    "modified": "<TIME>",
+    "sha256": "ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+    "logical_bytes": 28,
+    "directory": false
+  },
+  "retain": {
+    "path": "<ROOT>/dup/b.txt",
+    "device": "<DEV>",
+    "identity": "<IDENT>",
+    "size": 28,
+    "modified": "<TIME>",
+    "sha256": "ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+    "logical_bytes": 28,
+    "directory": false
+  },
+  "approved_root": "<ROOT>",
+  "max_read_bytes": 1073741824,
+  "backup_reviewed": true,
+  "bundle_only": false,
+  "consequences": [
+    "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+    "Only this exact regular file is moved to OS Trash; other files remain. Physical space is not promised while Trash retains it.",
+    "Backup retention was acknowledged by the user; the tool did not create a backup."
+  ],
+  "recovery": "Restore the item manually from OS Trash to the original target path. Do not empty Trash; subscriptions and external app data are retained. No permanent deletion fallback exists.",
+  "approval_hash": "<VOLATILE>"
+}
+--- stderr

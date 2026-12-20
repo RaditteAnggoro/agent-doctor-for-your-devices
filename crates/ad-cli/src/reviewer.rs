@@ -24,10 +24,7 @@ pub struct Inspection {
 
 pub fn find<'a>(report: &'a Report, id: &str) -> Result<&'a Finding, String> {
     report
-        .results
-        .iter()
-        .flat_map(|r| r.findings.iter())
-        .find(|f| f.id == id)
+        .finding(id)
         .ok_or_else(|| "finding is not in this scan".into())
 }
 

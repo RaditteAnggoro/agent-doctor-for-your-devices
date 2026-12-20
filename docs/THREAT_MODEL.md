@@ -34,3 +34,9 @@ macOS Trash/bundle-only uninstall, exact approval, persistence, recovery and res
 races. Read legacy v1 restrictions above as scan behavior; they do not describe the
 new separately approved action boundary. Windows/Linux action execution remains
 unsupported. Never use personal reports or real app data as development fixtures.
+
+The Rust UI can save action plans only when started with `--enable-actions`
+([ADR 0005](adr/0005-ui-scan-and-actions.md)). A page on another site cannot submit the
+form: it needs the cookie, the exact Origin, the form token and a single-use token for
+that finding. A local process running as the same user remains trusted, as with the
+CLI. The Rust build cannot apply a plan yet.

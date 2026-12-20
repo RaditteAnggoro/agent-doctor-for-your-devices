@@ -64,12 +64,19 @@ struct Running {
 }
 
 fn start() -> Running {
+    start_with(false)
+}
+
+fn start_with(actions: bool) -> Running {
     let (temp, dir) = sessions();
-    let ui = bind(
+    let mut ui = bind(
         "127.0.0.1:0".parse().unwrap_or_else(|e| panic!("{e}")),
         SessionStore::new(&dir),
     )
     .unwrap_or_else(|e| panic!("{e}"));
+    if actions {
+        ui = ui.enable_actions();
+    }
     let addr = ui.local_addr().unwrap_or_else(|e| panic!("{e}"));
     let token = ui
         .launch_url()
@@ -843,4 +850,154 @@ fn review_form_saves_go_review_state_and_nothing_else() {
         .collect();
     names.sort();
     assert_eq!(names, ["scan-a.json", "scan-a.review.json"]);
+}
+
+/// The single-use token of the plan form on a finding page.
+fn plan_token(server: &Running, cookie: &str, page: &str) -> String {
+    let body = get(server, page, &[cookie]).body;
+    let token = body
+        .split(r#"name="plan_token" value=""#)
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .unwrap_or_default();
+    assert_eq!(token.len(), 64, "{body}");
+    token.to_owned()
+}
+
+#[test]
+fn plan_routes_do_not_exist_without_enable_actions() {
+    let server = start();
+    let cookie = sign_in(&server);
+    let token = form_token(&server, &cookie);
+    let origin = format!("Origin: http://{}", server.addr);
+    let body = format!("token={token}&plan_token=x&backup=yes&target=0&keep=1");
+    let path = "/s/scan-a/d/J-000001/plan";
+    let reply = post(&server, path, &[&cookie, FORM, &origin], &body);
+    assert_eq!(reply.status, 404);
+    let plan = "/plans/plan-0123456789abcdef01234567";
+    assert_eq!(get(&server, plan, &[&cookie]).status, 404);
+    let page = get(&server, "/s/scan-a/d/J-000001", &[&cookie]);
+    assert!(page.status == 200 && !page.body.contains("plan_token"));
+}
+
+#[test]
+fn a_plan_names_one_exact_file_and_changes_nothing() {
+    let server = start_with(true);
+    let cookie = sign_in(&server);
+    let token = form_token(&server, &cookie);
+    let origin = format!("Origin: http://{}", server.addr);
+    let signed = [cookie.as_str(), FORM, origin.as_str()];
+
+    let tree = server.dir.with_file_name("tree");
+    private_dir(&tree);
+    for name in ["a <b>.txt", "b.txt"] {
+        fs::write(tree.join(name), "synthetic copy").unwrap_or_else(|e| panic!("{e}"));
+    }
+    let root = tree.to_string_lossy().into_owned();
+    let started = post(&server, "/scan", &signed, &scan_body(&token, &root));
+    assert_eq!(started.status, 303, "{}", started.body);
+    let session = (0..500)
+        .find_map(|_| {
+            let reply = get(&server, "/scan/status", &[&cookie]);
+            if reply.status == 303 {
+                return reply.header("location").map(str::to_owned);
+            }
+            std::thread::sleep(Duration::from_millis(20));
+            None
+        })
+        .unwrap_or_default();
+    let page = format!("{session}/d/D-000001");
+    let path = format!("{page}/plan");
+    let body = |plan: &str, rest: &str| format!("token={token}&plan_token={plan}&{rest}");
+    let full = "backup=yes&target=0&keep=1";
+
+    // The four checks of every POST, and none of them uses up the plan token.
+    let one = plan_token(&server, &cookie, &page);
+    for (extra, status) in [
+        (vec![cookie.as_str(), FORM], 403),
+        (
+            vec![cookie.as_str(), FORM, "Origin: http://evil.example"],
+            403,
+        ),
+        (vec![FORM, origin.as_str()], 401),
+    ] {
+        assert_eq!(
+            post(&server, &path, &extra, &body(&one, full)).status,
+            status
+        );
+    }
+    let stale = body(&one, full).replace(&token, &"0".repeat(64));
+    assert_eq!(post(&server, &path, &signed, &stale).status, 403);
+    // A plan token is for its own finding, and must be present.
+    let other = path.replace("D-000001", "D-000002");
+    assert_eq!(
+        post(&server, &other, &signed, &body(&one, full)).status,
+        403
+    );
+    assert_eq!(post(&server, &path, &signed, &body("", full)).status, 403);
+
+    // Incomplete or impossible choices are refused; each uses its token.
+    for rest in [
+        "target=0&keep=1",
+        "backup=yes&target=0&keep=0",
+        "backup=yes&target=0&keep=9",
+        "backup=yes&target=0",
+        "backup=yes&target=/etc/hosts&keep=1",
+    ] {
+        let fresh = plan_token(&server, &cookie, &page);
+        let reply = post(&server, &path, &signed, &body(&fresh, rest));
+        assert_eq!(reply.status, 422, "{rest}: {}", reply.body);
+        assert_eq!(
+            post(&server, &path, &signed, &body(&fresh, full)).status,
+            403
+        );
+    }
+    let plans = || {
+        fs::read_dir(&server.dir)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+            .filter(|n| n.starts_with("plan-") || n.starts_with('.'))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(plans(), Vec::<String>::new());
+
+    let made = post(&server, &path, &signed, &body(&one, full));
+    if cfg!(target_os = "macos") {
+        assert_eq!(made.status, 303, "{}", made.body);
+        let at = made.header("location").unwrap_or_default().to_owned();
+        let shown = get(&server, &at, &[&cookie]);
+        assert_eq!(shown.status, 200, "{}", shown.body);
+        assert!(shown.body.contains("a &lt;b&gt;.txt") && shown.body.contains("BERLAKU"));
+        assert!(shown.body.contains("Belum ada file yang dipindahkan"));
+        assert!(!shown.body.contains("<script") && !shown.body.contains("<form"));
+        let saved = plans();
+        assert_eq!(saved.len(), 1, "{saved:?}");
+        assert_eq!(mode(&server.dir.join(&saved[0])), 0o600);
+        // The same form again is refused, and nothing can apply the plan.
+        assert_eq!(post(&server, &path, &signed, &body(&one, full)).status, 403);
+        assert_eq!(post(&server, &at, &signed, &body(&one, full)).status, 405);
+        assert_eq!(plans().len(), 1);
+    } else {
+        assert_eq!(made.status, 501, "{}", made.body);
+        assert_eq!(plans(), Vec::<String>::new());
+    }
+    for name in ["a <b>.txt", "b.txt"] {
+        let text = fs::read_to_string(tree.join(name)).unwrap_or_default();
+        assert_eq!(text, "synthetic copy");
+    }
+
+    // A changed file and a closed review both stop a new plan.
+    fs::write(tree.join("b.txt"), "synthetic edit").unwrap_or_else(|e| panic!("{e}"));
+    let fresh = plan_token(&server, &cookie, &page);
+    let changed = post(&server, &path, &signed, &body(&fresh, full));
+    assert_eq!(changed.status, 422, "{}", changed.body);
+    let fresh = plan_token(&server, &cookie, &page);
+    let confirm = format!("token={token}&confirm=yes");
+    let closed = post(&server, &format!("{session}/cancel"), &signed, &confirm);
+    assert_eq!(closed.status, 303);
+    let late = post(&server, &path, &signed, &body(&fresh, full));
+    assert!(late.status == 422 && late.body.contains("cancelled review session"));
+    for bad in ["/plans/x", "/plans/..%2Fscan-a"] {
+        assert_eq!(get(&server, bad, &[&cookie]).status, 404, "{bad}");
+    }
 }

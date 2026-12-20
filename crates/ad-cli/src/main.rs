@@ -1,8 +1,9 @@
 //! `agent-doctor-rs`: the Rust command line during the migration.
 //!
 //! Port of `internal/cli`: the same commands, flags, messages and exit codes as
-//! the Go CLI (`docs/REPORTING.md`). Scans only read. `plan` and `apply` refuse
-//! until Phase 5. Ctrl+C ends the process at once, so unlike Go an interrupted
+//! the Go CLI (`docs/REPORTING.md`). Scans only read. `plan` saves a private plan
+//! and changes no target; `apply` and `action-status` refuse until the rest of
+//! Phase 5 is reviewed. Ctrl+C ends the process at once, so unlike Go an interrupted
 //! scan prints no partial report.
 
 mod flags;
@@ -13,6 +14,7 @@ use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use ad_actions::Refusal;
 use ad_features::run::{self, PRODUCT, Request, VERSION};
 use ad_model::{Report, ReviewState, Timestamp};
 use ad_report::text;
@@ -67,7 +69,7 @@ Reveal provides containing-folder paths for manual navigation; it never launches
 Exit codes: 0 success, 1 internal/storage error, 2 partial, 3 unsupported,
 4 permission denied, 64 invalid arguments, 130 interrupted.
 ";
-const HELP_NOTE: &str = "Rust migration build: run it as agent-doctor-rs; plan, apply and action-status are refused in this build.\n";
+const HELP_NOTE: &str = "Rust migration build: run it as agent-doctor-rs; apply and action-status are refused in this build.\n";
 
 /// What ends a command early: the exit code and Go's error text (empty: none).
 #[derive(Debug)]
@@ -210,7 +212,7 @@ fn command(args: &[String], io: &mut Io<'_>) -> Outcome {
     };
     let store = SessionStore::new(dir);
     match command.as_str() {
-        "plan" | "apply" | "action-status" => action(command, &flags),
+        "plan" | "apply" | "action-status" => action(command, &store, &flags, io),
         "session" => session(&store, &flags, io),
         _ => saved(command, &store, &flags, io),
     }
@@ -322,8 +324,9 @@ fn coverage_code(report: &Report) -> u8 {
     code
 }
 
-/// Go's argument checks, then a refusal: actions arrive in Phase 5.
-fn action(command: &str, flags: &Flags) -> Outcome {
+/// Action commands: `plan` selects and saves, and changes no target. `apply` and
+/// `action-status` get Go's argument checks and then refuse.
+fn action(command: &str, store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -> Outcome {
     if flags.share_safe {
         return fail(
             INVALID,
@@ -349,8 +352,61 @@ fn action(command: &str, flags: &Flags) -> Outcome {
             "experimental actions require --enable-actions; scans remain read-only",
         );
     }
-    ad_actions::availability().or_fail(UNSUPPORTED)?;
-    fail(UNSUPPORTED, "actions are not connected to this command")
+    let refused = |e: Refusal| {
+        let code = match e {
+            Refusal::Invalid(_) => INVALID,
+            Refusal::Storage(_) => FAILED,
+            Refusal::Unsupported(_) => UNSUPPORTED,
+        };
+        Failure(code, e.to_string())
+    };
+    if command != "plan" {
+        ad_actions::apply_availability().map_err(refused)?;
+        return fail(UNSUPPORTED, "actions are not connected to this command");
+    }
+    let options = ad_actions::Options {
+        action: flags.action.clone(),
+        target: flags.target.clone(),
+        retain: flags.keep.clone(),
+        backup_reviewed: flags.backup_reviewed,
+        bundle_only: flags.bundle_only,
+        max_read_bytes: flags.max_bytes,
+    };
+    let plan = ad_actions::prepare(
+        store,
+        &ad_platform::detect(),
+        &flags.scan,
+        &flags.finding,
+        &options,
+        &Cancel::with_timeout(duration(flags.timeout)),
+    )
+    .map_err(refused)?;
+    if flags.format == "json" {
+        io.json(&plan)?;
+        return Ok(SUCCESS);
+    }
+    io.say(&format!(
+        "Experimental action plan {}\nAction: {}\nExact target: {}\nSource finding: {} / {}\nLogical bytes: {} (physical recovery unknown)\nExpires: {}",
+        plan.id,
+        plan.action,
+        text(&plan.target.path),
+        plan.scan_id,
+        plan.finding_id,
+        plan.target.logical_bytes,
+        plan.expires.to_rfc3339_utc(),
+    ))?;
+    if let Some(retain) = &plan.retain {
+        io.say(&format!("Retain: {}", text(&retain.path)))?;
+    }
+    for consequence in &plan.consequences {
+        io.say(&format!("- {}", text(consequence)))?;
+    }
+    io.say(&format!("Recovery: {}", text(&plan.recovery)))?;
+    io.say(&format!(
+        "No target changed. This Rust build cannot apply a plan yet, so this one only expires. Approval hash: {}",
+        plan.approval_hash
+    ))?;
+    Ok(SUCCESS)
 }
 
 fn session(store: &SessionStore, flags: &Flags, io: &mut Io<'_>) -> Outcome {

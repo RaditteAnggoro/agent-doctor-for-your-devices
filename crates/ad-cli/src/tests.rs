@@ -232,18 +232,23 @@ fn nothing_is_saved_without_store() {
 }
 
 #[test]
-fn actions_stay_refused() {
+fn actions_need_opt_in_and_apply_stays_refused() {
     let store = Temp::new();
     let sessions = store.path();
     for command in ["plan", "apply"] {
         let (code, _, err) = run("", &[command, "--data-dir", &sessions]);
         assert_eq!(code, 64);
         assert!(err.contains("enable-actions"), "{err}");
-        let enabled = [command, "--enable-actions", "--data-dir", &sessions];
-        let (code, out, err) = run("", &enabled);
-        assert_eq!((code, out.as_str()), (3, ""));
-        assert!(err.contains("no file or app was changed"), "{err}");
     }
+    // Even with a plan and an approval, nothing can be applied.
+    let apply = ["apply", "--enable-actions", "--plan", "p", "--approve", "h"];
+    let (code, out, err) = run("", &[&apply[..], &["--data-dir", &sessions]].concat());
+    assert_eq!((code, out.as_str()), (3, ""));
+    assert!(err.contains("no file or app was changed"), "{err}");
+    let status = ["action-status", "--plan", "p", "--data-dir", &sessions];
+    assert_eq!(run("", &status).0, 3);
+    let (code, out, _) = run("", &["plan", "--enable-actions", "--data-dir", &sessions]);
+    assert_eq!((code, out.as_str()), (64, ""));
     let (code, _, err) = run("", &["plan", "--enable-actions", "--share-safe"]);
     assert!(code == 64 && err.contains("private targets"));
 }

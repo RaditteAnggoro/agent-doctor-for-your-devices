@@ -1,0 +1,36 @@
+# case: plan-junk-installer
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding J-000001 --action trash --backup-reviewed --target <ROOT>/installers/setup.dmg --format json
+exit: 0
+--- stdout
+{
+  "schema_version": "1.0",
+  "id": "plan-<ID>",
+  "scan_id": "scan-<ID>",
+  "finding_id": "J-000001",
+  "action": "TRASH_FILE",
+  "os": "darwin",
+  "created": "<TIME>",
+  "expires": "<TIME>",
+  "target": {
+    "path": "<ROOT>/installers/setup.dmg",
+    "device": "<DEV>",
+    "identity": "<IDENT>",
+    "size": 22,
+    "modified": "<TIME>",
+    "sha256": "c8c34f6c7a9057922991ae821af61fadde4bf4d84189d76f60b80ad2b3facd8d",
+    "logical_bytes": 22,
+    "directory": false
+  },
+  "approved_root": "<ROOT>",
+  "max_read_bytes": 1073741824,
+  "backup_reviewed": true,
+  "bundle_only": false,
+  "consequences": [
+    "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+    "Only this exact regular file is moved to OS Trash; other files remain. Physical space is not promised while Trash retains it.",
+    "Backup retention was acknowledged by the user; the tool did not create a backup."
+  ],
+  "recovery": "Restore the item manually from OS Trash to the original target path. Do not empty Trash; subscriptions and external app data are retained. No permanent deletion fallback exists.",
+  "approval_hash": "<VOLATILE>"
+}
+--- stderr

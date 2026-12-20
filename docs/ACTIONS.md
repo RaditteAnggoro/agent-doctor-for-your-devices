@@ -6,6 +6,11 @@ then separately approves its SHA-256 hash. `plan` writes private plan metadata b
 never changes the selected target. No permanent deletion or privilege escalation
 fallback exists. Scans remain read-only regardless of action availability.
 
+> This guide describes the Go CLI. The Rust build (`agent-doctor-rs`, and
+> `agent-doctor-ui --enable-actions`) can prepare a plan with the same rules but
+> cannot apply one yet. The two do not accept each other's plans
+> ([ADR 0007](adr/0007-action-plans.md)).
+
 ## Capability
 
 | Operation | Current execution scope |

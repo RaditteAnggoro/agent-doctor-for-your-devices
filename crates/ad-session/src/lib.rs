@@ -55,6 +55,7 @@ pub enum SessionError {
     InvalidReviewState,
     InvalidStoredDecision,
     ScanExists,
+    PlanExists,
     Busy(io::Error),
     ReplaceSpecial,
     Rename(io::Error),
@@ -91,6 +92,7 @@ impl fmt::Display for SessionError {
             Self::InvalidReviewState => "invalid review state",
             Self::InvalidStoredDecision => "invalid stored review decision",
             Self::ScanExists => "scan ID already exists",
+            Self::PlanExists => "action plan already exists or cannot be inspected",
             Self::Busy(e) => {
                 return write!(
                     f,
@@ -312,6 +314,26 @@ impl SessionStore {
         let mut state = self.state(id)?;
         "CANCELLED".clone_into(&mut state.status);
         atomic_write(&dir, &format!("{id}.review.json"), &state)
+    }
+
+    /// Writes a new private, immutable action plan (Go `SaveActionPlan`). It is
+    /// generic because scan-path crates never depend on `ad-actions`.
+    pub fn save_plan<T: Serialize>(&self, id: &str, plan: &T) -> Result<(), SessionError> {
+        check_id(id)?;
+        let dir = self.open_dir(true)?;
+        let _lock = Lock::acquire(&dir, id)?;
+        let name = format!("{id}.plan.json");
+        match dir.symlink_metadata(&name) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            _ => return Err(SessionError::PlanExists),
+        }
+        atomic_write(&dir, &name, plan)
+    }
+
+    /// A plan saved by [`SessionStore::save_plan`]; the caller validates it.
+    pub fn load_plan<T: DeserializeOwned>(&self, id: &str) -> Result<T, SessionError> {
+        check_id(id)?;
+        read_json(&self.open()?, &format!("{id}.plan.json"))
     }
 
     fn open(&self) -> Result<Dir, SessionError> {
