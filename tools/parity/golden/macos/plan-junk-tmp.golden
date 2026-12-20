@@ -1,0 +1,18 @@
+# case: plan-junk-tmp
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding J-000003 --action trash --backup-reviewed --target <ROOT>/old.tmp
+exit: 0
+--- stdout
+Experimental action plan plan-<ID>
+Action: TRASH_FILE
+Exact target: <ROOT>/old.tmp
+Source finding: scan-<ID> / J-000003
+Logical bytes: 5 (physical recovery unknown)
+Expires: <TIME>
+- Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.
+- Only this exact regular file is moved to OS Trash; other files remain. Physical space is not promised while Trash retains it.
+- Backup retention was acknowledged by the user; the tool did not create a backup.
+Recovery: Restore the item manually from OS Trash to the original target path. Do not empty Trash; subscriptions and external app data are retained. No permanent deletion fallback exists.
+No target changed. Review the entire plan, then explicitly approve its hash using:
+agent-doctor apply --enable-actions --plan plan-<ID> --approve <HASH>
+Use the same --data-dir as this plan when overriding the default storage.
+--- stderr

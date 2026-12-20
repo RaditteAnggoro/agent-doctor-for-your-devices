@@ -1,0 +1,6 @@
+# case: refuse-traversal
+# args: scan --confirm-environment --scope <ROOT> --feature junk --scope ../x
+exit: 64
+--- stdout
+--- stderr
+Error: parent traversal rejected

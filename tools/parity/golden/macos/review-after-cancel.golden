@@ -1,0 +1,6 @@
+# case: review-after-cancel
+# args: review D-000001 --decision skip --scan scan-<ID> --data-dir <DATA>
+exit: 64
+--- stdout
+--- stderr
+Error: session is cancelled; findings remain available for inspection and export

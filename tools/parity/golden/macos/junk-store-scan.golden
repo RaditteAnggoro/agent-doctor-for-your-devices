@@ -1,0 +1,290 @@
+# case: junk-store-scan
+# args: scan --feature junk --scope <ROOT> --format json --confirm-environment --store --data-dir <DATA>
+exit: 0
+--- stdout
+{
+  "accuracy_notes": [
+    "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.",
+    "Unknown measurements remain null; snapshot evidence can become stale."
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 0,
+    "processes_stopped": 0
+  },
+  "display_timezone": "UTC",
+  "elapsed_seconds": "<VOLATILE>",
+  "environment": {
+    "architecture": "<VOLATILE>",
+    "host_os": "darwin",
+    "limitations": [],
+    "os": "darwin",
+    "os_version": "<VOLATILE>",
+    "remote": false,
+    "tools": "<VOLATILE>",
+    "type": "native"
+  },
+  "method": "read-only-v1",
+  "permissions": "current user only; no escalation",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "bounded metadata walk; category and modification age; no file content reads",
+      "coverage": {
+        "bytes_read": 0,
+        "inaccessible": 0,
+        "skipped": 2,
+        "status": "COMPLETED",
+        "visited": 14
+      },
+      "errors": null,
+      "feature": "junk",
+      "findings": [
+        {
+          "confidence": "MEDIUM",
+          "decision": {
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "action_type": "MANUAL_FILE_REVIEW",
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established."
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 22,
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Do you still need this specific installer/version for reinstalling or offline recovery?"
+            ],
+            "reasons": [
+              "Category installer; logical size 22 bytes; modification time <TIME>.",
+              "400 days since modification; modification age is not last use.",
+              "An installer file is separate from an installed app; removing this file would not uninstall the application."
+            ],
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT"
+          },
+          "evidence": [
+            "Category: installer",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 22"
+          ],
+          "feature": "junk",
+          "id": "J-000001",
+          "junk": {
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "basename": "setup.dmg",
+            "category": "installer",
+            "file": {
+              "clone": null,
+              "cloud": false,
+              "device": "<DEV>",
+              "hardlink": false,
+              "identity": "<IDENT>",
+              "modified": "<TIME>",
+              "path": "<ROOT>/installers/setup.dmg",
+              "size": 22,
+              "sparse": false,
+              "symlink": false
+            },
+            "kind": "file",
+            "last_accessed": null,
+            "owning_app": null,
+            "reclaimable_bytes": null,
+            "review_status": "REVIEW_WITH_CAUTION"
+          },
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "paths": [
+            "<ROOT>/installers/setup.dmg"
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "recommendation": "INSPECT",
+          "risk": "MODERATE",
+          "title": "Manual review: installer",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe."
+        },
+        {
+          "confidence": "MEDIUM",
+          "decision": {
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "action_type": "MANUAL_FILE_REVIEW",
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established."
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 14,
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?",
+              "Is this log needed for an active support, audit or troubleshooting case?"
+            ],
+            "reasons": [
+              "Category log; logical size 14 bytes; modification time <TIME>.",
+              "400 days since modification; modification age is not last use."
+            ],
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT"
+          },
+          "evidence": [
+            "Category: log",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 14"
+          ],
+          "feature": "junk",
+          "id": "J-000002",
+          "junk": {
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "basename": "service.log",
+            "category": "log",
+            "file": {
+              "clone": null,
+              "cloud": false,
+              "device": "<DEV>",
+              "hardlink": false,
+              "identity": "<IDENT>",
+              "modified": "<TIME>",
+              "path": "<ROOT>/logs/service.log",
+              "size": 14,
+              "sparse": false,
+              "symlink": false
+            },
+            "kind": "file",
+            "last_accessed": null,
+            "owning_app": null,
+            "reclaimable_bytes": null,
+            "review_status": "REVIEW_WITH_CAUTION"
+          },
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "paths": [
+            "<ROOT>/logs/service.log"
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "recommendation": "INSPECT",
+          "risk": "MODERATE",
+          "title": "Manual review: log",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe."
+        },
+        {
+          "confidence": "MEDIUM",
+          "decision": {
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "action_type": "MANUAL_FILE_REVIEW",
+            "missing_evidence": [
+              "Reliable last use and owning app activity are unknown.",
+              "Backup/sync role and physical storage recovery are not established."
+            ],
+            "next_steps": [
+              "Inspect the exact path and its purpose, then record keep or review-later if uncertain.",
+              "If later selected for file cleanup, review backup/sync propagation and an OS Trash recovery route before approving exact targets."
+            ],
+            "potential_logical_bytes": 5,
+            "questions": [
+              "Is the file still needed for work, troubleshooting, restoration or offline use?",
+              "Is this the only copy you need, and is a usable backup available?"
+            ],
+            "reasons": [
+              "Category temporary_file; logical size 5 bytes; modification time <TIME>.",
+              "400 days since modification; modification age is not last use."
+            ],
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT"
+          },
+          "evidence": [
+            "Category: temporary_file",
+            "Modification age exceeds 30 days",
+            "Logical bytes: 5"
+          ],
+          "feature": "junk",
+          "id": "J-000003",
+          "junk": {
+            "active_use_hints": [
+              "UNKNOWN: ask whether the file or owning app is in active use"
+            ],
+            "backup": false,
+            "basename": "old.tmp",
+            "category": "temporary_file",
+            "file": {
+              "clone": null,
+              "cloud": false,
+              "device": "<DEV>",
+              "hardlink": false,
+              "identity": "<IDENT>",
+              "modified": "<TIME>",
+              "path": "<ROOT>/old.tmp",
+              "size": 5,
+              "sparse": false,
+              "symlink": false
+            },
+            "kind": "file",
+            "last_accessed": null,
+            "owning_app": null,
+            "reclaimable_bytes": null,
+            "review_status": "REVIEW_WITH_CAUTION"
+          },
+          "limitations": [
+            "Active use, ownership by an app, backup status and reliable access time are unknown.",
+            "Content was not opened. Cloud detection uses conservative known path names and is not exhaustive."
+          ],
+          "manual_inspection": "Reveal the containing folder, check the owning application and backup needs, then decide manually. Keep the file if uncertain.",
+          "paths": [
+            "<ROOT>/old.tmp"
+          ],
+          "possible_consequences": "Removal could lose diagnostic history, offline installers or cached work and require downloads or rebuilding.",
+          "recommendation": "INSPECT",
+          "risk": "MODERATE",
+          "title": "Manual review: temporary_file",
+          "why_flagged": "Recognized file category with modification time older than 30 days; not evidence that removal is safe."
+        }
+      ],
+      "observations": null,
+      "support": "SUPPORTED",
+      "warnings": []
+    }
+  ],
+  "scan_id": "scan-<ID>",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [],
+    "max_bytes": 1073741824,
+    "max_depth": 12,
+    "max_files": 10000,
+    "roots": [
+      "<ROOT>"
+    ]
+  },
+  "selected_features": [
+    "junk"
+  ],
+  "timestamp": "<TIME>",
+  "version": "1.0.0"
+}
+--- stderr
+Scanning the selected execution environment in read-only mode; limits and exclusions apply.
+Saved local report scan-<ID> (exact paths may be sensitive).

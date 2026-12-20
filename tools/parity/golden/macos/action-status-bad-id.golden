@@ -1,0 +1,6 @@
+# case: action-status-bad-id
+# args: action-status --plan ../x --data-dir <DATA>
+exit: 1
+--- stdout
+--- stderr
+Error: invalid scan or finding ID

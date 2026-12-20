@@ -1,0 +1,6 @@
+# case: review-unknown-decision
+# args: review D-000001 --decision delete --scan scan-<ID> --data-dir <DATA>
+exit: 64
+--- stdout
+--- stderr
+Error: decision must be keep, review-later, skip, or mark-reviewed

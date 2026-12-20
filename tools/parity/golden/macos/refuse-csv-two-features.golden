@@ -1,0 +1,6 @@
+# case: refuse-csv-two-features
+# args: scan --confirm-environment --scope <ROOT> --feature junk,duplicates --format csv
+exit: 64
+--- stdout
+--- stderr
+Error: CSV requires a single --feature

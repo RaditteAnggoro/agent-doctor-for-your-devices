@@ -8,7 +8,7 @@ license: MIT
 
 Scan first. Understand everything. Decide yourself.
 
-Requires local terminal/filesystem access and the `agent-doctor` Go CLI. ChromeOS
+Requires local terminal/filesystem access and the `agent-doctor` CLI. ChromeOS
 visibility is limited to accessible Crostini/shared files.
 
 Use the deterministic `agent-doctor` CLI to collect evidence and validate separately requested action plans. This skill supplies
@@ -36,8 +36,9 @@ clear: “What would you like help with? A slow device, storage filling up, or a
 Both answers can be skipped with Enter, `skip` or `lewati`. Do not request a full
 name, email, contact details, age or other identity information.
 
-These are agent-chat rules. The standalone CLI currently has fixed Indonesian
-interactive prompts; it does not infer a language from free text. Translate chat
+These are agent-chat rules. The standalone CLI speaks English, or
+Indonesian with `--lang id` (guided scan, Markdown reports and plans); it does not infer
+a language from free text. Translate chat
 explanations and menu descriptions while preserving commands, flags, paths, IDs,
 plan hashes and machine-readable report fields exactly.
 

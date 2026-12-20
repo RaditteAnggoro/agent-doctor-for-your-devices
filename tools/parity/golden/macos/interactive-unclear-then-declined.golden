@@ -1,0 +1,142 @@
+# case: interactive-unclear-then-declined
+# args: scan --interactive --exclude <ROOT>
+exit: 130
+--- stdout
+--- stderr
+Hi, welcome to Agent Doctor!
+I will help you check this device, from storage to performance, and then choose the steps that fit. We will take it slowly.
+The first check only reads device data. If you later want to delete or uninstall something, you still choose the target and approve its plan first.
+What should I call you? (Optional; press Enter or type skip to skip.)
+A name of up to 40 characters is enough. You can also skip this.
+What should I call you? (Optional; press Enter or type skip to skip.)
+All right, let us go straight on.
+What would you like help with? For example a slow device, full storage or a routine check. (Optional; press Enter or type skip to choose a check right away.)
+Which OS does the device you want to check use?
+1. macOS
+2. Windows
+3. Linux
+4. ChromeOS
+5. Detect for me (default)
+Choose a number or an OS name; press Enter to detect it.
+I did not understand that OS choice. No check has started; please choose one of the options above.
+Which OS does the device you want to check use?
+1. macOS
+2. Windows
+3. Linux
+4. ChromeOS
+5. Detect for me (default)
+Choose a number or an OS name; press Enter to detect it.
+I detected the host macOS; this CLI runs on macOS (native), remote session: no. Is this the device you want to check? (yes/no)
+I have not continued. Type yes if this is the right device, or no to stop.
+I detected the host macOS; this CLI runs on macOS (native), remote session: no. Is this the device you want to check? (yes/no)
+What should we check?
+1. Junk files (junk) — caches, temporary files or old installers
+2. Performance — CPU, RAM, storage and the startup information available
+3. Applications — size, evidence of last opening and review details
+4. Duplicates — files with the same content; they are read to verify this
+5. All
+Choose a number or a feature name. You can pick several, separated by commas; for example 1,3.
+Please choose one of the features above. Your choices have not changed.
+What should we check?
+1. Junk files (junk) — caches, temporary files or old installers
+2. Performance — CPU, RAM, storage and the startup information available
+3. Applications — size, evidence of last opening and review details
+4. Duplicates — files with the same content; they are read to verify this
+5. All
+Choose a number or a feature name. You can pick several, separated by commas; for example 1,3.
+How should we go through the results?
+1. Check + review guidance (default)
+2. Check + report only
+Press Enter for option 1.
+Please choose 1 for review guidance or 2 for the report only.
+How should we go through the results?
+1. Check + review guidance (default)
+2. Check + report only
+Press Enter for option 1.
+Which folder may I check? Type its location, for example ~/Downloads. Protected and cloud folders, symlinks and other volumes are still skipped.
+I need a clear folder first. Type its location, or type cancel.
+Which folder may I check? Type its location, for example ~/Downloads. Protected and cloud folders, symlinks and other volumes are still skipped.
+Please type the full folder location without .., so the scope is clear.
+Which folder may I check? Type its location, for example ~/Downloads. Protected and cloud folders, symlinks and other volumes are still skipped.
+That folder cannot be used: lstat <ROOT>/tidak-ada: no such file or directory
+Try another location, or type cancel.
+Which folder may I check? Type its location, for example ~/Downloads. Protected and cloud folders, symlinks and other volumes are still skipped.
+OK, before we start, let us confirm the choices:
+- Host: macOS; CLI: macOS; environment: native; remote: no
+- To check: junk files
+- Folder: <ROOT>
+- Protected folders, recognized cloud folders, symlinks and other volumes are still skipped.
+- Also excluded: <ROOT>
+- Limits: 10000 entries, depth 12, reading at most 1073741824 bytes, time 30s; CPU sample 3s.
+- The result is shown in the terminal; no report file is saved.
+This check only reads device data. Start now? (yes/no)
+OK, we stop here. 0 files removed, 0 apps uninstalled, 0 processes stopped.
+--- stderr --lang id
+Hai, selamat datang di Agent Doctor!
+Aku bantu kamu cek kondisi perangkat, dari storage sampai performa, lalu pilih langkah yang cocok. Kita mulai pelan-pelan, ya.
+Cek awal cuma baca data perangkat. Kalau nanti mau hapus atau uninstall, kamu tetap pilih target dan setujui rencananya dulu.
+Biar ngobrolnya enak, aku panggil kamu siapa? (Opsional; Enter atau ketik lewati kalau mau skip.)
+Nama panggilan cukup sampai 40 karakter, ya. Kamu juga boleh lewati.
+Biar ngobrolnya enak, aku panggil kamu siapa? (Opsional; Enter atau ketik lewati kalau mau skip.)
+Boleh, kita langsung lanjut aja.
+Lagi pengin dibantu soal apa? Misalnya perangkat terasa lemot, storage penuh, atau cek rutin. (Opsional; Enter atau lewati buat langsung pilih pemeriksaan.)
+Perangkat yang mau kita cek pakai OS apa?
+1. macOS
+2. Windows
+3. Linux
+4. ChromeOS
+5. Bantu deteksi (default)
+Pilih nomor atau nama OS; Enter buat deteksi otomatis.
+Aku belum nangkap pilihan OS-nya. Belum ada pemeriksaan yang dimulai; pilih salah satu opsi tadi, ya.
+Perangkat yang mau kita cek pakai OS apa?
+1. macOS
+2. Windows
+3. Linux
+4. ChromeOS
+5. Bantu deteksi (default)
+Pilih nomor atau nama OS; Enter buat deteksi otomatis.
+Aku mendeteksi host macOS; CLI ini jalan di macOS (native), sesi remote: tidak. Ini perangkat yang mau kamu cek? (ya/tidak)
+Belum aku lanjutkan. Ketik ya kalau perangkatnya benar, atau tidak buat berhenti.
+Aku mendeteksi host macOS; CLI ini jalan di macOS (native), sesi remote: tidak. Ini perangkat yang mau kamu cek? (ya/tidak)
+Mau kita cek yang mana?
+1. File sisa (junk) — cache, file sementara, atau installer lama
+2. Performa — CPU, RAM, storage, dan info startup yang tersedia
+3. Aplikasi — ukuran, bukti terakhir dibuka, dan info buat review
+4. Duplikat — file dengan isi sama; isinya dibaca untuk verifikasi
+5. Semua
+Pilih nomor atau nama fitur. Boleh beberapa, pisahkan dengan koma; contoh 1,3.
+Pilih dulu salah satu fitur tadi, ya. Pilihanmu belum aku ubah.
+Mau kita cek yang mana?
+1. File sisa (junk) — cache, file sementara, atau installer lama
+2. Performa — CPU, RAM, storage, dan info startup yang tersedia
+3. Aplikasi — ukuran, bukti terakhir dibuka, dan info buat review
+4. Duplikat — file dengan isi sama; isinya dibaca untuk verifikasi
+5. Semua
+Pilih nomor atau nama fitur. Boleh beberapa, pisahkan dengan koma; contoh 1,3.
+Enaknya hasilnya mau dibahas gimana?
+1. Cek + panduan review (default)
+2. Cek + laporan saja
+Enter buat pilihan 1.
+Pilih 1 buat panduan review atau 2 buat laporan saja, ya.
+Enaknya hasilnya mau dibahas gimana?
+1. Cek + panduan review (default)
+2. Cek + laporan saja
+Enter buat pilihan 1.
+Folder mana yang boleh aku periksa? Tulis lokasinya, misalnya ~/Downloads. Folder terlindungi/cloud, symlink, dan volume lain tetap dilewati.
+Aku perlu pilihan folder yang jelas dulu. Boleh tulis lokasinya atau ketik batal.
+Folder mana yang boleh aku periksa? Tulis lokasinya, misalnya ~/Downloads. Folder terlindungi/cloud, symlink, dan volume lain tetap dilewati.
+Tulis lokasi folder lengkap tanpa .., ya, supaya cakupannya jelas.
+Folder mana yang boleh aku periksa? Tulis lokasinya, misalnya ~/Downloads. Folder terlindungi/cloud, symlink, dan volume lain tetap dilewati.
+Folder itu belum bisa dipakai: lstat <ROOT>/tidak-ada: no such file or directory
+Coba lokasi lain, atau ketik batal.
+Folder mana yang boleh aku periksa? Tulis lokasinya, misalnya ~/Downloads. Folder terlindungi/cloud, symlink, dan volume lain tetap dilewati.
+Oke, sebelum mulai, kita pastikan pilihannya dulu:
+- Host: macOS; CLI: macOS; lingkungan: native; remote: tidak
+- Yang dicek: file sisa
+- Folder: <ROOT>
+- Folder terlindungi, cloud yang dikenali, symlink, dan perpindahan volume tetap dilewati.
+- Pengecualian tambahan: <ROOT>
+- Batas: 10000 entri, kedalaman 12, pembacaan isi maksimal 1073741824 byte, waktu 30s; sampel CPU 3s.
+- Hasil tampil di terminal; laporan tidak disimpan ke file.
+Pemeriksaan ini cuma baca data perangkat. Lanjut cek sekarang? (ya/tidak)
+Oke, kita berhenti di sini. 0 file dihapus, 0 aplikasi di-uninstall, 0 proses dihentikan.

@@ -1,0 +1,6 @@
+# case: plan-no-read-budget
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding D-000001 --action trash --backup-reviewed --target <ROOT>/dup/a.txt --keep <ROOT>/dup/b.txt --max-bytes 0
+exit: 64
+--- stdout
+--- stderr
+Error: action read budget must be 1 byte..64GiB

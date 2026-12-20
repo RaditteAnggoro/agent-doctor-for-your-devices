@@ -1,0 +1,6 @@
+# case: session-cancel
+# args: session cancel scan-<ID> --data-dir <DATA>
+exit: 0
+--- stdout
+Review session cancelled; report retained. No source items changed.
+--- stderr

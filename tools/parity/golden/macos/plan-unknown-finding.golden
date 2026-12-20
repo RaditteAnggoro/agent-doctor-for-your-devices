@@ -1,0 +1,6 @@
+# case: plan-unknown-finding
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding D-999999 --backup-reviewed
+exit: 64
+--- stdout
+--- stderr
+Error: finding is not in this scan

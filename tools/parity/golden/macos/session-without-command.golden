@@ -1,0 +1,6 @@
+# case: session-without-command
+# args: session
+exit: 64
+--- stdout
+--- stderr
+Error: session requires list, resume ID or cancel ID

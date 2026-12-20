@@ -1,0 +1,13 @@
+[package]
+name = "workspace-rules"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Checks the crate boundaries promised in docs/adr/0001-rust-migration.md"
+
+[dependencies]
+
+[lints]
+workspace = true

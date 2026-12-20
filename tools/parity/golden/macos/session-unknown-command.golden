@@ -1,0 +1,6 @@
+# case: session-unknown-command
+# args: session open
+exit: 64
+--- stdout
+--- stderr
+Error: unknown session subcommand

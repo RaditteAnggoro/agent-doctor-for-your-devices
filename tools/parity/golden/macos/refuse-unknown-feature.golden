@@ -1,0 +1,6 @@
+# case: refuse-unknown-feature
+# args: scan --confirm-environment --scope <ROOT> --feature junk,browser
+exit: 64
+--- stdout
+--- stderr
+Error: select --feature junk,performance,applications,duplicates or --all

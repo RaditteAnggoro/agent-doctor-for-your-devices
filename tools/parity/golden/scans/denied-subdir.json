@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0",
+  "product": "Agent Doctor For Your Devices",
+  "version": "0.3.0",
+  "scan_id": "scan-000000000000000000000000",
+  "timestamp": "2026-12-20T12:00:00Z",
+  "display_timezone": "UTC",
+  "environment": {
+    "os": "darwin",
+    "host_os": "darwin",
+    "architecture": "arm64",
+    "type": "native",
+    "remote": false,
+    "os_version": "",
+    "tools": null,
+    "limitations": null
+  },
+  "scope": {
+    "roots": [
+      "<BASE>/root"
+    ],
+    "exclusions": [],
+    "max_files": 10000,
+    "max_depth": 12,
+    "max_bytes": 1073741824
+  },
+  "selected_features": [
+    "junk",
+    "duplicates"
+  ],
+  "method": "read-only-v1",
+  "elapsed_seconds": 0,
+  "permissions": "current user only; no escalation",
+  "accuracy_notes": [
+    "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.",
+    "Unknown measurements remain null; snapshot evidence can become stale."
+  ],
+  "results": [
+    {
+      "feature": "junk",
+      "support": "PARTIAL",
+      "coverage": {
+        "status": "PARTIAL",
+        "visited": 4,
+        "inaccessible": 1,
+        "skipped": 0,
+        "bytes_read": 0
+      },
+      "findings": null,
+      "warnings": [
+        "directory inaccessible: \"<BASE>/root/locked \\\"q\\\" \\\\ \\u202egpj.exe\""
+      ],
+      "errors": null,
+      "observations": null,
+      "collection_method": "bounded metadata walk; category and modification age; no file content reads"
+    },
+    {
+      "feature": "duplicates",
+      "support": "PARTIAL",
+      "coverage": {
+        "status": "PARTIAL",
+        "visited": 4,
+        "inaccessible": 1,
+        "skipped": 0,
+        "bytes_read": 112
+      },
+      "findings": [
+        {
+          "id": "D-000001",
+          "feature": "duplicates",
+          "title": "Exact content group",
+          "paths": [
+            "<BASE>/root/ok/a.txt",
+            "<BASE>/root/ok/b.txt"
+          ],
+          "risk": "MODERATE",
+          "confidence": "HIGH",
+          "recommendation": "INSPECT",
+          "why_flagged": "Full streaming SHA-256 and byte comparison matched distinct files at collection time.",
+          "evidence": [
+            "SHA-256: ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+            "2 distinct files"
+          ],
+          "limitations": [
+            "Physical savings unknown: sparse allocation, clones and snapshots may share storage.",
+            "Known cloud/library paths are excluded; other sync or backup locations may be unrecognized.",
+            "Concurrent writers can change files after this observation."
+          ],
+          "possible_consequences": "Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.",
+          "manual_inspection": "Compare every path and its role in backups or applications. Keep all files in this tool; use the OS UI only after your own decision.",
+          "decision": {
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "COMPARE_COPIES",
+            "action_type": "COMPARE_DUPLICATES",
+            "reasons": [
+              "2 members; EXACT_CONTENT / SHA-256 verification; logical redundant bytes 28."
+            ],
+            "missing_evidence": [
+              "The purpose, external references and backup role of each copy are unknown.",
+              "Physical storage recovery, clones and snapshot sharing are unknown.",
+              "Collection coverage is PARTIAL; this is a scoped observation, not a complete device assessment."
+            ],
+            "action_blockers": [
+              "This read-only review is not execution approval. A later action requires exact targets, current identity checks, consequences and explicit user confirmation."
+            ],
+            "questions": [
+              "Which exact path should remain available, and which applications or projects reference each copy?",
+              "Are these intentional backups, exports or app-managed uploads?",
+              "Has each proposed removal target been revalidated since this scan?"
+            ],
+            "next_steps": [
+              "Compare every member path, modification date, size and link flags.",
+              "Choose a retained path explicitly; the displayed suggestion is only a neutral review starting point.",
+              "Keep all app-managed or referenced copies until their owners and recovery requirements are established."
+            ],
+            "potential_logical_bytes": 28
+          },
+          "duplicate": {
+            "match_type": "EXACT_CONTENT",
+            "hash_algorithm": "SHA-256",
+            "digest": "ba0918158b58379d14db0531151b0877cca21a7abde6e762412b725dcadbb7d4",
+            "members": [
+              {
+                "path": "<BASE>/root/ok/a.txt",
+                "size": 28,
+                "modified": "2026-12-19T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              },
+              {
+                "path": "<BASE>/root/ok/b.txt",
+                "size": 28,
+                "modified": "2026-12-19T00:00:00Z",
+                "device": "<DEV>",
+                "identity": "<IDENT>",
+                "hardlink": false,
+                "symlink": false,
+                "sparse": false,
+                "clone": null,
+                "cloud": false
+              }
+            ],
+            "suggested_retain": "<BASE>/root/ok/a.txt",
+            "retain_reason": "Lexicographically first path is a neutral review starting point; no preference based on unknown file purpose.",
+            "logical_redundant_bytes": 28,
+            "physical_reclaimable_bytes": null,
+            "backup_warning": "Backup and unrecognized sync ownership are unknown. Retain all files until reviewed."
+          }
+        }
+      ],
+      "warnings": [
+        "directory inaccessible: \"<BASE>/root/locked \\\"q\\\" \\\\ \\u202egpj.exe\""
+      ],
+      "errors": null,
+      "observations": null,
+      "collection_method": "size grouping, sequential streaming SHA-256, full byte comparison; bounded 128KiB buffers"
+    }
+  ],
+  "actual_changes": {
+    "files_removed": 0,
+    "apps_uninstalled": 0,
+    "processes_stopped": 0
+  }
+}

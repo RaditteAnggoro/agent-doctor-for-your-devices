@@ -1,0 +1,6 @@
+# case: scan-without-scope
+# args: scan --feature junk --confirm-environment
+exit: 64
+--- stdout
+--- stderr
+Error: filesystem scans require explicit --scope; --all grants no whole-disk permission

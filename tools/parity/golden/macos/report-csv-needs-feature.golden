@@ -1,0 +1,6 @@
+# case: report-csv-needs-feature
+# args: report --format csv --scan scan-<ID> --data-dir <DATA>
+exit: 64
+--- stdout
+--- stderr
+Error: CSV requires --feature junk|performance|applications|duplicates; export each feature separately

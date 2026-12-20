@@ -1,0 +1,6 @@
+# case: session-reveal
+# args: reveal D-000001 --scan scan-<ID> --data-dir <DATA>
+exit: 0
+--- stdout
+Navigate manually to containing folder: "<ROOT>/dup"
+--- stderr

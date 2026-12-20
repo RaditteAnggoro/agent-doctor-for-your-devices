@@ -1,0 +1,6 @@
+# case: plan-junk-wrong-finding
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding J-000001 --action trash --backup-reviewed --target <ROOT>/old.tmp
+exit: 64
+--- stdout
+--- stderr
+Error: target is not a file recorded in this finding

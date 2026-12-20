@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "scan_id": "scan-e85fea0f6fadb1e5643d4eb7",
+  "status": "ACTIVE",
+  "decisions": {
+    "D-000001": {
+      "decision": "keep",
+      "note": "two copies on purpose",
+      "updated_at": "2026-12-20T10:59:51.917464Z"
+    },
+    "J-000001": {
+      "decision": "review-later",
+      "note": "",
+      "updated_at": "2026-12-20T10:59:51.950828Z"
+    }
+  }
+}

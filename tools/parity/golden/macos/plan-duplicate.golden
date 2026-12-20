@@ -1,0 +1,19 @@
+# case: plan-duplicate
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding D-000001 --action trash --backup-reviewed --target <ROOT>/dup/b.txt --keep <ROOT>/dup/a.txt
+exit: 0
+--- stdout
+Experimental action plan plan-<ID>
+Action: TRASH_FILE
+Exact target: <ROOT>/dup/b.txt
+Source finding: scan-<ID> / D-000001
+Logical bytes: 28 (physical recovery unknown)
+Expires: <TIME>
+Retain: <ROOT>/dup/a.txt
+- Copies may be intentional backups or needed by different applications. Manual removal can propagate through sync.
+- Only this exact regular file is moved to OS Trash; other files remain. Physical space is not promised while Trash retains it.
+- Backup retention was acknowledged by the user; the tool did not create a backup.
+Recovery: Restore the item manually from OS Trash to the original target path. Do not empty Trash; subscriptions and external app data are retained. No permanent deletion fallback exists.
+No target changed. Review the entire plan, then explicitly approve its hash using:
+agent-doctor apply --enable-actions --plan plan-<ID> --approve <HASH>
+Use the same --data-dir as this plan when overriding the default storage.
+--- stderr

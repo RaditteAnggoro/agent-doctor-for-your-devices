@@ -1,0 +1,6 @@
+# case: plan-without-target
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding D-000001 --action trash --backup-reviewed
+exit: 64
+--- stdout
+--- stderr
+Error: an exact --target path is required

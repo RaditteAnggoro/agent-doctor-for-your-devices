@@ -1,0 +1,6 @@
+# case: plan-after-cancel
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding D-000001 --action trash --backup-reviewed --target <ROOT>/dup/b.txt --keep <ROOT>/dup/a.txt
+exit: 64
+--- stdout
+--- stderr
+Error: cancelled review session cannot create action plans

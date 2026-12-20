@@ -1,0 +1,6 @@
+# case: doctor-with-flags
+# args: doctor --all
+exit: 64
+--- stdout
+--- stderr
+Error: doctor accepts no flags

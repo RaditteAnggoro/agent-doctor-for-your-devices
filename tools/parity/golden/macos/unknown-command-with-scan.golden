@@ -1,0 +1,6 @@
+# case: unknown-command-with-scan
+# args: bogus --scan scan-<ID> --data-dir <DATA>
+exit: 64
+--- stdout
+--- stderr
+Error: unknown command; see --help

@@ -1,0 +1,6 @@
+# case: plan-without-backup-review
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding D-000001 --action trash --target <ROOT>/dup/a.txt
+exit: 64
+--- stdout
+--- stderr
+Error: review backup/retention needs, then explicitly pass --backup-reviewed

@@ -1,0 +1,292 @@
+# case: junk-json-share-safe
+# args: scan --feature junk --scope <ROOT> --format json --confirm-environment --share-safe
+exit: 0
+--- stdout
+{
+  "accuracy_notes": [
+    "[REDACTED]",
+    "[REDACTED]"
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 0,
+    "processes_stopped": 0
+  },
+  "display_timezone": "[REDACTED]",
+  "elapsed_seconds": "<VOLATILE>",
+  "environment": {
+    "architecture": "<VOLATILE>",
+    "host_os": "[REDACTED]",
+    "limitations": [],
+    "os": "[REDACTED]",
+    "os_version": "<VOLATILE>",
+    "remote": false,
+    "tools": "<VOLATILE>"",
+      "[REDACTED]",
+      "[REDACTED]"
+    ],
+    "type": "[REDACTED]"
+  },
+  "method": "[REDACTED]",
+  "permissions": "[REDACTED]",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "[REDACTED]",
+      "coverage": {
+        "bytes_read": 0,
+        "inaccessible": 0,
+        "skipped": 2,
+        "status": "COMPLETED",
+        "visited": 14
+      },
+      "errors": null,
+      "feature": "junk",
+      "findings": [
+        {
+          "confidence": "MEDIUM",
+          "decision": {
+            "action_blockers": [
+              "[REDACTED]"
+            ],
+            "action_type": "MANUAL_FILE_REVIEW",
+            "missing_evidence": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "next_steps": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "potential_logical_bytes": 22,
+            "questions": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "reasons": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT"
+          },
+          "evidence": [
+            "[REDACTED]",
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "feature": "junk",
+          "id": "J-000001",
+          "junk": {
+            "active_use_hints": [
+              "[REDACTED]"
+            ],
+            "backup": false,
+            "basename": "[REDACTED]",
+            "category": "[REDACTED]",
+            "file": {
+              "clone": null,
+              "cloud": false,
+              "device": "[REDACTED]",
+              "hardlink": false,
+              "identity": "[REDACTED]",
+              "modified": "[REDACTED]",
+              "path": "[REDACTED]",
+              "size": 22,
+              "sparse": false,
+              "symlink": false
+            },
+            "kind": "file",
+            "last_accessed": null,
+            "owning_app": null,
+            "reclaimable_bytes": null,
+            "review_status": "REVIEW_WITH_CAUTION"
+          },
+          "limitations": [
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "manual_inspection": "[REDACTED]",
+          "paths": [
+            "[REDACTED]"
+          ],
+          "possible_consequences": "[REDACTED]",
+          "recommendation": "INSPECT",
+          "risk": "MODERATE",
+          "title": "[REDACTED]",
+          "why_flagged": "[REDACTED]"
+        },
+        {
+          "confidence": "MEDIUM",
+          "decision": {
+            "action_blockers": [
+              "[REDACTED]"
+            ],
+            "action_type": "MANUAL_FILE_REVIEW",
+            "missing_evidence": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "next_steps": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "potential_logical_bytes": 14,
+            "questions": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "reasons": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT"
+          },
+          "evidence": [
+            "[REDACTED]",
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "feature": "junk",
+          "id": "J-000002",
+          "junk": {
+            "active_use_hints": [
+              "[REDACTED]"
+            ],
+            "backup": false,
+            "basename": "[REDACTED]",
+            "category": "[REDACTED]",
+            "file": {
+              "clone": null,
+              "cloud": false,
+              "device": "[REDACTED]",
+              "hardlink": false,
+              "identity": "[REDACTED]",
+              "modified": "[REDACTED]",
+              "path": "[REDACTED]",
+              "size": 14,
+              "sparse": false,
+              "symlink": false
+            },
+            "kind": "file",
+            "last_accessed": null,
+            "owning_app": null,
+            "reclaimable_bytes": null,
+            "review_status": "REVIEW_WITH_CAUTION"
+          },
+          "limitations": [
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "manual_inspection": "[REDACTED]",
+          "paths": [
+            "[REDACTED]"
+          ],
+          "possible_consequences": "[REDACTED]",
+          "recommendation": "INSPECT",
+          "risk": "MODERATE",
+          "title": "[REDACTED]",
+          "why_flagged": "[REDACTED]"
+        },
+        {
+          "confidence": "MEDIUM",
+          "decision": {
+            "action_blockers": [
+              "[REDACTED]"
+            ],
+            "action_type": "MANUAL_FILE_REVIEW",
+            "missing_evidence": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "next_steps": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "potential_logical_bytes": 5,
+            "questions": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "reasons": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "state": "NEEDS_REVIEW",
+            "suggested_choice": "INSPECT"
+          },
+          "evidence": [
+            "[REDACTED]",
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "feature": "junk",
+          "id": "J-000003",
+          "junk": {
+            "active_use_hints": [
+              "[REDACTED]"
+            ],
+            "backup": false,
+            "basename": "[REDACTED]",
+            "category": "[REDACTED]",
+            "file": {
+              "clone": null,
+              "cloud": false,
+              "device": "[REDACTED]",
+              "hardlink": false,
+              "identity": "[REDACTED]",
+              "modified": "[REDACTED]",
+              "path": "[REDACTED]",
+              "size": 5,
+              "sparse": false,
+              "symlink": false
+            },
+            "kind": "file",
+            "last_accessed": null,
+            "owning_app": null,
+            "reclaimable_bytes": null,
+            "review_status": "REVIEW_WITH_CAUTION"
+          },
+          "limitations": [
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "manual_inspection": "[REDACTED]",
+          "paths": [
+            "[REDACTED]"
+          ],
+          "possible_consequences": "[REDACTED]",
+          "recommendation": "INSPECT",
+          "risk": "MODERATE",
+          "title": "[REDACTED]",
+          "why_flagged": "[REDACTED]"
+        }
+      ],
+      "observations": null,
+      "support": "SUPPORTED",
+      "warnings": []
+    }
+  ],
+  "scan_id": "redacted-scan",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [],
+    "max_bytes": 1073741824,
+    "max_depth": 12,
+    "max_files": 10000,
+    "roots": [
+      "[REDACTED]"
+    ]
+  },
+  "selected_features": [
+    "junk"
+  ],
+  "timestamp": "[REDACTED]",
+  "version": "1.0.0"
+}
+--- stderr
+Scanning the selected execution environment in read-only mode; limits and exclusions apply.

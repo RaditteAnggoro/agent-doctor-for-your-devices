@@ -1,0 +1,11 @@
+# case: about
+# args: about
+exit: 0
+--- stdout
+Agent Doctor For Your Devices 1.0.0
+Original creator: Raditte Anggoro
+MIT license (original work), 2026
+Source: https://github.com/RaditteAnggoro/agent-doctor-for-your-devices
+agent-doctor-for-your-devices:raditte-anggoro:2026
+No telemetry or network calls.
+--- stderr

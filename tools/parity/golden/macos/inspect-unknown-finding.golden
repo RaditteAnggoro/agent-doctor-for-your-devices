@@ -1,0 +1,6 @@
+# case: inspect-unknown-finding
+# args: inspect D-999999 --scan scan-<ID> --data-dir <DATA>
+exit: 1
+--- stdout
+--- stderr
+Error: finding is not in this scan

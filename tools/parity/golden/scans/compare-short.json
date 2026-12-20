@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "product": "Agent Doctor For Your Devices",
+  "version": "0.3.0",
+  "scan_id": "scan-000000000000000000000000",
+  "timestamp": "2026-12-20T12:00:00Z",
+  "display_timezone": "UTC",
+  "environment": {
+    "os": "darwin",
+    "host_os": "darwin",
+    "architecture": "arm64",
+    "type": "native",
+    "remote": false,
+    "os_version": "",
+    "tools": null,
+    "limitations": null
+  },
+  "scope": {
+    "roots": [
+      "<BASE>/root"
+    ],
+    "exclusions": [],
+    "max_files": 10000,
+    "max_depth": 12,
+    "max_bytes": 11
+  },
+  "selected_features": [
+    "junk",
+    "duplicates"
+  ],
+  "method": "read-only-v1",
+  "elapsed_seconds": 0,
+  "permissions": "current user only; no escalation",
+  "accuracy_notes": [
+    "No changes to file contents, applications or processes. Filesystem access time may be updated by the OS when reading.",
+    "Unknown measurements remain null; snapshot evidence can become stale."
+  ],
+  "results": [
+    {
+      "feature": "junk",
+      "support": "SUPPORTED",
+      "coverage": {
+        "status": "COMPLETED",
+        "visited": 2,
+        "inaccessible": 0,
+        "skipped": 0,
+        "bytes_read": 0
+      },
+      "findings": null,
+      "warnings": [],
+      "errors": null,
+      "observations": null,
+      "collection_method": "bounded metadata walk; category and modification age; no file content reads"
+    },
+    {
+      "feature": "duplicates",
+      "support": "PARTIAL",
+      "coverage": {
+        "status": "PARTIAL",
+        "visited": 2,
+        "inaccessible": 0,
+        "skipped": 0,
+        "bytes_read": 6
+      },
+      "findings": null,
+      "warnings": [
+        "byte-comparison budget reached; group member omitted"
+      ],
+      "errors": null,
+      "observations": null,
+      "collection_method": "size grouping, sequential streaming SHA-256, full byte comparison; bounded 128KiB buffers"
+    }
+  ],
+  "actual_changes": {
+    "files_removed": 0,
+    "apps_uninstalled": 0,
+    "processes_stopped": 0
+  }
+}

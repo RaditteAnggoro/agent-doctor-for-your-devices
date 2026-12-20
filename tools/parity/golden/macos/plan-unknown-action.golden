@@ -1,0 +1,6 @@
+# case: plan-unknown-action
+# args: plan --enable-actions --scan scan-<ID> --data-dir <DATA> --finding D-000001 --action trash --backup-reviewed --target <ROOT>/dup/a.txt --keep <ROOT>/dup/b.txt --action delete
+exit: 64
+--- stdout
+--- stderr
+Error: action must be trash or uninstall

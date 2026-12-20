@@ -1,0 +1,6 @@
+# case: refuse-limits
+# args: scan --confirm-environment --scope <ROOT> --feature junk --max-files 0
+exit: 64
+--- stdout
+--- stderr
+Error: invalid resource limits: files 1..100000, depth 0..64, bytes 0..64GiB, timeout 0..10m

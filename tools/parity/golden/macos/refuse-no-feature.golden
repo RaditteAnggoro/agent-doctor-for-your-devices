@@ -1,0 +1,6 @@
+# case: refuse-no-feature
+# args: scan --confirm-environment --scope <ROOT>
+exit: 64
+--- stdout
+--- stderr
+Error: select --feature junk,performance,applications,duplicates or --all

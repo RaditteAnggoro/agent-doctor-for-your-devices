@@ -1,0 +1,6 @@
+# case: refuse-sample
+# args: scan --confirm-environment --scope <ROOT> --feature junk --sample-duration 200ms
+exit: 64
+--- stdout
+--- stderr
+Error: sample-duration must be between 1s and 30s

@@ -1,0 +1,6 @@
+# case: apply-bad-plan-id
+# args: apply --enable-actions --data-dir <DATA> --plan ../x --approve <HASH>
+exit: 1
+--- stdout
+--- stderr
+Error: invalid scan or finding ID

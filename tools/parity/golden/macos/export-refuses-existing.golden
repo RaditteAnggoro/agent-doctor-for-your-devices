@@ -1,0 +1,6 @@
+# case: export-refuses-existing
+# args: export --scan scan-<ID> --data-dir <DATA> --format markdown --output <OUT>/report.md
+exit: 1
+--- stdout
+--- stderr
+Error: openat report.md: file exists

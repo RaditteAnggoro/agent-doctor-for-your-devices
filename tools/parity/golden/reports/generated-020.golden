@@ -1,0 +1,2804 @@
+=== json "" share-safe=false
+{
+  "accuracy_notes": [
+    "\\."
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "junk",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "HELPER",
+    "host_os": "NEEDS_REVIEW",
+    "limitations": [],
+    "os": "\\.",
+    "os_version": "J-00000x",
+    "remote": false,
+    "tools": [
+      "0.3.0"
+    ],
+    "type": "/synthetic/資料/file one.tmp"
+  },
+  "method": " \t=cmd()",
+  "permissions": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+      "coverage": {
+        "bytes_read": 1000000,
+        "inaccessible": 1005,
+        "skipped": -1,
+        "status": "/synthetic/資料/file one.tmp",
+        "visited": 1005
+      },
+      "errors": [
+        "plain",
+        "\u202e=cmd()",
+        "HIGH"
+      ],
+      "feature": "performance",
+      "findings": [
+        {
+          "confidence": "/synthetic/資料/file one.tmp",
+          "evidence": [
+            "[REDACTED]"
+          ],
+          "feature": "performance",
+          "id": "SHA-256",
+          "limitations": [
+            "HIGH"
+          ],
+          "manual_inspection": "SHA-256",
+          "paths": [
+            "[REDACTED]",
+            "NEEDS_REVIEW",
+            "J-00000x"
+          ],
+          "performance": {
+            "cpu_percent": null,
+            "cpu_semantics": "0.3.0",
+            "dependency_notes": "J-00000x",
+            "disk_available_bytes": null,
+            "disk_total_bytes": 9007199254740993,
+            "executable_path": " -x",
+            "logical_cpus": 1000,
+            "memory_available_bytes": 0,
+            "memory_compressed_bytes": -9223372036854775808,
+            "memory_free_bytes": 9007199254740993,
+            "memory_pressure_level": "\u202e=cmd()",
+            "memory_pressure_reason": "file",
+            "memory_total_bytes": 1,
+            "observation_seconds": 0.1,
+            "observed_impact": "-2",
+            "owner": "PARTIAL",
+            "pid": null,
+            "process_name": null,
+            "rss_bytes": 1000,
+            "running": false,
+            "startup_source": null,
+            "swap_used_bytes": null
+          },
+          "possible_consequences": "SHA-256",
+          "recommendation": "EXACT_CONTENT",
+          "risk": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+          "title": " -x",
+          "why_flagged": "line\nbreak\r\n\u001b[31mred\u0007\u0000"
+        }
+      ],
+      "observations": null,
+      "support": "COMPLETED",
+      "warnings": null
+    },
+    {
+      "collection_method": "NEEDS_REVIEW",
+      "coverage": {
+        "bytes_read": 1005,
+        "inaccessible": 1,
+        "skipped": 9007199254740993,
+        "status": "",
+        "visited": 1000000000
+      },
+      "errors": [
+        "a,b;\"quoted\"",
+        "\u202e=cmd()"
+      ],
+      "feature": "applications",
+      "findings": [
+        {
+          "application": {
+            "app_role": "HELPER",
+            "bundle_id": "SHA-256",
+            "dependency_notes": "[REDACTED]",
+            "install_size_bytes": 1000000,
+            "installed_at": "0001-01-01T00:00:00Z",
+            "last_usage": "1970-01-01T00:00:00.5-03:30",
+            "location": "HELPER",
+            "name": "2026-01-01T00:00:00Z",
+            "related_apps": [
+              "INSPECT"
+            ],
+            "related_services": [
+              "\u2028\u2029\ufeff\u00ad\u0890\ud804\udccd\udb40\udc01😀",
+              "junk"
+            ],
+            "running": false,
+            "running_reason": "COMPLETED",
+            "size_limitations": [
+              "HIGH",
+              "\u2028\u2029\ufeff\u00ad\u0890\ud804\udccd\udb40\udc01😀",
+              "@x"
+            ],
+            "size_method": "HELPER",
+            "size_status": "HIGH",
+            "source": "J-000001",
+            "uninstall_method": "junk",
+            "updated_at": "2025-12-31T23:59:59.999999999Z",
+            "usage_provenance": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+            "usage_reason": "UNKNOWN",
+            "usage_status": "HELPER",
+            "version": "0.3.0"
+          },
+          "confidence": "\\.",
+          "decision": {
+            "action_blockers": [
+              "=HYPERLINK(\"https://invalid.test\")",
+              "+1",
+              "SHA-256"
+            ],
+            "action_type": "\u202e=cmd()",
+            "missing_evidence": [
+              "\u202e=cmd()",
+              "plain",
+              " -x"
+            ],
+            "next_steps": null,
+            "potential_logical_bytes": null,
+            "questions": [],
+            "reasons": [],
+            "state": "a,b;\"quoted\"",
+            "suggested_choice": "J-00000x"
+          },
+          "evidence": [
+            "COMPLETED",
+            "SHA-256"
+          ],
+          "feature": "applications",
+          "id": "-2",
+          "limitations": null,
+          "manual_inspection": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+          "paths": [
+            "line\nbreak\r\n\u001b[31mred\u0007\u0000"
+          ],
+          "possible_consequences": "PARTIAL",
+          "recommendation": "",
+          "risk": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+          "title": "J-00000x",
+          "why_flagged": "junk"
+        }
+      ],
+      "observations": [
+        "+1",
+        " \t=cmd()"
+      ],
+      "support": "2026-01-01T00:00:00Z",
+      "warnings": []
+    },
+    {
+      "collection_method": "@x",
+      "coverage": {
+        "bytes_read": 1005,
+        "inaccessible": -9223372036854775808,
+        "skipped": 1000000,
+        "status": "EXACT_CONTENT",
+        "visited": 0
+      },
+      "errors": [
+        "MEDIUM"
+      ],
+      "feature": "duplicates",
+      "findings": [
+        {
+          "confidence": "2026-01-01T00:00:00Z",
+          "decision": {
+            "action_blockers": [
+              " \t=cmd()",
+              "=HYPERLINK(\"https://invalid.test\")"
+            ],
+            "action_type": "line\nbreak\r\n\u001b[31mred\u0007\u0000",
+            "missing_evidence": [
+              "2026-01-01T00:00:00Z",
+              "\u2028\u2029\ufeff\u00ad\u0890\ud804\udccd\udb40\udc01😀"
+            ],
+            "next_steps": [],
+            "potential_logical_bytes": 9223372036854775807,
+            "questions": [
+              "J-000001",
+              "\\.",
+              "-2"
+            ],
+            "reasons": [
+              "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+              "+1"
+            ],
+            "state": "plain",
+            "suggested_choice": "HIGH"
+          },
+          "evidence": [
+            "AVAILABLE",
+            "plain",
+            "COMPLETED"
+          ],
+          "feature": "duplicates",
+          "id": "HIGH",
+          "limitations": [
+            " \t=cmd()",
+            "AVAILABLE",
+            "0.3.0"
+          ],
+          "manual_inspection": "COMPLETED",
+          "paths": [],
+          "possible_consequences": "MEDIUM",
+          "recommendation": "SHA-256",
+          "risk": "\u202e=cmd()",
+          "title": "NEEDS_REVIEW",
+          "why_flagged": "plain"
+        }
+      ],
+      "observations": [],
+      "support": " -x",
+      "warnings": [
+        "HIGH"
+      ]
+    }
+  ],
+  "scan_id": "generated-020",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "+1",
+      ""
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "\\."
+    ]
+  },
+  "selected_features": [],
+  "timestamp": "2026-01-01T00:00:00Z",
+  "version": "9.9.9"
+}
+=== json "" share-safe=true
+{
+  "accuracy_notes": [
+    "[REDACTED]"
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "[REDACTED]",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "[REDACTED]",
+    "host_os": "[REDACTED]",
+    "limitations": [],
+    "os": "[REDACTED]",
+    "os_version": "[REDACTED]",
+    "remote": false,
+    "tools": [
+      "[REDACTED]"
+    ],
+    "type": "[REDACTED]"
+  },
+  "method": "[REDACTED]",
+  "permissions": "[REDACTED]",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "[REDACTED]",
+      "coverage": {
+        "bytes_read": 1000000,
+        "inaccessible": 1005,
+        "skipped": -1,
+        "status": "[REDACTED]",
+        "visited": 1005
+      },
+      "errors": [
+        "[REDACTED]",
+        "[REDACTED]",
+        "[REDACTED]"
+      ],
+      "feature": "performance",
+      "findings": [
+        {
+          "confidence": "[REDACTED]",
+          "evidence": [
+            "[REDACTED]"
+          ],
+          "feature": "performance",
+          "id": "[REDACTED]",
+          "limitations": [
+            "[REDACTED]"
+          ],
+          "manual_inspection": "[REDACTED]",
+          "paths": [
+            "[REDACTED]",
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "performance": {
+            "cpu_percent": null,
+            "cpu_semantics": "[REDACTED]",
+            "dependency_notes": "[REDACTED]",
+            "disk_available_bytes": null,
+            "disk_total_bytes": 9007199254740993,
+            "executable_path": "[REDACTED]",
+            "logical_cpus": 1000,
+            "memory_available_bytes": 0,
+            "memory_compressed_bytes": -9223372036854775808,
+            "memory_free_bytes": 9007199254740993,
+            "memory_pressure_level": "[REDACTED]",
+            "memory_pressure_reason": "[REDACTED]",
+            "memory_total_bytes": 1,
+            "observation_seconds": 0.1,
+            "observed_impact": "[REDACTED]",
+            "owner": "[REDACTED]",
+            "pid": null,
+            "process_name": null,
+            "rss_bytes": 1000,
+            "running": false,
+            "startup_source": null,
+            "swap_used_bytes": null
+          },
+          "possible_consequences": "[REDACTED]",
+          "recommendation": "[REDACTED]",
+          "risk": "[REDACTED]",
+          "title": "[REDACTED]",
+          "why_flagged": "[REDACTED]"
+        }
+      ],
+      "observations": null,
+      "support": "[REDACTED]",
+      "warnings": null
+    },
+    {
+      "collection_method": "[REDACTED]",
+      "coverage": {
+        "bytes_read": 1005,
+        "inaccessible": 1,
+        "skipped": 9007199254740993,
+        "status": "[REDACTED]",
+        "visited": 1000000000
+      },
+      "errors": [
+        "[REDACTED]",
+        "[REDACTED]"
+      ],
+      "feature": "applications",
+      "findings": [
+        {
+          "application": {
+            "app_role": "HELPER",
+            "bundle_id": "[REDACTED]",
+            "dependency_notes": "[REDACTED]",
+            "install_size_bytes": 1000000,
+            "installed_at": "[REDACTED]",
+            "last_usage": "[REDACTED]",
+            "location": "[REDACTED]",
+            "name": "[REDACTED]",
+            "related_apps": [
+              "[REDACTED]"
+            ],
+            "related_services": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "running": false,
+            "running_reason": "[REDACTED]",
+            "size_limitations": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "size_method": "[REDACTED]",
+            "size_status": "[REDACTED]",
+            "source": "[REDACTED]",
+            "uninstall_method": "[REDACTED]",
+            "updated_at": "[REDACTED]",
+            "usage_provenance": "[REDACTED]",
+            "usage_reason": "[REDACTED]",
+            "usage_status": "[REDACTED]",
+            "version": "0.3.0"
+          },
+          "confidence": "[REDACTED]",
+          "decision": {
+            "action_blockers": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "action_type": "[REDACTED]",
+            "missing_evidence": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "next_steps": null,
+            "potential_logical_bytes": null,
+            "questions": [],
+            "reasons": [],
+            "state": "[REDACTED]",
+            "suggested_choice": "[REDACTED]"
+          },
+          "evidence": [
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "feature": "applications",
+          "id": "[REDACTED]",
+          "limitations": null,
+          "manual_inspection": "[REDACTED]",
+          "paths": [
+            "[REDACTED]"
+          ],
+          "possible_consequences": "[REDACTED]",
+          "recommendation": "[REDACTED]",
+          "risk": "[REDACTED]",
+          "title": "[REDACTED]",
+          "why_flagged": "[REDACTED]"
+        }
+      ],
+      "observations": [
+        "[REDACTED]",
+        "[REDACTED]"
+      ],
+      "support": "[REDACTED]",
+      "warnings": []
+    },
+    {
+      "collection_method": "[REDACTED]",
+      "coverage": {
+        "bytes_read": 1005,
+        "inaccessible": -9223372036854775808,
+        "skipped": 1000000,
+        "status": "[REDACTED]",
+        "visited": 0
+      },
+      "errors": [
+        "[REDACTED]"
+      ],
+      "feature": "duplicates",
+      "findings": [
+        {
+          "confidence": "[REDACTED]",
+          "decision": {
+            "action_blockers": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "action_type": "[REDACTED]",
+            "missing_evidence": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "next_steps": [],
+            "potential_logical_bytes": 9223372036854775807,
+            "questions": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "reasons": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "state": "[REDACTED]",
+            "suggested_choice": "[REDACTED]"
+          },
+          "evidence": [
+            "[REDACTED]",
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "feature": "duplicates",
+          "id": "[REDACTED]",
+          "limitations": [
+            "[REDACTED]",
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "manual_inspection": "[REDACTED]",
+          "paths": [],
+          "possible_consequences": "[REDACTED]",
+          "recommendation": "[REDACTED]",
+          "risk": "[REDACTED]",
+          "title": "[REDACTED]",
+          "why_flagged": "[REDACTED]"
+        }
+      ],
+      "observations": [],
+      "support": "[REDACTED]",
+      "warnings": [
+        "[REDACTED]"
+      ]
+    }
+  ],
+  "scan_id": "redacted-scan",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "[REDACTED]",
+      "[REDACTED]"
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "[REDACTED]"
+    ]
+  },
+  "selected_features": [],
+  "timestamp": "[REDACTED]",
+  "version": "[REDACTED]"
+}
+=== markdown "" share-safe=false
+# Agent Doctor For Your Devices — Review report
+
+Scan: generated-020 · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## performance
+
+Support: COMPLETED · Coverage: /synthetic/資料/file one.tmp · Findings: 1
+
+| ID | Process / observation | CPU % (100% = one logical core) | RSS / working set | Window seconds | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| SHA-256 |  -x | UNKNOWN (not collected in this scan) | 1.00 KB (1000 bytes) | 0.1 | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ / Not assessed in this scan |
+
+Rows are limited by collector coverage and are not a complete CPU ranking. RSS can include shared pages. Compare the actual observation window with the workload before diagnosing persistent slowness.
+
+Collection method: &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1000000 |
+| inaccessible | 1005 |
+| skipped | -1 |
+| status | /synthetic/資料/file one.tmp |
+| visited | 1005 |
+
+**Collection errors**
+
+- plain
+- \\u{202e}=cmd()
+- HIGH
+
+### SHA-256 —  -x
+
+Risk: &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ · Confidence: /synthetic/資料/file one.tmp · Guidance: EXACT\_CONTENT
+
+**Why review:** line\\u{000a}break\\u{000d}\\u{000a}\\u{001b}\[31mred\\u{0007}\\u{0000}\\u{007f}\\u{0085}
+
+**Possible consequences:** SHA-256
+
+**Manual inspection:** SHA-256
+
+**Exact locations**
+
+- \[REDACTED\]
+- NEEDS\_REVIEW
+- J-00000x
+
+**Evidence**
+
+- \[REDACTED\]
+
+**Limitations**
+
+- HIGH
+
+**Decision preparation:** Not assessed in this stored scan. Review the recorded evidence and collect missing facts before a later action.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| cpu percent | UNKNOWN (not collected in this scan) |
+| cpu semantics | 0.3.0 |
+| dependency notes | J-00000x |
+| disk available bytes | UNKNOWN (not collected in this scan) |
+| disk total bytes | 9007199254740993 |
+| executable path |  -x |
+| logical cpus | 1000 |
+| memory available bytes | 0 |
+| memory compressed bytes | -9223372036854775808 |
+| memory free bytes | 9007199254740993 |
+| memory pressure level | \\u{202e}=cmd() |
+| memory pressure reason | file |
+| memory total bytes | 1 |
+| observation seconds | 0.1 |
+| observed impact | -2 |
+| owner | PARTIAL |
+| pid | UNKNOWN (not collected in this scan) |
+| process name | UNKNOWN (not collected in this scan) |
+| rss bytes | 1000 |
+| running | false |
+| startup source | UNKNOWN (not collected in this scan) |
+| swap used bytes | UNKNOWN (not collected in this scan) |
+
+## applications
+
+Support: 2026-01-01T00:00:00Z · Coverage: UNKNOWN (not collected in this scan) · Findings: 1
+
+| ID | Application | Version | Logical app size / measurement | Last-used signal | Running | System / role | Risk / review state |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| -2 | 2026-01-01T00:00:00Z | 0.3.0 | 1.00 MB (1000000 bytes) / HIGH | 1970-01-01 (20453 days) | No | UNKNOWN / HELPER | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ / a,b;"quoted" |
+
+Last-used metadata is a source-specific opening/launch signal, not complete activity history; its provenance and missing-data reasons are recorded in each application card. Missing data never proves that an application is unused. A PARTIAL size is a measured lower bound; package estimates and logical size do not promise physical storage recovery.
+
+Collection method: NEEDS\_REVIEW
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1005 |
+| inaccessible | 1 |
+| skipped | 9007199254740993 |
+| status | UNKNOWN (not collected in this scan) |
+| visited | 1000000000 |
+
+**Collection errors**
+
+- a,b;"quoted"
+- \\u{202e}=cmd()
+
+**Observations**
+
+- +1
+-  \\u{0009}=cmd()
+
+### -2 — J-00000x
+
+Risk: &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ · Confidence: \\. · Guidance: UNKNOWN (not collected in this scan)
+
+**Why review:** junk
+
+**Possible consequences:** PARTIAL
+
+**Manual inspection:** &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\
+
+**Exact locations**
+
+- line\\u{000a}break\\u{000d}\\u{000a}\\u{001b}\[31mred\\u{0007}\\u{0000}\\u{007f}\\u{0085}
+
+**Evidence**
+
+- COMPLETED
+- SHA-256
+
+**Decision preparation:** a,b;"quoted" · Suggested choice: J-00000x · Review type: \\u{202e}=cmd()
+
+**Missing evidence**
+
+- \\u{202e}=cmd()
+- plain
+-  -x
+
+**Before any later action**
+
+- =HYPERLINK("https://invalid.test")
+- +1
+- SHA-256
+
+Potential logical bytes under review: UNKNOWN (not collected in this scan). This is not a physical recovery estimate or action approval.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| app role | HELPER |
+| bundle id | SHA-256 |
+| dependency notes | \[REDACTED\] |
+| install size bytes | 1000000 |
+| installed at | 0001-01-01T00:00:00Z |
+| last usage | 1970-01-01T00:00:00.5-03:30 |
+| location | HELPER |
+| name | 2026-01-01T00:00:00Z |
+| related apps | INSPECT |
+| related services |   \\u{feff}\\u{00ad}\\u{0890}\\u{110cd}\\u{e0001}😀; junk |
+| running | false |
+| running reason | COMPLETED |
+| size limitations | HIGH;   \\u{feff}\\u{00ad}\\u{0890}\\u{110cd}\\u{e0001}😀; @x |
+| size method | HELPER |
+| size status | HIGH |
+| source | J-000001 |
+| uninstall method | junk |
+| updated at | 2025-12-31T23:59:59.999999999Z |
+| usage provenance | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ |
+| usage reason | UNKNOWN |
+| usage status | HELPER |
+| version | 0.3.0 |
+
+## duplicates
+
+Support:  -x · Coverage: EXACT\_CONTENT · Findings: 1
+
+| Group ID | Match | Members | Logical redundant size | Physical recovery | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| HIGH | UNKNOWN (not collected in this scan) | 0 | UNKNOWN (not collected in this scan) | UNKNOWN (not collected in this scan) | \\u{202e}=cmd() / plain |
+
+Review every member and its role. Matching content can be intentional backup or project/application data; none of these files is selected for deletion.
+
+Collection method: @x
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1005 |
+| inaccessible | -9223372036854775808 |
+| skipped | 1000000 |
+| status | EXACT\_CONTENT |
+| visited | 0 |
+
+**Coverage warnings**
+
+- HIGH
+
+**Collection errors**
+
+- MEDIUM
+
+### HIGH — NEEDS\_REVIEW
+
+Risk: \\u{202e}=cmd() · Confidence: 2026-01-01T00:00:00Z · Guidance: SHA-256
+
+**Why review:** plain
+
+**Possible consequences:** MEDIUM
+
+**Manual inspection:** COMPLETED
+
+**Evidence**
+
+- AVAILABLE
+- plain
+- COMPLETED
+
+**Limitations**
+
+-  \\u{0009}=cmd()
+- AVAILABLE
+- 0.3.0
+
+**Decision preparation:** plain · Suggested choice: HIGH · Review type: line\\u{000a}break\\u{000d}\\u{000a}\\u{001b}\[31mred\\u{0007}\\u{0000}\\u{007f}\\u{0085}
+
+**Reasons for this choice**
+
+- &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\
+- +1
+
+**Missing evidence**
+
+- 2026-01-01T00:00:00Z
+-   \\u{feff}\\u{00ad}\\u{0890}\\u{110cd}\\u{e0001}😀
+
+**Before any later action**
+
+-  \\u{0009}=cmd()
+- =HYPERLINK("https://invalid.test")
+
+**Questions for your decision**
+
+- J-000001
+- \\.
+- -2
+
+Potential logical bytes under review: 9223372036.85 GB (9223372036854775807 bytes). This is not a physical recovery estimate or action approval.
+
+| Member exact path | Logical size | Modified / age | Link / allocation observations | Device / file identity |
+| --- | --- | --- | --- | --- |
+
+Logical redundant bytes: UNKNOWN (total exceeds representable range). Physical reclaimable space: UNKNOWN.
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \\. |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | junk |
+| elapsed seconds | -2.5 |
+| environment / architecture | HELPER |
+| environment / host os | NEEDS\_REVIEW |
+| environment / limitations | None recorded |
+| environment / os | \\. |
+| environment / os version | J-00000x |
+| environment / remote | false |
+| environment / tools | 0.3.0 |
+| environment / type | /synthetic/資料/file one.tmp |
+| method |  \\u{0009}=cmd() |
+| permissions | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ |
+| product | Agent Doctor For Your Devices |
+| scan id | generated-020 |
+| schema version | 1.0 |
+| scope / exclusions | +1; UNKNOWN (not collected in this scan) |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \\. |
+| selected features | None recorded |
+| timestamp | 2026-01-01T00:00:00Z |
+| version | 9.9.9 |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.
+=== markdown "" share-safe=true
+# Agent Doctor For Your Devices — Review report
+
+Scan: redacted-scan · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## performance
+
+Support: \[REDACTED\] · Coverage: \[REDACTED\] · Findings: 1
+
+| ID | Process / observation | CPU % (100% = one logical core) | RSS / working set | Window seconds | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| \[REDACTED\] | \[REDACTED\] | UNKNOWN (not collected in this scan) | 1.00 KB (1000 bytes) | 0.1 | \[REDACTED\] / Not assessed in this scan |
+
+Rows are limited by collector coverage and are not a complete CPU ranking. RSS can include shared pages. Compare the actual observation window with the workload before diagnosing persistent slowness.
+
+Collection method: \[REDACTED\]
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1000000 |
+| inaccessible | 1005 |
+| skipped | -1 |
+| status | \[REDACTED\] |
+| visited | 1005 |
+
+**Collection errors**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+### \[REDACTED\] — \[REDACTED\]
+
+Risk: \[REDACTED\] · Confidence: \[REDACTED\] · Guidance: \[REDACTED\]
+
+**Why review:** \[REDACTED\]
+
+**Possible consequences:** \[REDACTED\]
+
+**Manual inspection:** \[REDACTED\]
+
+**Exact locations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Evidence**
+
+- \[REDACTED\]
+
+**Limitations**
+
+- \[REDACTED\]
+
+**Decision preparation:** Not assessed in this stored scan. Review the recorded evidence and collect missing facts before a later action.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| cpu percent | UNKNOWN (not collected in this scan) |
+| cpu semantics | \[REDACTED\] |
+| dependency notes | \[REDACTED\] |
+| disk available bytes | UNKNOWN (not collected in this scan) |
+| disk total bytes | 9007199254740993 |
+| executable path | \[REDACTED\] |
+| logical cpus | 1000 |
+| memory available bytes | 0 |
+| memory compressed bytes | -9223372036854775808 |
+| memory free bytes | 9007199254740993 |
+| memory pressure level | \[REDACTED\] |
+| memory pressure reason | \[REDACTED\] |
+| memory total bytes | 1 |
+| observation seconds | 0.1 |
+| observed impact | \[REDACTED\] |
+| owner | \[REDACTED\] |
+| pid | UNKNOWN (not collected in this scan) |
+| process name | UNKNOWN (not collected in this scan) |
+| rss bytes | 1000 |
+| running | false |
+| startup source | UNKNOWN (not collected in this scan) |
+| swap used bytes | UNKNOWN (not collected in this scan) |
+
+## applications
+
+Support: \[REDACTED\] · Coverage: \[REDACTED\] · Findings: 1
+
+| ID | Application | Version | Logical app size / measurement | Last-used signal | Running | System / role | Risk / review state |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| \[REDACTED\] | \[REDACTED\] | 0.3.0 | 1.00 MB (1000000 bytes) / \[REDACTED\] | \[REDACTED\] | No | UNKNOWN / HELPER | \[REDACTED\] / \[REDACTED\] |
+
+Last-used metadata is a source-specific opening/launch signal, not complete activity history; its provenance and missing-data reasons are recorded in each application card. Missing data never proves that an application is unused. A PARTIAL size is a measured lower bound; package estimates and logical size do not promise physical storage recovery.
+
+Collection method: \[REDACTED\]
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1005 |
+| inaccessible | 1 |
+| skipped | 9007199254740993 |
+| status | \[REDACTED\] |
+| visited | 1000000000 |
+
+**Collection errors**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Observations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+### \[REDACTED\] — \[REDACTED\]
+
+Risk: \[REDACTED\] · Confidence: \[REDACTED\] · Guidance: \[REDACTED\]
+
+**Why review:** \[REDACTED\]
+
+**Possible consequences:** \[REDACTED\]
+
+**Manual inspection:** \[REDACTED\]
+
+**Exact locations**
+
+- \[REDACTED\]
+
+**Evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Decision preparation:** \[REDACTED\] · Suggested choice: \[REDACTED\] · Review type: \[REDACTED\]
+
+**Missing evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Before any later action**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+Potential logical bytes under review: UNKNOWN (not collected in this scan). This is not a physical recovery estimate or action approval.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| app role | HELPER |
+| bundle id | \[REDACTED\] |
+| dependency notes | \[REDACTED\] |
+| install size bytes | 1000000 |
+| installed at | \[REDACTED\] |
+| last usage | \[REDACTED\] |
+| location | \[REDACTED\] |
+| name | \[REDACTED\] |
+| related apps | \[REDACTED\] |
+| related services | \[REDACTED\]; \[REDACTED\] |
+| running | false |
+| running reason | \[REDACTED\] |
+| size limitations | \[REDACTED\]; \[REDACTED\]; \[REDACTED\] |
+| size method | \[REDACTED\] |
+| size status | \[REDACTED\] |
+| source | \[REDACTED\] |
+| uninstall method | \[REDACTED\] |
+| updated at | \[REDACTED\] |
+| usage provenance | \[REDACTED\] |
+| usage reason | \[REDACTED\] |
+| usage status | \[REDACTED\] |
+| version | 0.3.0 |
+
+## duplicates
+
+Support: \[REDACTED\] · Coverage: \[REDACTED\] · Findings: 1
+
+| Group ID | Match | Members | Logical redundant size | Physical recovery | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| \[REDACTED\] | UNKNOWN (not collected in this scan) | 0 | UNKNOWN (not collected in this scan) | UNKNOWN (not collected in this scan) | \[REDACTED\] / \[REDACTED\] |
+
+Review every member and its role. Matching content can be intentional backup or project/application data; none of these files is selected for deletion.
+
+Collection method: \[REDACTED\]
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1005 |
+| inaccessible | -9223372036854775808 |
+| skipped | 1000000 |
+| status | \[REDACTED\] |
+| visited | 0 |
+
+**Coverage warnings**
+
+- \[REDACTED\]
+
+**Collection errors**
+
+- \[REDACTED\]
+
+### \[REDACTED\] — \[REDACTED\]
+
+Risk: \[REDACTED\] · Confidence: \[REDACTED\] · Guidance: \[REDACTED\]
+
+**Why review:** \[REDACTED\]
+
+**Possible consequences:** \[REDACTED\]
+
+**Manual inspection:** \[REDACTED\]
+
+**Evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Limitations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Decision preparation:** \[REDACTED\] · Suggested choice: \[REDACTED\] · Review type: \[REDACTED\]
+
+**Reasons for this choice**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Missing evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Before any later action**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Questions for your decision**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+Potential logical bytes under review: 9223372036.85 GB (9223372036854775807 bytes). This is not a physical recovery estimate or action approval.
+
+| Member exact path | Logical size | Modified / age | Link / allocation observations | Device / file identity |
+| --- | --- | --- | --- | --- |
+
+Logical redundant bytes: UNKNOWN (total exceeds representable range). Physical reclaimable space: UNKNOWN.
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \[REDACTED\] |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | \[REDACTED\] |
+| elapsed seconds | -2.5 |
+| environment / architecture | \[REDACTED\] |
+| environment / host os | \[REDACTED\] |
+| environment / limitations | None recorded |
+| environment / os | \[REDACTED\] |
+| environment / os version | \[REDACTED\] |
+| environment / remote | false |
+| environment / tools | \[REDACTED\] |
+| environment / type | \[REDACTED\] |
+| method | \[REDACTED\] |
+| permissions | \[REDACTED\] |
+| product | Agent Doctor For Your Devices |
+| scan id | redacted-scan |
+| schema version | 1.0 |
+| scope / exclusions | \[REDACTED\]; \[REDACTED\] |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \[REDACTED\] |
+| selected features | None recorded |
+| timestamp | \[REDACTED\] |
+| version | \[REDACTED\] |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.
+=== csv "junk" share-safe=false
+coverage,feature,id,scan_id
+=== csv "junk" share-safe=true
+coverage,feature,id,scan_id
+=== json "junk" share-safe=false
+{
+  "accuracy_notes": [
+    "\\."
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "junk",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "HELPER",
+    "host_os": "NEEDS_REVIEW",
+    "limitations": [],
+    "os": "\\.",
+    "os_version": "J-00000x",
+    "remote": false,
+    "tools": [
+      "0.3.0"
+    ],
+    "type": "/synthetic/資料/file one.tmp"
+  },
+  "method": " \t=cmd()",
+  "permissions": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+  "product": "Agent Doctor For Your Devices",
+  "results": [],
+  "scan_id": "generated-020",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "+1",
+      ""
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "\\."
+    ]
+  },
+  "selected_features": [
+    "junk"
+  ],
+  "timestamp": "2026-01-01T00:00:00Z",
+  "version": "9.9.9"
+}
+=== json "junk" share-safe=true
+{
+  "accuracy_notes": [
+    "[REDACTED]"
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "[REDACTED]",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "[REDACTED]",
+    "host_os": "[REDACTED]",
+    "limitations": [],
+    "os": "[REDACTED]",
+    "os_version": "[REDACTED]",
+    "remote": false,
+    "tools": [
+      "[REDACTED]"
+    ],
+    "type": "[REDACTED]"
+  },
+  "method": "[REDACTED]",
+  "permissions": "[REDACTED]",
+  "product": "Agent Doctor For Your Devices",
+  "results": [],
+  "scan_id": "redacted-scan",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "[REDACTED]",
+      "[REDACTED]"
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "[REDACTED]"
+    ]
+  },
+  "selected_features": [
+    "junk"
+  ],
+  "timestamp": "[REDACTED]",
+  "version": "[REDACTED]"
+}
+=== markdown "junk" share-safe=false
+# Agent Doctor For Your Devices — Review report
+
+Scan: generated-020 · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \\. |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | junk |
+| elapsed seconds | -2.5 |
+| environment / architecture | HELPER |
+| environment / host os | NEEDS\_REVIEW |
+| environment / limitations | None recorded |
+| environment / os | \\. |
+| environment / os version | J-00000x |
+| environment / remote | false |
+| environment / tools | 0.3.0 |
+| environment / type | /synthetic/資料/file one.tmp |
+| method |  \\u{0009}=cmd() |
+| permissions | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ |
+| product | Agent Doctor For Your Devices |
+| scan id | generated-020 |
+| schema version | 1.0 |
+| scope / exclusions | +1; UNKNOWN (not collected in this scan) |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \\. |
+| selected features | junk |
+| timestamp | 2026-01-01T00:00:00Z |
+| version | 9.9.9 |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.
+=== markdown "junk" share-safe=true
+# Agent Doctor For Your Devices — Review report
+
+Scan: redacted-scan · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \[REDACTED\] |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | \[REDACTED\] |
+| elapsed seconds | -2.5 |
+| environment / architecture | \[REDACTED\] |
+| environment / host os | \[REDACTED\] |
+| environment / limitations | None recorded |
+| environment / os | \[REDACTED\] |
+| environment / os version | \[REDACTED\] |
+| environment / remote | false |
+| environment / tools | \[REDACTED\] |
+| environment / type | \[REDACTED\] |
+| method | \[REDACTED\] |
+| permissions | \[REDACTED\] |
+| product | Agent Doctor For Your Devices |
+| scan id | redacted-scan |
+| schema version | 1.0 |
+| scope / exclusions | \[REDACTED\]; \[REDACTED\] |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \[REDACTED\] |
+| selected features | junk |
+| timestamp | \[REDACTED\] |
+| version | \[REDACTED\] |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.
+=== csv "performance" share-safe=false
+collection_metadata,confidence,coverage,evidence,feature,id,limitations,manual_inspection,paths,performance.cpu_percent,performance.cpu_semantics,performance.dependency_notes,performance.disk_available_bytes,performance.disk_total_bytes,performance.executable_path,performance.logical_cpus,performance.memory_available_bytes,performance.memory_compressed_bytes,performance.memory_free_bytes,performance.memory_pressure_level,performance.memory_pressure_reason,performance.memory_total_bytes,performance.observation_seconds,performance.observed_impact,performance.owner,performance.pid,performance.process_name,performance.rss_bytes,performance.running,performance.startup_source,performance.swap_used_bytes,possible_consequences,recommendation,record_type,risk,scan_id,scan_metadata,title,why_flagged
+"{""collection_method"":""\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\"",""coverage"":{""bytes_read"":1000000,""inaccessible"":1005,""skipped"":-1,""status"":""/synthetic/資料/file one.tmp"",""visited"":1005},""errors"":[""plain"",""\u{202e}=cmd()"",""HIGH""],""feature"":""performance"",""observations"":null,""support"":""COMPLETED"",""warnings"":null}",/synthetic/資料/file one.tmp,"{""bytes_read"":1000000,""inaccessible"":1005,""skipped"":-1,""status"":""/synthetic/資料/file one.tmp"",""visited"":1005}","[""[REDACTED]""]",performance,SHA-256,"[""HIGH""]",SHA-256,"[""[REDACTED]"",""NEEDS_REVIEW"",""J-00000x""]",null,0.3.0,J-00000x,null,9007199254740993,' -x,1000,0,'-9223372036854775808,9007199254740993,'\u{202e}=cmd(),file,1,0.1,'-2,PARTIAL,null,null,1000,false,null,null,SHA-256,EXACT_CONTENT,finding,<script>[x](bad)</script> & `code` *b* _u_ #h | pipe \,generated-020,"{""accuracy_notes"":[""\\.""],""actual_changes"":{""apps_uninstalled"":0,""files_removed"":1000,""processes_stopped"":0},""display_timezone"":""junk"",""elapsed_seconds"":-2.5,""environment"":{""architecture"":""HELPER"",""host_os"":""NEEDS_REVIEW"",""limitations"":[],""os"":""\\."",""os_version"":""J-00000x"",""remote"":false,""tools"":[""0.3.0""],""type"":""/synthetic/資料/file one.tmp""},""method"":"" \t=cmd()"",""permissions"":""\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\"",""product"":""Agent Doctor For Your Devices"",""scan_id"":""generated-020"",""schema_version"":""1.0"",""scope"":{""exclusions"":[""+1"",""""],""max_bytes"":-1,""max_depth"":1,""max_files"":9223372036854775807,""roots"":[""\\.""]},""selected_features"":[""performance""],""timestamp"":""2026-01-01T00:00:00Z"",""version"":""9.9.9""}",' -x,line\u{000a}break\u{000d}\u{000a}\u{001b}[31mred\u{0007}\u{0000}\u{007f}\u{0085}
+=== csv "performance" share-safe=true
+collection_metadata,confidence,coverage,evidence,feature,id,limitations,manual_inspection,paths,performance.cpu_percent,performance.cpu_semantics,performance.dependency_notes,performance.disk_available_bytes,performance.disk_total_bytes,performance.executable_path,performance.logical_cpus,performance.memory_available_bytes,performance.memory_compressed_bytes,performance.memory_free_bytes,performance.memory_pressure_level,performance.memory_pressure_reason,performance.memory_total_bytes,performance.observation_seconds,performance.observed_impact,performance.owner,performance.pid,performance.process_name,performance.rss_bytes,performance.running,performance.startup_source,performance.swap_used_bytes,possible_consequences,recommendation,record_type,risk,scan_id,scan_metadata,title,why_flagged
+"{""collection_method"":""[REDACTED]"",""coverage"":{""bytes_read"":1000000,""inaccessible"":1005,""skipped"":-1,""status"":""[REDACTED]"",""visited"":1005},""errors"":[""[REDACTED]"",""[REDACTED]"",""[REDACTED]""],""feature"":""performance"",""observations"":null,""support"":""[REDACTED]"",""warnings"":null}",[REDACTED],"{""bytes_read"":1000000,""inaccessible"":1005,""skipped"":-1,""status"":""[REDACTED]"",""visited"":1005}","[""[REDACTED]""]",performance,[REDACTED],"[""[REDACTED]""]",[REDACTED],"[""[REDACTED]"",""[REDACTED]"",""[REDACTED]""]",null,[REDACTED],[REDACTED],null,9007199254740993,[REDACTED],1000,0,'-9223372036854775808,9007199254740993,[REDACTED],[REDACTED],1,0.1,[REDACTED],[REDACTED],null,null,1000,false,null,null,[REDACTED],[REDACTED],finding,[REDACTED],redacted-scan,"{""accuracy_notes"":[""[REDACTED]""],""actual_changes"":{""apps_uninstalled"":0,""files_removed"":1000,""processes_stopped"":0},""display_timezone"":""[REDACTED]"",""elapsed_seconds"":-2.5,""environment"":{""architecture"":""[REDACTED]"",""host_os"":""[REDACTED]"",""limitations"":[],""os"":""[REDACTED]"",""os_version"":""[REDACTED]"",""remote"":false,""tools"":[""[REDACTED]""],""type"":""[REDACTED]""},""method"":""[REDACTED]"",""permissions"":""[REDACTED]"",""product"":""Agent Doctor For Your Devices"",""scan_id"":""redacted-scan"",""schema_version"":""1.0"",""scope"":{""exclusions"":[""[REDACTED]"",""[REDACTED]""],""max_bytes"":-1,""max_depth"":1,""max_files"":9223372036854775807,""roots"":[""[REDACTED]""]},""selected_features"":[""performance""],""timestamp"":""[REDACTED]"",""version"":""[REDACTED]""}",[REDACTED],[REDACTED]
+=== json "performance" share-safe=false
+{
+  "accuracy_notes": [
+    "\\."
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "junk",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "HELPER",
+    "host_os": "NEEDS_REVIEW",
+    "limitations": [],
+    "os": "\\.",
+    "os_version": "J-00000x",
+    "remote": false,
+    "tools": [
+      "0.3.0"
+    ],
+    "type": "/synthetic/資料/file one.tmp"
+  },
+  "method": " \t=cmd()",
+  "permissions": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+      "coverage": {
+        "bytes_read": 1000000,
+        "inaccessible": 1005,
+        "skipped": -1,
+        "status": "/synthetic/資料/file one.tmp",
+        "visited": 1005
+      },
+      "errors": [
+        "plain",
+        "\u202e=cmd()",
+        "HIGH"
+      ],
+      "feature": "performance",
+      "findings": [
+        {
+          "confidence": "/synthetic/資料/file one.tmp",
+          "evidence": [
+            "[REDACTED]"
+          ],
+          "feature": "performance",
+          "id": "SHA-256",
+          "limitations": [
+            "HIGH"
+          ],
+          "manual_inspection": "SHA-256",
+          "paths": [
+            "[REDACTED]",
+            "NEEDS_REVIEW",
+            "J-00000x"
+          ],
+          "performance": {
+            "cpu_percent": null,
+            "cpu_semantics": "0.3.0",
+            "dependency_notes": "J-00000x",
+            "disk_available_bytes": null,
+            "disk_total_bytes": 9007199254740993,
+            "executable_path": " -x",
+            "logical_cpus": 1000,
+            "memory_available_bytes": 0,
+            "memory_compressed_bytes": -9223372036854775808,
+            "memory_free_bytes": 9007199254740993,
+            "memory_pressure_level": "\u202e=cmd()",
+            "memory_pressure_reason": "file",
+            "memory_total_bytes": 1,
+            "observation_seconds": 0.1,
+            "observed_impact": "-2",
+            "owner": "PARTIAL",
+            "pid": null,
+            "process_name": null,
+            "rss_bytes": 1000,
+            "running": false,
+            "startup_source": null,
+            "swap_used_bytes": null
+          },
+          "possible_consequences": "SHA-256",
+          "recommendation": "EXACT_CONTENT",
+          "risk": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+          "title": " -x",
+          "why_flagged": "line\nbreak\r\n\u001b[31mred\u0007\u0000"
+        }
+      ],
+      "observations": null,
+      "support": "COMPLETED",
+      "warnings": null
+    }
+  ],
+  "scan_id": "generated-020",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "+1",
+      ""
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "\\."
+    ]
+  },
+  "selected_features": [
+    "performance"
+  ],
+  "timestamp": "2026-01-01T00:00:00Z",
+  "version": "9.9.9"
+}
+=== json "performance" share-safe=true
+{
+  "accuracy_notes": [
+    "[REDACTED]"
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "[REDACTED]",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "[REDACTED]",
+    "host_os": "[REDACTED]",
+    "limitations": [],
+    "os": "[REDACTED]",
+    "os_version": "[REDACTED]",
+    "remote": false,
+    "tools": [
+      "[REDACTED]"
+    ],
+    "type": "[REDACTED]"
+  },
+  "method": "[REDACTED]",
+  "permissions": "[REDACTED]",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "[REDACTED]",
+      "coverage": {
+        "bytes_read": 1000000,
+        "inaccessible": 1005,
+        "skipped": -1,
+        "status": "[REDACTED]",
+        "visited": 1005
+      },
+      "errors": [
+        "[REDACTED]",
+        "[REDACTED]",
+        "[REDACTED]"
+      ],
+      "feature": "performance",
+      "findings": [
+        {
+          "confidence": "[REDACTED]",
+          "evidence": [
+            "[REDACTED]"
+          ],
+          "feature": "performance",
+          "id": "[REDACTED]",
+          "limitations": [
+            "[REDACTED]"
+          ],
+          "manual_inspection": "[REDACTED]",
+          "paths": [
+            "[REDACTED]",
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "performance": {
+            "cpu_percent": null,
+            "cpu_semantics": "[REDACTED]",
+            "dependency_notes": "[REDACTED]",
+            "disk_available_bytes": null,
+            "disk_total_bytes": 9007199254740993,
+            "executable_path": "[REDACTED]",
+            "logical_cpus": 1000,
+            "memory_available_bytes": 0,
+            "memory_compressed_bytes": -9223372036854775808,
+            "memory_free_bytes": 9007199254740993,
+            "memory_pressure_level": "[REDACTED]",
+            "memory_pressure_reason": "[REDACTED]",
+            "memory_total_bytes": 1,
+            "observation_seconds": 0.1,
+            "observed_impact": "[REDACTED]",
+            "owner": "[REDACTED]",
+            "pid": null,
+            "process_name": null,
+            "rss_bytes": 1000,
+            "running": false,
+            "startup_source": null,
+            "swap_used_bytes": null
+          },
+          "possible_consequences": "[REDACTED]",
+          "recommendation": "[REDACTED]",
+          "risk": "[REDACTED]",
+          "title": "[REDACTED]",
+          "why_flagged": "[REDACTED]"
+        }
+      ],
+      "observations": null,
+      "support": "[REDACTED]",
+      "warnings": null
+    }
+  ],
+  "scan_id": "redacted-scan",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "[REDACTED]",
+      "[REDACTED]"
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "[REDACTED]"
+    ]
+  },
+  "selected_features": [
+    "performance"
+  ],
+  "timestamp": "[REDACTED]",
+  "version": "[REDACTED]"
+}
+=== markdown "performance" share-safe=false
+# Agent Doctor For Your Devices — Review report
+
+Scan: generated-020 · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## performance
+
+Support: COMPLETED · Coverage: /synthetic/資料/file one.tmp · Findings: 1
+
+| ID | Process / observation | CPU % (100% = one logical core) | RSS / working set | Window seconds | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| SHA-256 |  -x | UNKNOWN (not collected in this scan) | 1.00 KB (1000 bytes) | 0.1 | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ / Not assessed in this scan |
+
+Rows are limited by collector coverage and are not a complete CPU ranking. RSS can include shared pages. Compare the actual observation window with the workload before diagnosing persistent slowness.
+
+Collection method: &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1000000 |
+| inaccessible | 1005 |
+| skipped | -1 |
+| status | /synthetic/資料/file one.tmp |
+| visited | 1005 |
+
+**Collection errors**
+
+- plain
+- \\u{202e}=cmd()
+- HIGH
+
+### SHA-256 —  -x
+
+Risk: &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ · Confidence: /synthetic/資料/file one.tmp · Guidance: EXACT\_CONTENT
+
+**Why review:** line\\u{000a}break\\u{000d}\\u{000a}\\u{001b}\[31mred\\u{0007}\\u{0000}\\u{007f}\\u{0085}
+
+**Possible consequences:** SHA-256
+
+**Manual inspection:** SHA-256
+
+**Exact locations**
+
+- \[REDACTED\]
+- NEEDS\_REVIEW
+- J-00000x
+
+**Evidence**
+
+- \[REDACTED\]
+
+**Limitations**
+
+- HIGH
+
+**Decision preparation:** Not assessed in this stored scan. Review the recorded evidence and collect missing facts before a later action.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| cpu percent | UNKNOWN (not collected in this scan) |
+| cpu semantics | 0.3.0 |
+| dependency notes | J-00000x |
+| disk available bytes | UNKNOWN (not collected in this scan) |
+| disk total bytes | 9007199254740993 |
+| executable path |  -x |
+| logical cpus | 1000 |
+| memory available bytes | 0 |
+| memory compressed bytes | -9223372036854775808 |
+| memory free bytes | 9007199254740993 |
+| memory pressure level | \\u{202e}=cmd() |
+| memory pressure reason | file |
+| memory total bytes | 1 |
+| observation seconds | 0.1 |
+| observed impact | -2 |
+| owner | PARTIAL |
+| pid | UNKNOWN (not collected in this scan) |
+| process name | UNKNOWN (not collected in this scan) |
+| rss bytes | 1000 |
+| running | false |
+| startup source | UNKNOWN (not collected in this scan) |
+| swap used bytes | UNKNOWN (not collected in this scan) |
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \\. |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | junk |
+| elapsed seconds | -2.5 |
+| environment / architecture | HELPER |
+| environment / host os | NEEDS\_REVIEW |
+| environment / limitations | None recorded |
+| environment / os | \\. |
+| environment / os version | J-00000x |
+| environment / remote | false |
+| environment / tools | 0.3.0 |
+| environment / type | /synthetic/資料/file one.tmp |
+| method |  \\u{0009}=cmd() |
+| permissions | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ |
+| product | Agent Doctor For Your Devices |
+| scan id | generated-020 |
+| schema version | 1.0 |
+| scope / exclusions | +1; UNKNOWN (not collected in this scan) |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \\. |
+| selected features | performance |
+| timestamp | 2026-01-01T00:00:00Z |
+| version | 9.9.9 |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.
+=== markdown "performance" share-safe=true
+# Agent Doctor For Your Devices — Review report
+
+Scan: redacted-scan · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## performance
+
+Support: \[REDACTED\] · Coverage: \[REDACTED\] · Findings: 1
+
+| ID | Process / observation | CPU % (100% = one logical core) | RSS / working set | Window seconds | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| \[REDACTED\] | \[REDACTED\] | UNKNOWN (not collected in this scan) | 1.00 KB (1000 bytes) | 0.1 | \[REDACTED\] / Not assessed in this scan |
+
+Rows are limited by collector coverage and are not a complete CPU ranking. RSS can include shared pages. Compare the actual observation window with the workload before diagnosing persistent slowness.
+
+Collection method: \[REDACTED\]
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1000000 |
+| inaccessible | 1005 |
+| skipped | -1 |
+| status | \[REDACTED\] |
+| visited | 1005 |
+
+**Collection errors**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+### \[REDACTED\] — \[REDACTED\]
+
+Risk: \[REDACTED\] · Confidence: \[REDACTED\] · Guidance: \[REDACTED\]
+
+**Why review:** \[REDACTED\]
+
+**Possible consequences:** \[REDACTED\]
+
+**Manual inspection:** \[REDACTED\]
+
+**Exact locations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Evidence**
+
+- \[REDACTED\]
+
+**Limitations**
+
+- \[REDACTED\]
+
+**Decision preparation:** Not assessed in this stored scan. Review the recorded evidence and collect missing facts before a later action.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| cpu percent | UNKNOWN (not collected in this scan) |
+| cpu semantics | \[REDACTED\] |
+| dependency notes | \[REDACTED\] |
+| disk available bytes | UNKNOWN (not collected in this scan) |
+| disk total bytes | 9007199254740993 |
+| executable path | \[REDACTED\] |
+| logical cpus | 1000 |
+| memory available bytes | 0 |
+| memory compressed bytes | -9223372036854775808 |
+| memory free bytes | 9007199254740993 |
+| memory pressure level | \[REDACTED\] |
+| memory pressure reason | \[REDACTED\] |
+| memory total bytes | 1 |
+| observation seconds | 0.1 |
+| observed impact | \[REDACTED\] |
+| owner | \[REDACTED\] |
+| pid | UNKNOWN (not collected in this scan) |
+| process name | UNKNOWN (not collected in this scan) |
+| rss bytes | 1000 |
+| running | false |
+| startup source | UNKNOWN (not collected in this scan) |
+| swap used bytes | UNKNOWN (not collected in this scan) |
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \[REDACTED\] |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | \[REDACTED\] |
+| elapsed seconds | -2.5 |
+| environment / architecture | \[REDACTED\] |
+| environment / host os | \[REDACTED\] |
+| environment / limitations | None recorded |
+| environment / os | \[REDACTED\] |
+| environment / os version | \[REDACTED\] |
+| environment / remote | false |
+| environment / tools | \[REDACTED\] |
+| environment / type | \[REDACTED\] |
+| method | \[REDACTED\] |
+| permissions | \[REDACTED\] |
+| product | Agent Doctor For Your Devices |
+| scan id | redacted-scan |
+| schema version | 1.0 |
+| scope / exclusions | \[REDACTED\]; \[REDACTED\] |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \[REDACTED\] |
+| selected features | performance |
+| timestamp | \[REDACTED\] |
+| version | \[REDACTED\] |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.
+=== csv "applications" share-safe=false
+application.app_role,application.bundle_id,application.dependency_notes,application.install_size_bytes,application.installed_at,application.last_usage,application.location,application.name,application.related_apps,application.related_services,application.running,application.running_reason,application.size_limitations,application.size_method,application.size_status,application.source,application.uninstall_method,application.updated_at,application.usage_provenance,application.usage_reason,application.usage_status,application.version,collection_metadata,confidence,coverage,decision.action_blockers,decision.action_type,decision.missing_evidence,decision.next_steps,decision.potential_logical_bytes,decision.questions,decision.reasons,decision.state,decision.suggested_choice,evidence,feature,id,limitations,manual_inspection,paths,possible_consequences,recommendation,record_type,risk,scan_id,scan_metadata,title,why_flagged
+HELPER,SHA-256,[REDACTED],1000000,0001-01-01T00:00:00Z,1970-01-01T00:00:00.5-03:30,HELPER,2026-01-01T00:00:00Z,"[""INSPECT""]","[""\u2028\u2029\u{feff}\u{00ad}\u{0890}\u{110cd}\u{e0001}😀"",""junk""]",false,COMPLETED,"[""HIGH"",""\u2028\u2029\u{feff}\u{00ad}\u{0890}\u{110cd}\u{e0001}😀"",""@x""]",HELPER,HIGH,J-000001,junk,2025-12-31T23:59:59.999999999Z,<script>[x](bad)</script> & `code` *b* _u_ #h | pipe \,UNKNOWN,HELPER,0.3.0,"{""collection_method"":""NEEDS_REVIEW"",""coverage"":{""bytes_read"":1005,""inaccessible"":1,""skipped"":9007199254740993,""status"":"""",""visited"":1000000000},""errors"":[""a,b;\""quoted\"""",""\u{202e}=cmd()""],""feature"":""applications"",""observations"":[""+1"","" \t=cmd()""],""support"":""2026-01-01T00:00:00Z"",""warnings"":[]}","\.","{""bytes_read"":1005,""inaccessible"":1,""skipped"":9007199254740993,""status"":"""",""visited"":1000000000}","[""=HYPERLINK(\""https://invalid.test\"")"",""+1"",""SHA-256""]",'\u{202e}=cmd(),"[""\u{202e}=cmd()"",""plain"","" -x""]",null,null,[],[],"a,b;""quoted""",J-00000x,"[""COMPLETED"",""SHA-256""]",applications,'-2,null,<script>[x](bad)</script> & `code` *b* _u_ #h | pipe \,"[""line\nbreak\r\n\u001b[31mred\u0007\u0000\u{007f}\u{0085}""]",PARTIAL,,finding,<script>[x](bad)</script> & `code` *b* _u_ #h | pipe \,generated-020,"{""accuracy_notes"":[""\\.""],""actual_changes"":{""apps_uninstalled"":0,""files_removed"":1000,""processes_stopped"":0},""display_timezone"":""junk"",""elapsed_seconds"":-2.5,""environment"":{""architecture"":""HELPER"",""host_os"":""NEEDS_REVIEW"",""limitations"":[],""os"":""\\."",""os_version"":""J-00000x"",""remote"":false,""tools"":[""0.3.0""],""type"":""/synthetic/資料/file one.tmp""},""method"":"" \t=cmd()"",""permissions"":""\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\"",""product"":""Agent Doctor For Your Devices"",""scan_id"":""generated-020"",""schema_version"":""1.0"",""scope"":{""exclusions"":[""+1"",""""],""max_bytes"":-1,""max_depth"":1,""max_files"":9223372036854775807,""roots"":[""\\.""]},""selected_features"":[""applications""],""timestamp"":""2026-01-01T00:00:00Z"",""version"":""9.9.9""}",J-00000x,junk
+=== csv "applications" share-safe=true
+application.app_role,application.bundle_id,application.dependency_notes,application.install_size_bytes,application.installed_at,application.last_usage,application.location,application.name,application.related_apps,application.related_services,application.running,application.running_reason,application.size_limitations,application.size_method,application.size_status,application.source,application.uninstall_method,application.updated_at,application.usage_provenance,application.usage_reason,application.usage_status,application.version,collection_metadata,confidence,coverage,decision.action_blockers,decision.action_type,decision.missing_evidence,decision.next_steps,decision.potential_logical_bytes,decision.questions,decision.reasons,decision.state,decision.suggested_choice,evidence,feature,id,limitations,manual_inspection,paths,possible_consequences,recommendation,record_type,risk,scan_id,scan_metadata,title,why_flagged
+HELPER,[REDACTED],[REDACTED],1000000,[REDACTED],[REDACTED],[REDACTED],[REDACTED],"[""[REDACTED]""]","[""[REDACTED]"",""[REDACTED]""]",false,[REDACTED],"[""[REDACTED]"",""[REDACTED]"",""[REDACTED]""]",[REDACTED],[REDACTED],[REDACTED],[REDACTED],[REDACTED],[REDACTED],[REDACTED],[REDACTED],0.3.0,"{""collection_method"":""[REDACTED]"",""coverage"":{""bytes_read"":1005,""inaccessible"":1,""skipped"":9007199254740993,""status"":""[REDACTED]"",""visited"":1000000000},""errors"":[""[REDACTED]"",""[REDACTED]""],""feature"":""applications"",""observations"":[""[REDACTED]"",""[REDACTED]""],""support"":""[REDACTED]"",""warnings"":[]}",[REDACTED],"{""bytes_read"":1005,""inaccessible"":1,""skipped"":9007199254740993,""status"":""[REDACTED]"",""visited"":1000000000}","[""[REDACTED]"",""[REDACTED]"",""[REDACTED]""]",[REDACTED],"[""[REDACTED]"",""[REDACTED]"",""[REDACTED]""]",null,null,[],[],[REDACTED],[REDACTED],"[""[REDACTED]"",""[REDACTED]""]",applications,[REDACTED],null,[REDACTED],"[""[REDACTED]""]",[REDACTED],[REDACTED],finding,[REDACTED],redacted-scan,"{""accuracy_notes"":[""[REDACTED]""],""actual_changes"":{""apps_uninstalled"":0,""files_removed"":1000,""processes_stopped"":0},""display_timezone"":""[REDACTED]"",""elapsed_seconds"":-2.5,""environment"":{""architecture"":""[REDACTED]"",""host_os"":""[REDACTED]"",""limitations"":[],""os"":""[REDACTED]"",""os_version"":""[REDACTED]"",""remote"":false,""tools"":[""[REDACTED]""],""type"":""[REDACTED]""},""method"":""[REDACTED]"",""permissions"":""[REDACTED]"",""product"":""Agent Doctor For Your Devices"",""scan_id"":""redacted-scan"",""schema_version"":""1.0"",""scope"":{""exclusions"":[""[REDACTED]"",""[REDACTED]""],""max_bytes"":-1,""max_depth"":1,""max_files"":9223372036854775807,""roots"":[""[REDACTED]""]},""selected_features"":[""applications""],""timestamp"":""[REDACTED]"",""version"":""[REDACTED]""}",[REDACTED],[REDACTED]
+=== json "applications" share-safe=false
+{
+  "accuracy_notes": [
+    "\\."
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "junk",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "HELPER",
+    "host_os": "NEEDS_REVIEW",
+    "limitations": [],
+    "os": "\\.",
+    "os_version": "J-00000x",
+    "remote": false,
+    "tools": [
+      "0.3.0"
+    ],
+    "type": "/synthetic/資料/file one.tmp"
+  },
+  "method": " \t=cmd()",
+  "permissions": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "NEEDS_REVIEW",
+      "coverage": {
+        "bytes_read": 1005,
+        "inaccessible": 1,
+        "skipped": 9007199254740993,
+        "status": "",
+        "visited": 1000000000
+      },
+      "errors": [
+        "a,b;\"quoted\"",
+        "\u202e=cmd()"
+      ],
+      "feature": "applications",
+      "findings": [
+        {
+          "application": {
+            "app_role": "HELPER",
+            "bundle_id": "SHA-256",
+            "dependency_notes": "[REDACTED]",
+            "install_size_bytes": 1000000,
+            "installed_at": "0001-01-01T00:00:00Z",
+            "last_usage": "1970-01-01T00:00:00.5-03:30",
+            "location": "HELPER",
+            "name": "2026-01-01T00:00:00Z",
+            "related_apps": [
+              "INSPECT"
+            ],
+            "related_services": [
+              "\u2028\u2029\ufeff\u00ad\u0890\ud804\udccd\udb40\udc01😀",
+              "junk"
+            ],
+            "running": false,
+            "running_reason": "COMPLETED",
+            "size_limitations": [
+              "HIGH",
+              "\u2028\u2029\ufeff\u00ad\u0890\ud804\udccd\udb40\udc01😀",
+              "@x"
+            ],
+            "size_method": "HELPER",
+            "size_status": "HIGH",
+            "source": "J-000001",
+            "uninstall_method": "junk",
+            "updated_at": "2025-12-31T23:59:59.999999999Z",
+            "usage_provenance": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+            "usage_reason": "UNKNOWN",
+            "usage_status": "HELPER",
+            "version": "0.3.0"
+          },
+          "confidence": "\\.",
+          "decision": {
+            "action_blockers": [
+              "=HYPERLINK(\"https://invalid.test\")",
+              "+1",
+              "SHA-256"
+            ],
+            "action_type": "\u202e=cmd()",
+            "missing_evidence": [
+              "\u202e=cmd()",
+              "plain",
+              " -x"
+            ],
+            "next_steps": null,
+            "potential_logical_bytes": null,
+            "questions": [],
+            "reasons": [],
+            "state": "a,b;\"quoted\"",
+            "suggested_choice": "J-00000x"
+          },
+          "evidence": [
+            "COMPLETED",
+            "SHA-256"
+          ],
+          "feature": "applications",
+          "id": "-2",
+          "limitations": null,
+          "manual_inspection": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+          "paths": [
+            "line\nbreak\r\n\u001b[31mred\u0007\u0000"
+          ],
+          "possible_consequences": "PARTIAL",
+          "recommendation": "",
+          "risk": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+          "title": "J-00000x",
+          "why_flagged": "junk"
+        }
+      ],
+      "observations": [
+        "+1",
+        " \t=cmd()"
+      ],
+      "support": "2026-01-01T00:00:00Z",
+      "warnings": []
+    }
+  ],
+  "scan_id": "generated-020",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "+1",
+      ""
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "\\."
+    ]
+  },
+  "selected_features": [
+    "applications"
+  ],
+  "timestamp": "2026-01-01T00:00:00Z",
+  "version": "9.9.9"
+}
+=== json "applications" share-safe=true
+{
+  "accuracy_notes": [
+    "[REDACTED]"
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "[REDACTED]",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "[REDACTED]",
+    "host_os": "[REDACTED]",
+    "limitations": [],
+    "os": "[REDACTED]",
+    "os_version": "[REDACTED]",
+    "remote": false,
+    "tools": [
+      "[REDACTED]"
+    ],
+    "type": "[REDACTED]"
+  },
+  "method": "[REDACTED]",
+  "permissions": "[REDACTED]",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "[REDACTED]",
+      "coverage": {
+        "bytes_read": 1005,
+        "inaccessible": 1,
+        "skipped": 9007199254740993,
+        "status": "[REDACTED]",
+        "visited": 1000000000
+      },
+      "errors": [
+        "[REDACTED]",
+        "[REDACTED]"
+      ],
+      "feature": "applications",
+      "findings": [
+        {
+          "application": {
+            "app_role": "HELPER",
+            "bundle_id": "[REDACTED]",
+            "dependency_notes": "[REDACTED]",
+            "install_size_bytes": 1000000,
+            "installed_at": "[REDACTED]",
+            "last_usage": "[REDACTED]",
+            "location": "[REDACTED]",
+            "name": "[REDACTED]",
+            "related_apps": [
+              "[REDACTED]"
+            ],
+            "related_services": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "running": false,
+            "running_reason": "[REDACTED]",
+            "size_limitations": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "size_method": "[REDACTED]",
+            "size_status": "[REDACTED]",
+            "source": "[REDACTED]",
+            "uninstall_method": "[REDACTED]",
+            "updated_at": "[REDACTED]",
+            "usage_provenance": "[REDACTED]",
+            "usage_reason": "[REDACTED]",
+            "usage_status": "[REDACTED]",
+            "version": "0.3.0"
+          },
+          "confidence": "[REDACTED]",
+          "decision": {
+            "action_blockers": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "action_type": "[REDACTED]",
+            "missing_evidence": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "next_steps": null,
+            "potential_logical_bytes": null,
+            "questions": [],
+            "reasons": [],
+            "state": "[REDACTED]",
+            "suggested_choice": "[REDACTED]"
+          },
+          "evidence": [
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "feature": "applications",
+          "id": "[REDACTED]",
+          "limitations": null,
+          "manual_inspection": "[REDACTED]",
+          "paths": [
+            "[REDACTED]"
+          ],
+          "possible_consequences": "[REDACTED]",
+          "recommendation": "[REDACTED]",
+          "risk": "[REDACTED]",
+          "title": "[REDACTED]",
+          "why_flagged": "[REDACTED]"
+        }
+      ],
+      "observations": [
+        "[REDACTED]",
+        "[REDACTED]"
+      ],
+      "support": "[REDACTED]",
+      "warnings": []
+    }
+  ],
+  "scan_id": "redacted-scan",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "[REDACTED]",
+      "[REDACTED]"
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "[REDACTED]"
+    ]
+  },
+  "selected_features": [
+    "applications"
+  ],
+  "timestamp": "[REDACTED]",
+  "version": "[REDACTED]"
+}
+=== markdown "applications" share-safe=false
+# Agent Doctor For Your Devices — Review report
+
+Scan: generated-020 · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## applications
+
+Support: 2026-01-01T00:00:00Z · Coverage: UNKNOWN (not collected in this scan) · Findings: 1
+
+| ID | Application | Version | Logical app size / measurement | Last-used signal | Running | System / role | Risk / review state |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| -2 | 2026-01-01T00:00:00Z | 0.3.0 | 1.00 MB (1000000 bytes) / HIGH | 1970-01-01 (20453 days) | No | UNKNOWN / HELPER | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ / a,b;"quoted" |
+
+Last-used metadata is a source-specific opening/launch signal, not complete activity history; its provenance and missing-data reasons are recorded in each application card. Missing data never proves that an application is unused. A PARTIAL size is a measured lower bound; package estimates and logical size do not promise physical storage recovery.
+
+Collection method: NEEDS\_REVIEW
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1005 |
+| inaccessible | 1 |
+| skipped | 9007199254740993 |
+| status | UNKNOWN (not collected in this scan) |
+| visited | 1000000000 |
+
+**Collection errors**
+
+- a,b;"quoted"
+- \\u{202e}=cmd()
+
+**Observations**
+
+- +1
+-  \\u{0009}=cmd()
+
+### -2 — J-00000x
+
+Risk: &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ · Confidence: \\. · Guidance: UNKNOWN (not collected in this scan)
+
+**Why review:** junk
+
+**Possible consequences:** PARTIAL
+
+**Manual inspection:** &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\
+
+**Exact locations**
+
+- line\\u{000a}break\\u{000d}\\u{000a}\\u{001b}\[31mred\\u{0007}\\u{0000}\\u{007f}\\u{0085}
+
+**Evidence**
+
+- COMPLETED
+- SHA-256
+
+**Decision preparation:** a,b;"quoted" · Suggested choice: J-00000x · Review type: \\u{202e}=cmd()
+
+**Missing evidence**
+
+- \\u{202e}=cmd()
+- plain
+-  -x
+
+**Before any later action**
+
+- =HYPERLINK("https://invalid.test")
+- +1
+- SHA-256
+
+Potential logical bytes under review: UNKNOWN (not collected in this scan). This is not a physical recovery estimate or action approval.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| app role | HELPER |
+| bundle id | SHA-256 |
+| dependency notes | \[REDACTED\] |
+| install size bytes | 1000000 |
+| installed at | 0001-01-01T00:00:00Z |
+| last usage | 1970-01-01T00:00:00.5-03:30 |
+| location | HELPER |
+| name | 2026-01-01T00:00:00Z |
+| related apps | INSPECT |
+| related services |   \\u{feff}\\u{00ad}\\u{0890}\\u{110cd}\\u{e0001}😀; junk |
+| running | false |
+| running reason | COMPLETED |
+| size limitations | HIGH;   \\u{feff}\\u{00ad}\\u{0890}\\u{110cd}\\u{e0001}😀; @x |
+| size method | HELPER |
+| size status | HIGH |
+| source | J-000001 |
+| uninstall method | junk |
+| updated at | 2025-12-31T23:59:59.999999999Z |
+| usage provenance | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ |
+| usage reason | UNKNOWN |
+| usage status | HELPER |
+| version | 0.3.0 |
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \\. |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | junk |
+| elapsed seconds | -2.5 |
+| environment / architecture | HELPER |
+| environment / host os | NEEDS\_REVIEW |
+| environment / limitations | None recorded |
+| environment / os | \\. |
+| environment / os version | J-00000x |
+| environment / remote | false |
+| environment / tools | 0.3.0 |
+| environment / type | /synthetic/資料/file one.tmp |
+| method |  \\u{0009}=cmd() |
+| permissions | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ |
+| product | Agent Doctor For Your Devices |
+| scan id | generated-020 |
+| schema version | 1.0 |
+| scope / exclusions | +1; UNKNOWN (not collected in this scan) |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \\. |
+| selected features | applications |
+| timestamp | 2026-01-01T00:00:00Z |
+| version | 9.9.9 |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.
+=== markdown "applications" share-safe=true
+# Agent Doctor For Your Devices — Review report
+
+Scan: redacted-scan · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## applications
+
+Support: \[REDACTED\] · Coverage: \[REDACTED\] · Findings: 1
+
+| ID | Application | Version | Logical app size / measurement | Last-used signal | Running | System / role | Risk / review state |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| \[REDACTED\] | \[REDACTED\] | 0.3.0 | 1.00 MB (1000000 bytes) / \[REDACTED\] | \[REDACTED\] | No | UNKNOWN / HELPER | \[REDACTED\] / \[REDACTED\] |
+
+Last-used metadata is a source-specific opening/launch signal, not complete activity history; its provenance and missing-data reasons are recorded in each application card. Missing data never proves that an application is unused. A PARTIAL size is a measured lower bound; package estimates and logical size do not promise physical storage recovery.
+
+Collection method: \[REDACTED\]
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1005 |
+| inaccessible | 1 |
+| skipped | 9007199254740993 |
+| status | \[REDACTED\] |
+| visited | 1000000000 |
+
+**Collection errors**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Observations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+### \[REDACTED\] — \[REDACTED\]
+
+Risk: \[REDACTED\] · Confidence: \[REDACTED\] · Guidance: \[REDACTED\]
+
+**Why review:** \[REDACTED\]
+
+**Possible consequences:** \[REDACTED\]
+
+**Manual inspection:** \[REDACTED\]
+
+**Exact locations**
+
+- \[REDACTED\]
+
+**Evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Decision preparation:** \[REDACTED\] · Suggested choice: \[REDACTED\] · Review type: \[REDACTED\]
+
+**Missing evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Before any later action**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+Potential logical bytes under review: UNKNOWN (not collected in this scan). This is not a physical recovery estimate or action approval.
+
+| Evidence field | Recorded value |
+| --- | --- |
+| app role | HELPER |
+| bundle id | \[REDACTED\] |
+| dependency notes | \[REDACTED\] |
+| install size bytes | 1000000 |
+| installed at | \[REDACTED\] |
+| last usage | \[REDACTED\] |
+| location | \[REDACTED\] |
+| name | \[REDACTED\] |
+| related apps | \[REDACTED\] |
+| related services | \[REDACTED\]; \[REDACTED\] |
+| running | false |
+| running reason | \[REDACTED\] |
+| size limitations | \[REDACTED\]; \[REDACTED\]; \[REDACTED\] |
+| size method | \[REDACTED\] |
+| size status | \[REDACTED\] |
+| source | \[REDACTED\] |
+| uninstall method | \[REDACTED\] |
+| updated at | \[REDACTED\] |
+| usage provenance | \[REDACTED\] |
+| usage reason | \[REDACTED\] |
+| usage status | \[REDACTED\] |
+| version | 0.3.0 |
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \[REDACTED\] |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | \[REDACTED\] |
+| elapsed seconds | -2.5 |
+| environment / architecture | \[REDACTED\] |
+| environment / host os | \[REDACTED\] |
+| environment / limitations | None recorded |
+| environment / os | \[REDACTED\] |
+| environment / os version | \[REDACTED\] |
+| environment / remote | false |
+| environment / tools | \[REDACTED\] |
+| environment / type | \[REDACTED\] |
+| method | \[REDACTED\] |
+| permissions | \[REDACTED\] |
+| product | Agent Doctor For Your Devices |
+| scan id | redacted-scan |
+| schema version | 1.0 |
+| scope / exclusions | \[REDACTED\]; \[REDACTED\] |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \[REDACTED\] |
+| selected features | applications |
+| timestamp | \[REDACTED\] |
+| version | \[REDACTED\] |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.
+=== csv "duplicates" share-safe=false
+coverage,feature,id,scan_id
+=== csv "duplicates" share-safe=true
+coverage,feature,id,scan_id
+=== json "duplicates" share-safe=false
+{
+  "accuracy_notes": [
+    "\\."
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "junk",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "HELPER",
+    "host_os": "NEEDS_REVIEW",
+    "limitations": [],
+    "os": "\\.",
+    "os_version": "J-00000x",
+    "remote": false,
+    "tools": [
+      "0.3.0"
+    ],
+    "type": "/synthetic/資料/file one.tmp"
+  },
+  "method": " \t=cmd()",
+  "permissions": "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "@x",
+      "coverage": {
+        "bytes_read": 1005,
+        "inaccessible": -9223372036854775808,
+        "skipped": 1000000,
+        "status": "EXACT_CONTENT",
+        "visited": 0
+      },
+      "errors": [
+        "MEDIUM"
+      ],
+      "feature": "duplicates",
+      "findings": [
+        {
+          "confidence": "2026-01-01T00:00:00Z",
+          "decision": {
+            "action_blockers": [
+              " \t=cmd()",
+              "=HYPERLINK(\"https://invalid.test\")"
+            ],
+            "action_type": "line\nbreak\r\n\u001b[31mred\u0007\u0000",
+            "missing_evidence": [
+              "2026-01-01T00:00:00Z",
+              "\u2028\u2029\ufeff\u00ad\u0890\ud804\udccd\udb40\udc01😀"
+            ],
+            "next_steps": [],
+            "potential_logical_bytes": 9223372036854775807,
+            "questions": [
+              "J-000001",
+              "\\.",
+              "-2"
+            ],
+            "reasons": [
+              "\u003cscript\u003e[x](bad)\u003c/script\u003e \u0026 `code` *b* _u_ #h | pipe \\",
+              "+1"
+            ],
+            "state": "plain",
+            "suggested_choice": "HIGH"
+          },
+          "evidence": [
+            "AVAILABLE",
+            "plain",
+            "COMPLETED"
+          ],
+          "feature": "duplicates",
+          "id": "HIGH",
+          "limitations": [
+            " \t=cmd()",
+            "AVAILABLE",
+            "0.3.0"
+          ],
+          "manual_inspection": "COMPLETED",
+          "paths": [],
+          "possible_consequences": "MEDIUM",
+          "recommendation": "SHA-256",
+          "risk": "\u202e=cmd()",
+          "title": "NEEDS_REVIEW",
+          "why_flagged": "plain"
+        }
+      ],
+      "observations": [],
+      "support": " -x",
+      "warnings": [
+        "HIGH"
+      ]
+    }
+  ],
+  "scan_id": "generated-020",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "+1",
+      ""
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "\\."
+    ]
+  },
+  "selected_features": [
+    "duplicates"
+  ],
+  "timestamp": "2026-01-01T00:00:00Z",
+  "version": "9.9.9"
+}
+=== json "duplicates" share-safe=true
+{
+  "accuracy_notes": [
+    "[REDACTED]"
+  ],
+  "actual_changes": {
+    "apps_uninstalled": 0,
+    "files_removed": 1000,
+    "processes_stopped": 0
+  },
+  "display_timezone": "[REDACTED]",
+  "elapsed_seconds": -2.5,
+  "environment": {
+    "architecture": "[REDACTED]",
+    "host_os": "[REDACTED]",
+    "limitations": [],
+    "os": "[REDACTED]",
+    "os_version": "[REDACTED]",
+    "remote": false,
+    "tools": [
+      "[REDACTED]"
+    ],
+    "type": "[REDACTED]"
+  },
+  "method": "[REDACTED]",
+  "permissions": "[REDACTED]",
+  "product": "Agent Doctor For Your Devices",
+  "results": [
+    {
+      "collection_method": "[REDACTED]",
+      "coverage": {
+        "bytes_read": 1005,
+        "inaccessible": -9223372036854775808,
+        "skipped": 1000000,
+        "status": "[REDACTED]",
+        "visited": 0
+      },
+      "errors": [
+        "[REDACTED]"
+      ],
+      "feature": "duplicates",
+      "findings": [
+        {
+          "confidence": "[REDACTED]",
+          "decision": {
+            "action_blockers": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "action_type": "[REDACTED]",
+            "missing_evidence": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "next_steps": [],
+            "potential_logical_bytes": 9223372036854775807,
+            "questions": [
+              "[REDACTED]",
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "reasons": [
+              "[REDACTED]",
+              "[REDACTED]"
+            ],
+            "state": "[REDACTED]",
+            "suggested_choice": "[REDACTED]"
+          },
+          "evidence": [
+            "[REDACTED]",
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "feature": "duplicates",
+          "id": "[REDACTED]",
+          "limitations": [
+            "[REDACTED]",
+            "[REDACTED]",
+            "[REDACTED]"
+          ],
+          "manual_inspection": "[REDACTED]",
+          "paths": [],
+          "possible_consequences": "[REDACTED]",
+          "recommendation": "[REDACTED]",
+          "risk": "[REDACTED]",
+          "title": "[REDACTED]",
+          "why_flagged": "[REDACTED]"
+        }
+      ],
+      "observations": [],
+      "support": "[REDACTED]",
+      "warnings": [
+        "[REDACTED]"
+      ]
+    }
+  ],
+  "scan_id": "redacted-scan",
+  "schema_version": "1.0",
+  "scope": {
+    "exclusions": [
+      "[REDACTED]",
+      "[REDACTED]"
+    ],
+    "max_bytes": -1,
+    "max_depth": 1,
+    "max_files": 9223372036854775807,
+    "roots": [
+      "[REDACTED]"
+    ]
+  },
+  "selected_features": [
+    "duplicates"
+  ],
+  "timestamp": "[REDACTED]",
+  "version": "[REDACTED]"
+}
+=== markdown "duplicates" share-safe=false
+# Agent Doctor For Your Devices — Review report
+
+Scan: generated-020 · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## duplicates
+
+Support:  -x · Coverage: EXACT\_CONTENT · Findings: 1
+
+| Group ID | Match | Members | Logical redundant size | Physical recovery | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| HIGH | UNKNOWN (not collected in this scan) | 0 | UNKNOWN (not collected in this scan) | UNKNOWN (not collected in this scan) | \\u{202e}=cmd() / plain |
+
+Review every member and its role. Matching content can be intentional backup or project/application data; none of these files is selected for deletion.
+
+Collection method: @x
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1005 |
+| inaccessible | -9223372036854775808 |
+| skipped | 1000000 |
+| status | EXACT\_CONTENT |
+| visited | 0 |
+
+**Coverage warnings**
+
+- HIGH
+
+**Collection errors**
+
+- MEDIUM
+
+### HIGH — NEEDS\_REVIEW
+
+Risk: \\u{202e}=cmd() · Confidence: 2026-01-01T00:00:00Z · Guidance: SHA-256
+
+**Why review:** plain
+
+**Possible consequences:** MEDIUM
+
+**Manual inspection:** COMPLETED
+
+**Evidence**
+
+- AVAILABLE
+- plain
+- COMPLETED
+
+**Limitations**
+
+-  \\u{0009}=cmd()
+- AVAILABLE
+- 0.3.0
+
+**Decision preparation:** plain · Suggested choice: HIGH · Review type: line\\u{000a}break\\u{000d}\\u{000a}\\u{001b}\[31mred\\u{0007}\\u{0000}\\u{007f}\\u{0085}
+
+**Reasons for this choice**
+
+- &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\
+- +1
+
+**Missing evidence**
+
+- 2026-01-01T00:00:00Z
+-   \\u{feff}\\u{00ad}\\u{0890}\\u{110cd}\\u{e0001}😀
+
+**Before any later action**
+
+-  \\u{0009}=cmd()
+- =HYPERLINK("https://invalid.test")
+
+**Questions for your decision**
+
+- J-000001
+- \\.
+- -2
+
+Potential logical bytes under review: 9223372036.85 GB (9223372036854775807 bytes). This is not a physical recovery estimate or action approval.
+
+| Member exact path | Logical size | Modified / age | Link / allocation observations | Device / file identity |
+| --- | --- | --- | --- | --- |
+
+Logical redundant bytes: UNKNOWN (total exceeds representable range). Physical reclaimable space: UNKNOWN.
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \\. |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | junk |
+| elapsed seconds | -2.5 |
+| environment / architecture | HELPER |
+| environment / host os | NEEDS\_REVIEW |
+| environment / limitations | None recorded |
+| environment / os | \\. |
+| environment / os version | J-00000x |
+| environment / remote | false |
+| environment / tools | 0.3.0 |
+| environment / type | /synthetic/資料/file one.tmp |
+| method |  \\u{0009}=cmd() |
+| permissions | &lt;script&gt;\[x\](bad)&lt;/script&gt; &amp; \`code\` \*b\* \_u\_ \#h \| pipe \\ |
+| product | Agent Doctor For Your Devices |
+| scan id | generated-020 |
+| schema version | 1.0 |
+| scope / exclusions | +1; UNKNOWN (not collected in this scan) |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \\. |
+| selected features | duplicates |
+| timestamp | 2026-01-01T00:00:00Z |
+| version | 9.9.9 |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.
+=== markdown "duplicates" share-safe=true
+# Agent Doctor For Your Devices — Review report
+
+Scan: redacted-scan · Mode: READ-ONLY
+
+Use these measurements, their sources and the questions below to decide what to inspect or keep. No finding approves uninstall or deletion. All items are retained; unknown values remain unknown.
+
+## duplicates
+
+Support: \[REDACTED\] · Coverage: \[REDACTED\] · Findings: 1
+
+| Group ID | Match | Members | Logical redundant size | Physical recovery | Risk / review state |
+| --- | --- | --- | --- | --- | --- |
+| \[REDACTED\] | UNKNOWN (not collected in this scan) | 0 | UNKNOWN (not collected in this scan) | UNKNOWN (not collected in this scan) | \[REDACTED\] / \[REDACTED\] |
+
+Review every member and its role. Matching content can be intentional backup or project/application data; none of these files is selected for deletion.
+
+Collection method: \[REDACTED\]
+
+| Evidence field | Recorded value |
+| --- | --- |
+| bytes read | 1005 |
+| inaccessible | -9223372036854775808 |
+| skipped | 1000000 |
+| status | \[REDACTED\] |
+| visited | 0 |
+
+**Coverage warnings**
+
+- \[REDACTED\]
+
+**Collection errors**
+
+- \[REDACTED\]
+
+### \[REDACTED\] — \[REDACTED\]
+
+Risk: \[REDACTED\] · Confidence: \[REDACTED\] · Guidance: \[REDACTED\]
+
+**Why review:** \[REDACTED\]
+
+**Possible consequences:** \[REDACTED\]
+
+**Manual inspection:** \[REDACTED\]
+
+**Evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Limitations**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Decision preparation:** \[REDACTED\] · Suggested choice: \[REDACTED\] · Review type: \[REDACTED\]
+
+**Reasons for this choice**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Missing evidence**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Before any later action**
+
+- \[REDACTED\]
+- \[REDACTED\]
+
+**Questions for your decision**
+
+- \[REDACTED\]
+- \[REDACTED\]
+- \[REDACTED\]
+
+Potential logical bytes under review: 9223372036.85 GB (9223372036854775807 bytes). This is not a physical recovery estimate or action approval.
+
+| Member exact path | Logical size | Modified / age | Link / allocation observations | Device / file identity |
+| --- | --- | --- | --- | --- |
+
+Logical redundant bytes: UNKNOWN (total exceeds representable range). Physical reclaimable space: UNKNOWN.
+
+## Scan provenance and scope
+
+| Evidence field | Recorded value |
+| --- | --- |
+| accuracy notes | \[REDACTED\] |
+| actual changes / apps uninstalled | 0 |
+| actual changes / files removed | 1000 |
+| actual changes / processes stopped | 0 |
+| display timezone | \[REDACTED\] |
+| elapsed seconds | -2.5 |
+| environment / architecture | \[REDACTED\] |
+| environment / host os | \[REDACTED\] |
+| environment / limitations | None recorded |
+| environment / os | \[REDACTED\] |
+| environment / os version | \[REDACTED\] |
+| environment / remote | false |
+| environment / tools | \[REDACTED\] |
+| environment / type | \[REDACTED\] |
+| method | \[REDACTED\] |
+| permissions | \[REDACTED\] |
+| product | Agent Doctor For Your Devices |
+| scan id | redacted-scan |
+| schema version | 1.0 |
+| scope / exclusions | \[REDACTED\]; \[REDACTED\] |
+| scope / max bytes | -1 |
+| scope / max depth | 1 |
+| scope / max files | 9223372036854775807 |
+| scope / roots | \[REDACTED\] |
+| selected features | duplicates |
+| timestamp | \[REDACTED\] |
+| version | \[REDACTED\] |
+
+Changes: 1000 files removed / 0 apps uninstalled / 0 processes stopped.

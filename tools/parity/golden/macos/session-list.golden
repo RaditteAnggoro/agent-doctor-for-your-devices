@@ -1,0 +1,6 @@
+# case: session-list
+# args: session list --data-dir <DATA>
+exit: 0
+--- stdout
+scan-<ID>
+--- stderr

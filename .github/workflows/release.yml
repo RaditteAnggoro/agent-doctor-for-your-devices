@@ -1,8 +1,12 @@
 name: Prepare release artifacts
+# Started by hand. It builds and checks the archives and keeps them with this run;
+# tagging and publishing a release stay separate, manual steps.
 on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  CARGO_TERM_COLOR: always
 jobs:
   verify:
     strategy:
@@ -12,43 +16,63 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.27.x'
-          cache: false
-      - name: Formatting
-        shell: bash
-        run: test -z "$(gofmt -l $(git ls-files '*.go'))"
-      - run: go vet ./...
-      - run: go test -race ./...
-  artifacts:
+      - run: rustup toolchain install
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked --no-fail-fast
+      - name: Recorded answers of every command
+        if: runner.os == 'macOS'
+        run: |
+          cargo build --locked -p ad-cli
+          cargo run --locked -p parity -- check --bin target/debug/agent-doctor
+  build:
     needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: aarch64-apple-darwin, os: macos-latest, runs: true }
+          - { target: x86_64-apple-darwin, os: macos-latest, runs: false }
+          - { target: aarch64-pc-windows-msvc, os: windows-latest, runs: false }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest, runs: true }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, runs: true }
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, runs: true }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - run: rustup target add ${{ matrix.target }}
+      - run: scripts/build-release.sh ${{ matrix.target }}
+      - name: Build again in another folder and compare
+        run: |
+          git clone --quiet . ../again
+          ../again/scripts/build-release.sh ${{ matrix.target }}
+          diff -r dist/raw ../again/dist/raw
+      - name: Start the programs
+        if: matrix.runs
+        run: |
+          version="$(cargo pkgid --locked -p ad-cli)"
+          test "$(dist/raw/${{ matrix.target }}/agent-doctor version | tr -d '\r')" = "${version##*[@#]}"
+          dist/raw/${{ matrix.target }}/agent-doctor-ui --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/raw/${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 1
+  artifacts:
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - run: rustup toolchain install
+      - uses: actions/download-artifact@v4
         with:
-          go-version: '1.27.x'
-          cache: false
-      - name: Build reproducible archives
-        shell: bash
-        run: |
-          mkdir -p dist
-          VERSION="$(go run ./cmd/agent-doctor version)"
-          for target in darwin/amd64 darwin/arm64 windows/amd64 windows/arm64 linux/amd64 linux/arm64; do
-            export GOOS="${target%/*}" GOARCH="${target#*/}" CGO_ENABLED=0
-            name="agent-doctor-${VERSION}-${GOOS}-${GOARCH}"
-            mkdir -p "dist/$name"
-            executable=agent-doctor
-            if [ "$GOOS" = windows ]; then executable=agent-doctor.exe; fi
-            go build -trimpath -buildvcs=false -ldflags='-s -w' -o "dist/$name/$executable" ./cmd/agent-doctor
-            cp LICENSE NOTICE.md THIRD_PARTY_NOTICES.md "dist/$name/"
-            cp "$(go env GOROOT)/LICENSE" "dist/$name/GO-LICENSE"
-            cp "$(go env GOROOT)/PATENTS" "dist/$name/GO-PATENTS"
-            tar --sort=name --mtime='UTC 2026-01-01' --owner=0 --group=0 --numeric-owner -C dist -cf - "$name" | gzip -n > "dist/$name.tar.gz"
-          done
-          cd dist
-          sha256sum *.tar.gz > SHA256SUMS
+          path: dist/raw
+      - run: scripts/package-release.sh
       - uses: actions/upload-artifact@v4
         with:
           name: agent-doctor-release-artifacts

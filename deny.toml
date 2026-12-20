@@ -1,0 +1,63 @@
+# Dependency policy for the Rust workspace (cargo-deny).
+# Rationale and review rules: docs/adr/0001-rust-migration.md, "Dependency policy".
+# Run: cargo deny check
+
+[graph]
+# The six release targets (.github/workflows/release.yml), and Linux with glibc for tests.
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "aarch64-pc-windows-msvc",
+    "x86_64-pc-windows-msvc",
+    "aarch64-unknown-linux-musl",
+    "x86_64-unknown-linux-musl",
+    "x86_64-unknown-linux-gnu",
+]
+all-features = true
+
+[advisories]
+# Every RustSec vulnerability fails the check. Ignoring one needs an ADR note,
+# a reason and an expiry date.
+unmaintained = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Compatible with this MIT project and with redistributing binaries.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.9
+# The allow list is a policy, not an inventory: it may name licences no crate uses yet.
+unused-allowed-license = "allow"
+exceptions = []
+# Workspace crates are unpublished (publish = false) and licensed through the root LICENSE.
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+deny = [
+    { crate = "openssl", reason = "the runtime makes no TLS connections; avoid native C dependencies" },
+    { crate = "openssl-sys", reason = "the runtime makes no TLS connections; avoid native C dependencies" },
+    { crate = "reqwest", reason = "no outbound HTTP from the runtime" },
+    { crate = "ureq", reason = "no outbound HTTP from the runtime" },
+    { crate = "isahc", reason = "no outbound HTTP from the runtime" },
+    { crate = "curl", reason = "no outbound HTTP from the runtime" },
+    { crate = "trash", reason = "native Trash must keep the identity-checked Foundation call; see ADR" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
